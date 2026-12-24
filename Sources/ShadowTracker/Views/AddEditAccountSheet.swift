@@ -12,7 +12,7 @@ struct AddEditAccountSheet: View {
     let onCancel: () -> Void
 
     private enum SourceChoice: String, CaseIterable, Identifiable {
-        case webSignIn = "In-App Sign In (Recommended)"
+        case webSignIn = "Default Browser Sign-In"
         case autoDetect = "Auto-Detect Default"
         case customDirectory = "Custom Folder (Multi-Account)"
         case multiAccountFile = "Multi-Account File Entry"
@@ -131,7 +131,7 @@ struct AddEditAccountSheet: View {
                     switch sourceChoice {
                     case .webSignIn:
                         HStack {
-                            Text("Sign in inside an isolated ShadowTracker session just for this account.")
+                            Text("Sign in with your default macOS browser and verify this account.")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                             Spacer()
@@ -139,7 +139,7 @@ struct AddEditAccountSheet: View {
                                 let draft = buildDraftProfile()
                                 onSignIn(draft)
                             } label: {
-                                Label("Sign In…", systemImage: "person.badge.key.fill")
+                                Label("Sign In in Browser…", systemImage: "safari")
                             }
                             .buttonStyle(.borderedProminent)
                             .controlSize(.small)

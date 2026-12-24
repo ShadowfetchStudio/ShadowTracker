@@ -299,7 +299,7 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
         let hosting = NSHostingController(rootView: view)
         let window = NSWindow(contentViewController: hosting)
         window.title = "Sign In · \(profile.label)"
-        window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+        window.styleMask = [.titled, .closable]
         window.center()
         window.isReleasedWhenClosed = false
         signInWindow = window
