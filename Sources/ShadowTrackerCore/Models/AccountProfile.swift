@@ -1,0 +1,84 @@
+import Foundation
+
+/// How ShadowTracker locates credentials for a specific account profile.
+public enum AuthSource: Codable, Hashable, Sendable {
+    /// Automatically inspect default local credential locations for the provider.
+    case autoDetect
+    /// Read credentials from a specific directory (e.g., ~/.codex-work, ~/.claude-personal).
+    case customDirectory(path: String)
+    /// Read a specific account entry from a multi-account credentials file (e.g., Antigravity Cockpit).
+    case multiAccountFile(path: String, accountKey: String)
+    /// Read from macOS Keychain (service + optional account name).
+    case keychain(service: String, account: String?)
+    /// Use a manually stored bearer token kept securely in macOS Keychain under this reference key.
+    case manualToken(keychainAccount: String)
+    /// Invoke a provider CLI with optional custom environment variables (e.g. MUSE_HOME, CODEX_HOME).
+    case cliProfile(executablePath: String?, environment: [String: String])
+
+    public var summary: String {
+        switch self {
+        case .autoDetect:
+            return "Auto-detected"
+        case .customDirectory(let path):
+            return Self.abbreviateHome(path)
+        case .multiAccountFile(let path, let key):
+            return "\(key) (\(Self.abbreviateHome(path)))"
+        case .keychain(let service, let account):
+            if let account, !account.isEmpty {
+                return "Keychain · \(service)/\(account)"
+            }
+            return "Keychain · \(service)"
+        case .manualToken:
+            return "Stored Token (Keychain)"
+        case .cliProfile(let executable, let env):
+            if let home = env["MUSE_HOME"] ?? env["CODEX_HOME"] ?? env["CLAUDE_CONFIG_DIR"] ?? env["GROK_HOME"] {
+                return "CLI · \(Self.abbreviateHome(home))"
+            }
+            return executable.map { "CLI · \($0)" } ?? "CLI Profile"
+        }
+    }
+
+    private static func abbreviateHome(_ path: String) -> String {
+        let home = NSHomeDirectory()
+        if path.hasPrefix(home) {
+            return "~" + path.dropFirst(home.count)
+        }
+        return path
+    }
+}
+
+/// A single tracked AI account. Users can maintain any number of separate accounts per provider
+/// (e.g., "Codex · Work 1", "Codex · Work 2", "Codex · Personal").
+public struct AccountProfile: Identifiable, Codable, Hashable, Sendable {
+    public var id: UUID
+    public var provider: ProviderKind
+    public var label: String
+    public var accountIdentifier: String?
+    public var authSource: AuthSource
+    public var isEnabled: Bool
+    public var isPinnedToMenuBar: Bool
+    public var sortOrder: Int
+    public var notes: String?
+
+    public init(
+        id: UUID = UUID(),
+        provider: ProviderKind,
+        label: String,
+        accountIdentifier: String? = nil,
+        authSource: AuthSource = .autoDetect,
+        isEnabled: Bool = true,
+        isPinnedToMenuBar: Bool = false,
+        sortOrder: Int = 0,
+        notes: String? = nil
+    ) {
+        self.id = id
+        self.provider = provider
+        self.label = label
+        self.accountIdentifier = accountIdentifier
+        self.authSource = authSource
+        self.isEnabled = isEnabled
+        self.isPinnedToMenuBar = isPinnedToMenuBar
+        self.sortOrder = sortOrder
+        self.notes = notes
+    }
+}

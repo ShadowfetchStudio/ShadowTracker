@@ -1,0 +1,158 @@
+import Foundation
+
+/// Pace health relative to elapsed time in a quota window.
+public enum PaceZone: String, Codable, Sendable, Comparable {
+    case healthy
+    case warning
+    case critical
+
+    private var rank: Int {
+        switch self {
+        case .healthy: return 0
+        case .warning: return 1
+        case .critical: return 2
+        }
+    }
+
+    public static func < (lhs: PaceZone, rhs: PaceZone) -> Bool {
+        lhs.rank < rhs.rank
+    }
+}
+
+/// A single rate-limit or allowance window (e.g., 5-Hour Session, 7-Day Weekly, Gemini Pool).
+public struct QuotaWindow: Identifiable, Codable, Hashable, Sendable {
+    public var id: String
+    public var title: String
+    /// Percentage used in [0, 100].
+    public var usedPercent: Double
+    /// Total duration of this window in seconds (e.g., 18_000 for 5h, 604_800 for 7d).
+    public var windowDurationSeconds: TimeInterval?
+    /// Exact reset timestamp if reported by the provider.
+    public var resetsAt: Date?
+    /// Optional human-readable detail (e.g., "$18.40 / $50.00" or "Sonnet pool").
+    public var detail: String?
+
+    public init(
+        id: String,
+        title: String,
+        usedPercent: Double,
+        windowDurationSeconds: TimeInterval? = nil,
+        resetsAt: Date? = nil,
+        detail: String? = nil
+    ) {
+        self.id = id
+        self.title = title
+        self.usedPercent = min(max(usedPercent, 0), 100)
+        self.windowDurationSeconds = windowDurationSeconds
+        self.resetsAt = resetsAt
+        self.detail = detail
+    }
+
+    public var remainingPercent: Double {
+        max(0, min(100, 100 - usedPercent))
+    }
+}
+
+/// Optional extra/overage credits or promotional banked resets.
+public struct CreditsInfo: Codable, Hashable, Sendable {
+    public var usedUSD: Double?
+    public var limitUSD: Double?
+    public var remainingUSD: Double?
+    public var bankedResets: Int?
+    public var note: String?
+
+    public init(
+        usedUSD: Double? = nil,
+        limitUSD: Double? = nil,
+        remainingUSD: Double? = nil,
+        bankedResets: Int? = nil,
+        note: String? = nil
+    ) {
+        self.usedUSD = usedUSD
+        self.limitUSD = limitUSD
+        self.remainingUSD = remainingUSD
+        self.bankedResets = bankedResets
+        self.note = note
+    }
+}
+
+public enum AccountHealthState: Codable, Hashable, Sendable {
+    case ok
+    case localOnly(reason: String)
+    case authRequired(message: String)
+    case error(message: String)
+
+    public var isUsable: Bool {
+        switch self {
+        case .ok, .localOnly: return true
+        case .authRequired, .error: return false
+        }
+    }
+
+    public var statusMessage: String? {
+        switch self {
+        case .ok: return nil
+        case .localOnly(let reason): return reason
+        case .authRequired(let message): return message
+        case .error(let message): return message
+        }
+    }
+}
+
+/// Point-in-time usage snapshot for one AccountProfile.
+public struct UsageSnapshot: Identifiable, Codable, Hashable, Sendable {
+    public var id: UUID { accountID }
+    public var accountID: UUID
+    public var provider: ProviderKind
+    public var planName: String?
+    public var accountEmail: String?
+    public var windows: [QuotaWindow]
+    public var credits: CreditsInfo?
+    public var state: AccountHealthState
+    public var fetchedAt: Date
+    public var sourceLabel: String
+
+    public init(
+        accountID: UUID,
+        provider: ProviderKind,
+        planName: String? = nil,
+        accountEmail: String? = nil,
+        windows: [QuotaWindow] = [],
+        credits: CreditsInfo? = nil,
+        state: AccountHealthState = .ok,
+        fetchedAt: Date = Date(),
+        sourceLabel: String = "Live"
+    ) {
+        self.accountID = accountID
+        self.provider = provider
+        self.planName = planName
+        self.accountEmail = accountEmail
+        self.windows = windows
+        self.credits = credits
+        self.state = state
+        self.fetchedAt = fetchedAt
+        self.sourceLabel = sourceLabel
+    }
+
+    /// Primary window used for menu bar badges and sparklines (highest used % or first window).
+    public var primaryWindow: QuotaWindow? {
+        windows.max(by: { $0.usedPercent < $1.usedPercent })
+    }
+
+    public func isStale(threshold: TimeInterval = 35 * 60, now: Date = Date()) -> Bool {
+        now.timeIntervalSince(fetchedAt) > threshold
+    }
+}
+
+/// Lightweight historical sample for 48-hour sparklines.
+public struct UsageSample: Codable, Hashable, Sendable {
+    public var timestamp: Date
+    public var primaryUsedPercent: Double
+    public var paceZone: PaceZone
+
+    public init(timestamp: Date, primaryUsedPercent: Double, paceZone: PaceZone) {
+        self.timestamp = timestamp
+        self.primaryUsedPercent = primaryUsedPercent
+        self.paceZone = paceZone
+    }
+}
