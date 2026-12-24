@@ -57,6 +57,15 @@ public struct CodexProbe: ProviderProbe {
                   !token.isEmpty else { return nil }
             let email = extractEmail(fromToken: token)
             return ResolvedCredentials(accessToken: token, accountId: nil, email: email, directory: nil)
+        case .webSession(let key):
+            guard let payload = WebSessionPayload.load(keychainAccount: key),
+                  let token = payload.accessToken, !token.isEmpty else { return nil }
+            return ResolvedCredentials(
+                accessToken: token,
+                accountId: payload.organizationID,
+                email: payload.email ?? extractEmail(fromToken: token),
+                directory: nil
+            )
         case .keychain(let service, let account):
             guard let raw = KeychainHelper.readSecret(service: service, account: account) else { return nil }
             if let data = raw.data(using: .utf8), let parsed = parseAuthData(data, directory: nil) {

@@ -11,6 +11,7 @@ struct AccountCardView: View {
     let isExpanded: Bool
     let onToggleExpand: () -> Void
     let onRefresh: () -> Void
+    let onSignIn: () -> Void
     let onTogglePin: () -> Void
     let onEdit: () -> Void
 
@@ -106,6 +107,14 @@ struct AccountCardView: View {
                             .font(.system(size: 10.5))
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
+                        if !snapshot.state.isUsable {
+                            Spacer(minLength: 4)
+                            Button("Sign In") {
+                                onSignIn()
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.mini)
+                        }
                     }
                     .padding(.top, snapshot.windows.isEmpty ? 0 : 2)
                 }
@@ -160,8 +169,9 @@ struct AccountCardView: View {
 
                     HStack(spacing: 6) {
                         actionButton(title: "Refresh", icon: "arrow.clockwise", action: onRefresh)
+                        actionButton(title: "Sign In", icon: "person.badge.key", action: onSignIn)
                         actionButton(
-                            title: profile.isPinnedToMenuBar ? "Unpin" : "Pin to Bar",
+                            title: profile.isPinnedToMenuBar ? "Unpin" : "Pin",
                             icon: profile.isPinnedToMenuBar ? "pin.slash" : "pin",
                             action: onTogglePin
                         )

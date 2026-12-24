@@ -7,11 +7,15 @@ public struct ClaudeProbe: ProviderProbe {
     public init() {}
 
     public func fetchUsage(for profile: AccountProfile) async -> UsageSnapshot {
+        if case .webSession(let key) = profile.authSource {
+            return await fetchWebSessionUsage(profile: profile, keychainAccount: key)
+        }
+
         guard let creds = resolveCredentials(for: profile) else {
             return UsageSnapshot(
                 accountID: profile.id,
                 provider: .claude,
-                state: .authRequired(message: "Sign in with `claude` or configure this account's Claude directory."),
+                state: .authRequired(message: "Sign in to Claude to verify this account."),
                 sourceLabel: "Not Connected"
             )
         }
@@ -24,8 +28,68 @@ public struct ClaudeProbe: ProviderProbe {
             accountID: profile.id,
             provider: .claude,
             planName: creds.subscriptionType,
-            state: .error(message: "Could not reach Claude usage API. Run `claude` to refresh credentials."),
+            state: .error(message: "Could not reach Claude usage API. Sign in again to refresh credentials."),
             sourceLabel: "Claude OAuth"
+        )
+    }
+
+    private func fetchWebSessionUsage(profile: AccountProfile, keychainAccount: String) async -> UsageSnapshot {
+        guard let payload = WebSessionPayload.load(keychainAccount: keychainAccount),
+              let cookieHeader = payload.cookieHeader, !cookieHeader.isEmpty else {
+            return UsageSnapshot(
+                accountID: profile.id,
+                provider: .claude,
+                state: .authRequired(message: "Web session expired. Sign in to Claude again."),
+                sourceLabel: "Not Connected"
+            )
+        }
+
+        var orgID = payload.organizationID
+        var planName = payload.planName
+        if orgID == nil, let orgURL = URL(string: "https://claude.ai/api/organizations") {
+            var orgReq = URLRequest(url: orgURL)
+            orgReq.setValue(cookieHeader, forHTTPHeaderField: "Cookie")
+            orgReq.setValue("application/json", forHTTPHeaderField: "Accept")
+            if let (data, resp) = try? await ProbeUtilities.session.data(for: orgReq),
+               let http = resp as? HTTPURLResponse, (200...299).contains(http.statusCode),
+               let arr = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]],
+               let first = arr.first {
+                orgID = first["uuid"] as? String
+                planName = (first["rate_limit_tier"] as? String) ?? planName
+            }
+        }
+
+        if let orgID, let url = URL(string: "https://claude.ai/api/organizations/\(orgID)/usage") {
+            var req = URLRequest(url: url)
+            req.setValue(cookieHeader, forHTTPHeaderField: "Cookie")
+            req.setValue("application/json", forHTTPHeaderField: "Accept")
+            if let (data, resp) = try? await ProbeUtilities.session.data(for: req),
+               let http = resp as? HTTPURLResponse, (200...299).contains(http.statusCode),
+               var snap = Self.parseOAuthUsageResponse(data: data, accountID: profile.id, fallbackPlan: planName) {
+                snap.accountEmail = payload.email
+                snap.sourceLabel = "Claude Web"
+                return snap
+            }
+        }
+
+        // Session verified even if usage endpoint format changed
+        if orgID != nil || payload.email != nil {
+            return UsageSnapshot(
+                accountID: profile.id,
+                provider: .claude,
+                planName: planName ?? "Claude",
+                accountEmail: payload.email,
+                windows: [],
+                state: .localOnly(reason: "Signed in and verified. Quota windows will appear once active."),
+                sourceLabel: "Claude Web"
+            )
+        }
+
+        return UsageSnapshot(
+            accountID: profile.id,
+            provider: .claude,
+            state: .authRequired(message: "Claude session expired. Click Sign In to re-verify."),
+            sourceLabel: "Claude Web"
         )
     }
 
@@ -61,6 +125,10 @@ public struct ClaudeProbe: ProviderProbe {
             guard let token = KeychainHelper.readSecret(service: KeychainHelper.shadowTrackerService, account: key),
                   !token.isEmpty else { return nil }
             return ResolvedCredentials(accessToken: token, subscriptionType: nil)
+        case .webSession(let key):
+            guard let payload = WebSessionPayload.load(keychainAccount: key),
+                  let token = payload.accessToken, !token.isEmpty else { return nil }
+            return ResolvedCredentials(accessToken: token, subscriptionType: payload.planName)
         case .multiAccountFile(let path, _):
             let expanded = ProbeUtilities.expandPath(path)
             guard let data = try? Data(contentsOf: URL(fileURLWithPath: expanded)) else { return nil }

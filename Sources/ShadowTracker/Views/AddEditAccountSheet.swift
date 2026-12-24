@@ -2,13 +2,17 @@ import AppKit
 import ShadowTrackerCore
 import SwiftUI
 
-/// Native macOS sheet to add or edit an individual AI account profile.
+/// Native macOS sheet to add or edit an individual AI account profile,
+/// with built-in Sign In & live Account Verification.
 struct AddEditAccountSheet: View {
+    @ObservedObject var engine: UsageMonitorEngine
     let existingProfile: AccountProfile?
     let onSave: (AccountProfile) -> Void
+    let onSignIn: (AccountProfile) -> Void
     let onCancel: () -> Void
 
     private enum SourceChoice: String, CaseIterable, Identifiable {
+        case webSignIn = "In-App Sign In (Recommended)"
         case autoDetect = "Auto-Detect Default"
         case customDirectory = "Custom Folder (Multi-Account)"
         case multiAccountFile = "Multi-Account File Entry"
@@ -17,6 +21,7 @@ struct AddEditAccountSheet: View {
         var id: String { rawValue }
     }
 
+    @State private var draftID: UUID
     @State private var provider: ProviderKind
     @State private var label: String
     @State private var accountIdentifier: String
@@ -27,24 +32,36 @@ struct AddEditAccountSheet: View {
     @State private var cliExecutablePath: String
     @State private var isPinned: Bool
     @State private var isEnabled: Bool
+    @State private var isVerifying: Bool = false
+    @State private var verificationResult: AccountVerificationResult? = nil
 
     init(
+        engine: UsageMonitorEngine,
         existingProfile: AccountProfile? = nil,
         onSave: @escaping (AccountProfile) -> Void,
+        onSignIn: @escaping (AccountProfile) -> Void,
         onCancel: @escaping () -> Void
     ) {
+        self.engine = engine
         self.existingProfile = existingProfile
         self.onSave = onSave
+        self.onSignIn = onSignIn
         self.onCancel = onCancel
 
         let initialProvider = existingProfile?.provider ?? .codex
+        _draftID = State(initialValue: existingProfile?.id ?? UUID())
         _provider = State(initialValue: initialProvider)
         _label = State(initialValue: existingProfile?.label ?? "\(initialProvider.displayName) · Account")
         _accountIdentifier = State(initialValue: existingProfile?.accountIdentifier ?? "")
         _isPinned = State(initialValue: existingProfile?.isPinnedToMenuBar ?? false)
         _isEnabled = State(initialValue: existingProfile?.isEnabled ?? true)
 
-        switch existingProfile?.authSource ?? .autoDetect {
+        switch existingProfile?.authSource ?? .webSession(keychainAccount: "") {
+        case .webSession:
+            _sourceChoice = State(initialValue: .webSignIn)
+            _customPath = State(initialValue: initialProvider.defaultConfigDirectory)
+            _multiAccountKey = State(initialValue: "")
+            _cliExecutablePath = State(initialValue: "")
         case .autoDetect, .keychain:
             _sourceChoice = State(initialValue: .autoDetect)
             _customPath = State(initialValue: initialProvider.defaultConfigDirectory)
@@ -112,6 +129,22 @@ struct AddEditAccountSheet: View {
                     }
 
                     switch sourceChoice {
+                    case .webSignIn:
+                        HStack {
+                            Text("Sign in inside an isolated ShadowTracker session just for this account.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            Button {
+                                let draft = buildDraftProfile()
+                                onSignIn(draft)
+                            } label: {
+                                Label("Sign In…", systemImage: "person.badge.key.fill")
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.small)
+                        }
+
                     case .autoDetect:
                         Text(provider.authSourceHint)
                             .font(.caption)
@@ -153,12 +186,53 @@ struct AddEditAccountSheet: View {
             .formStyle(.grouped)
 
             Divider()
+
+            if let verificationResult {
+                HStack(spacing: 6) {
+                    Image(systemName: verificationResult.isVerified ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
+                        .foregroundStyle(verificationResult.isVerified ? Color(nsColor: .systemGreen) : Color(nsColor: .systemOrange))
+                    Text(verificationResult.summary)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                    Spacer()
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 8)
+                .background(
+                    (verificationResult.isVerified ? Color(nsColor: .systemGreen) : Color(nsColor: .systemOrange))
+                        .opacity(0.1)
+                )
+                Divider()
+            }
+
             HStack {
+                Button {
+                    let draft = buildDraftProfile()
+                    onSignIn(draft)
+                } label: {
+                    Label("Sign In…", systemImage: "person.badge.key")
+                }
+
+                Button {
+                    Task { await verifyCurrentDraft() }
+                } label: {
+                    if isVerifying {
+                        HStack(spacing: 4) {
+                            ProgressView().controlSize(.mini)
+                            Text("Verifying…")
+                        }
+                    } else {
+                        Label("Verify", systemImage: "checkmark.shield")
+                    }
+                }
+                .disabled(isVerifying)
+
                 Spacer()
                 Button("Cancel", action: onCancel)
                     .keyboardShortcut(.cancelAction)
                 Button(existingProfile == nil ? "Add Account" : "Save Changes") {
-                    save()
+                    onSave(buildDraftProfile())
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -167,7 +241,7 @@ struct AddEditAccountSheet: View {
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
         }
-        .frame(width: 460, height: 470)
+        .frame(width: 500, height: 520)
     }
 
     private func pickFolder(allowFiles: Bool) {
@@ -181,13 +255,26 @@ struct AddEditAccountSheet: View {
         }
     }
 
-    private func save() {
-        let id = existingProfile?.id ?? UUID()
+    private func verifyCurrentDraft() async {
+        isVerifying = true
+        defer { isVerifying = false }
+        let draft = buildDraftProfile()
+        let result = await engine.verifyAccount(draft)
+        verificationResult = result
+        if let email = result.email, !email.isEmpty, accountIdentifier.isEmpty {
+            accountIdentifier = email
+        }
+    }
+
+    private func buildDraftProfile() -> AccountProfile {
+        let id = draftID
         let trimmedLabel = label.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedIdentifier = accountIdentifier.trimmingCharacters(in: .whitespacesAndNewlines)
 
         let authSource: AuthSource
         switch sourceChoice {
+        case .webSignIn:
+            authSource = .webSession(keychainAccount: WebSessionPayload.keychainAccount(for: id))
         case .autoDetect:
             authSource = .autoDetect
         case .customDirectory:
@@ -206,14 +293,7 @@ struct AddEditAccountSheet: View {
             }
             authSource = .manualToken(keychainAccount: keychainKey)
         case .cliProfile:
-            let envKey: String
-            switch provider {
-            case .muse: envKey = "MUSE_HOME"
-            case .codex: envKey = "CODEX_HOME"
-            case .claude: envKey = "CLAUDE_CONFIG_DIR"
-            case .grok: envKey = "GROK_HOME"
-            case .antigravity: envKey = "ANTIGRAVITY_HOME"
-            }
+            let envKey = provider.cliHomeEnvVar
             let dir = customPath.trimmingCharacters(in: .whitespacesAndNewlines)
             let exec = cliExecutablePath.trimmingCharacters(in: .whitespacesAndNewlines)
             authSource = .cliProfile(
@@ -222,7 +302,7 @@ struct AddEditAccountSheet: View {
             )
         }
 
-        let profile = AccountProfile(
+        return AccountProfile(
             id: id,
             provider: provider,
             label: trimmedLabel,
@@ -232,6 +312,5 @@ struct AddEditAccountSheet: View {
             isPinnedToMenuBar: isPinned,
             sortOrder: existingProfile?.sortOrder ?? 0
         )
-        onSave(profile)
     }
 }

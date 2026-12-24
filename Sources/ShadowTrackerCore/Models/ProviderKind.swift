@@ -60,4 +60,44 @@ public enum ProviderKind: String, CaseIterable, Codable, Sendable, Identifiable 
         case .muse: return "CLI profile home directory for `muse usage --json`"
         }
     }
+
+    public var signInURL: URL {
+        switch self {
+        case .codex: return URL(string: "https://chatgpt.com")!
+        case .claude: return URL(string: "https://claude.ai")!
+        case .antigravity: return URL(string: "https://accounts.google.com")!
+        case .grok: return URL(string: "https://grok.com")!
+        case .muse: return URL(string: "https://dev.meta.ai")!
+        }
+    }
+
+    public var cliBinaryName: String {
+        switch self {
+        case .codex: return "codex"
+        case .claude: return "claude"
+        case .antigravity: return "agy"
+        case .grok: return "grok"
+        case .muse: return "muse"
+        }
+    }
+
+    public var cliHomeEnvVar: String {
+        switch self {
+        case .codex: return "CODEX_HOME"
+        case .claude: return "CLAUDE_CONFIG_DIR"
+        case .antigravity: return "ANTIGRAVITY_HOME"
+        case .grok: return "GROK_HOME"
+        case .muse: return "MUSE_HOME"
+        }
+    }
+
+    public var cliLoginCommand: String {
+        switch self {
+        case .codex: return "codex login"
+        case .claude: return "claude login"
+        case .antigravity: return "agy login"
+        case .grok: return "grok login"
+        case .muse: return "muse login"
+        }
+    }
 }

@@ -7,6 +7,7 @@ struct PopoverDashboardView: View {
     let onOpenSettings: () -> Void
     let onAddAccount: () -> Void
     let onEditAccount: (AccountProfile) -> Void
+    let onSignInAccount: (AccountProfile) -> Void
     let onQuit: () -> Void
 
     @State private var selectedFilter: ProviderKind? = nil
@@ -283,6 +284,9 @@ struct PopoverDashboardView: View {
             },
             onRefresh: {
                 Task { await engine.refreshAccount(profile) }
+            },
+            onSignIn: {
+                onSignInAccount(profile)
             },
             onTogglePin: {
                 engine.togglePin(for: profile.id)

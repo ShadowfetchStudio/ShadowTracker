@@ -7,6 +7,27 @@ public struct MuseProbe: ProviderProbe {
     public init() {}
 
     public func fetchUsage(for profile: AccountProfile) async -> UsageSnapshot {
+        if case .webSession(let key) = profile.authSource {
+            if let payload = WebSessionPayload.load(keychainAccount: key),
+               (payload.cookieHeader?.isEmpty == false || payload.accessToken?.isEmpty == false) {
+                return UsageSnapshot(
+                    accountID: profile.id,
+                    provider: .muse,
+                    planName: payload.planName ?? "Muse Code",
+                    accountEmail: payload.email ?? profile.accountIdentifier,
+                    windows: [],
+                    state: .localOnly(reason: "Signed in via web. Install `muse` CLI for live 5h/weekly meters."),
+                    sourceLabel: "Muse Web"
+                )
+            }
+            return UsageSnapshot(
+                accountID: profile.id,
+                provider: .muse,
+                state: .authRequired(message: "Muse session expired. Click Sign In to verify."),
+                sourceLabel: "Not Connected"
+            )
+        }
+
         let (executablePath, env) = resolveCLIInvocation(for: profile)
         guard let executable = ProbeUtilities.findExecutable(named: "muse", customPath: executablePath) else {
             return UsageSnapshot(
@@ -56,7 +77,7 @@ public struct MuseProbe: ProviderProbe {
         case .multiAccountFile(let path, _):
             let dir = URL(fileURLWithPath: ProbeUtilities.expandPath(path)).deletingLastPathComponent().path
             return (nil, ["MUSE_HOME": dir])
-        case .keychain, .manualToken:
+        case .keychain, .manualToken, .webSession:
             return (nil, [:])
         }
     }

@@ -177,10 +177,76 @@ public final class UsageMonitorEngine: ObservableObject {
         Task { await refreshAccount(profile) }
     }
 
+    public func verifyAccount(_ profile: AccountProfile) async -> AccountVerificationResult {
+        guard let probe = probes[profile.provider] else {
+            let empty = UsageSnapshot(
+                accountID: profile.id,
+                provider: profile.provider,
+                state: .error(message: "No probe registered for \(profile.provider.displayName).")
+            )
+            return AccountVerificationResult(
+                isVerified: false,
+                email: profile.accountIdentifier,
+                planName: nil,
+                summary: "Unsupported provider.",
+                snapshot: empty
+            )
+        }
+
+        let snapshot = await probe.fetchUsage(for: profile)
+        let now = Date()
+        snapshots[profile.id] = snapshot
+        if let primary = snapshot.primaryWindow, snapshot.state.isUsable {
+            let zone = PaceCalculator.worstZone(for: snapshot, now: now)
+            historyStore.recordSample(
+                accountID: profile.id,
+                usedPercent: primary.usedPercent,
+                paceZone: zone,
+                now: now,
+                into: &history
+            )
+        }
+        historyStore.saveCachedSnapshots(snapshots)
+        lastRefreshAt = now
+
+        // Auto-fill detected email onto the saved profile if empty
+        if let detectedEmail = snapshot.accountEmail, !detectedEmail.isEmpty,
+           let idx = profiles.firstIndex(where: { $0.id == profile.id }),
+           (profiles[idx].accountIdentifier ?? "").isEmpty {
+            profiles[idx].accountIdentifier = detectedEmail
+            persistProfiles()
+        }
+
+        let isVerified = snapshot.state.isUsable
+        let summary: String
+        if isVerified {
+            let parts = [
+                snapshot.accountEmail ?? profile.accountIdentifier,
+                snapshot.planName,
+                snapshot.windows.isEmpty ? nil : "\(snapshot.windows.count) quota window\(snapshot.windows.count == 1 ? "" : "s")",
+            ].compactMap { $0 }.filter { !$0.isEmpty }
+            summary = parts.isEmpty ? "Account verified." : "Verified · \(parts.joined(separator: " · "))"
+        } else {
+            summary = snapshot.state.statusMessage ?? "Sign-in required to verify this account."
+        }
+
+        return AccountVerificationResult(
+            isVerified: isVerified,
+            email: snapshot.accountEmail ?? profile.accountIdentifier,
+            planName: snapshot.planName,
+            summary: summary,
+            snapshot: snapshot
+        )
+    }
+
     public func deleteProfile(id: UUID) {
-        if let removed = profiles.first(where: { $0.id == id }),
-           case .manualToken(let key) = removed.authSource {
-            KeychainHelper.deleteToken(forAccountKey: key)
+        if let removed = profiles.first(where: { $0.id == id }) {
+            switch removed.authSource {
+            case .manualToken(let key), .webSession(let key):
+                KeychainHelper.deleteToken(forAccountKey: key)
+            default:
+                break
+            }
         }
         profiles.removeAll { $0.id == id }
         snapshots.removeValue(forKey: id)

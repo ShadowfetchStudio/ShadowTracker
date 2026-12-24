@@ -12,6 +12,7 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
     private let popover: NSPopover
     private var settingsWindow: NSWindow?
     private var accountSheetWindow: NSWindow?
+    private var signInWindow: NSWindow?
     private var cancellables: Set<AnyCancellable> = []
 
     init(engine: UsageMonitorEngine) {
@@ -53,6 +54,10 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
             onEditAccount: { [weak self] profile in
                 self?.closePopover()
                 self?.openAccountEditor(profile: profile)
+            },
+            onSignInAccount: { [weak self] profile in
+                self?.closePopover()
+                self?.openSignInWindow(for: profile)
             },
             onQuit: {
                 NSApplication.shared.terminate(nil)
@@ -229,7 +234,12 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
             return
         }
 
-        let hosting = NSHostingController(rootView: SettingsView(engine: engine))
+        let hosting = NSHostingController(rootView: SettingsView(
+            engine: engine,
+            onSignInAccount: { [weak self] profile in
+                self?.openSignInWindow(for: profile)
+            }
+        ))
         let window = NSWindow(contentViewController: hosting)
         window.title = "ShadowTracker Settings"
         window.styleMask = [.titled, .closable, .miniaturizable]
@@ -243,6 +253,7 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
     func openAccountEditor(profile: AccountProfile?) {
         accountSheetWindow?.close()
         let view = AddEditAccountSheet(
+            engine: engine,
             existingProfile: profile,
             onSave: { [weak self] saved in
                 if profile == nil {
@@ -252,6 +263,11 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
                 }
                 self?.accountSheetWindow?.close()
                 self?.accountSheetWindow = nil
+            },
+            onSignIn: { [weak self] draft in
+                self?.accountSheetWindow?.close()
+                self?.accountSheetWindow = nil
+                self?.openSignInWindow(for: draft)
             },
             onCancel: { [weak self] in
                 self?.accountSheetWindow?.close()
@@ -265,6 +281,28 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
         window.center()
         window.isReleasedWhenClosed = false
         accountSheetWindow = window
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func openSignInWindow(for profile: AccountProfile) {
+        signInWindow?.close()
+        let view = AccountSignInView(
+            engine: engine,
+            profile: profile,
+            onVerified: { _ in },
+            onClose: { [weak self] in
+                self?.signInWindow?.close()
+                self?.signInWindow = nil
+            }
+        )
+        let hosting = NSHostingController(rootView: view)
+        let window = NSWindow(contentViewController: hosting)
+        window.title = "Sign In · \(profile.label)"
+        window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+        window.center()
+        window.isReleasedWhenClosed = false
+        signInWindow = window
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }

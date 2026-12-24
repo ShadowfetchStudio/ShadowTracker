@@ -82,4 +82,44 @@ final class MultiAccountStoreTests: XCTestCase {
         let merged = AccountDiscovery.merge(discovered: discovered, into: discovered)
         XCTAssertEqual(merged.count, discovered.count)
     }
+
+    @MainActor
+    func testAccountVerificationUpdatesProfileAndReturnsVerifiedResult() async {
+        struct MockVerifiedProbe: ProviderProbe {
+            let kind: ProviderKind = .codex
+            func fetchUsage(for profile: AccountProfile) async -> UsageSnapshot {
+                UsageSnapshot(
+                    accountID: profile.id,
+                    provider: .codex,
+                    planName: "Pro",
+                    accountEmail: "verified@studio.dev",
+                    windows: [QuotaWindow(id: "s1", title: "5-Hour", usedPercent: 25)],
+                    state: .ok,
+                    sourceLabel: "Mock"
+                )
+            }
+        }
+
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("shadowtracker-verify-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let engine = UsageMonitorEngine(
+            profileStore: ProfileStore(baseDirectory: tempDir),
+            historyStore: UsageHistoryStore(baseDirectory: tempDir),
+            probes: [.codex: MockVerifiedProbe()]
+        )
+        let profile = AccountProfile(
+            provider: .codex,
+            label: "Codex · Work",
+            authSource: .webSession(keychainAccount: "test-key")
+        )
+        engine.addProfile(profile)
+
+        let result = await engine.verifyAccount(profile)
+        XCTAssertTrue(result.isVerified)
+        XCTAssertEqual(result.email, "verified@studio.dev")
+        XCTAssertEqual(result.planName, "Pro")
+        XCTAssertEqual(engine.profiles.first(where: { $0.id == profile.id })?.accountIdentifier, "verified@studio.dev")
+    }
 }

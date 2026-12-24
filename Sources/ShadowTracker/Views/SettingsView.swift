@@ -5,6 +5,7 @@ import SwiftUI
 /// Native macOS Settings window using grouped forms and standard preference tabs.
 struct SettingsView: View {
     @ObservedObject var engine: UsageMonitorEngine
+    let onSignInAccount: (AccountProfile) -> Void
     @State private var launchAtLogin: Bool = (SMAppService.mainApp.status == .enabled)
     @State private var editingProfile: AccountProfile? = nil
     @State private var showingAddSheet: Bool = false
@@ -23,23 +24,33 @@ struct SettingsView: View {
             aboutTab
                 .tabItem { Label("About", systemImage: "info.circle") }
         }
-        .frame(width: 540, height: 420)
+        .frame(width: 560, height: 430)
         .sheet(isPresented: $showingAddSheet) {
             AddEditAccountSheet(
+                engine: engine,
                 existingProfile: nil,
                 onSave: { profile in
                     engine.addProfile(profile)
                     showingAddSheet = false
+                },
+                onSignIn: { draft in
+                    showingAddSheet = false
+                    onSignInAccount(draft)
                 },
                 onCancel: { showingAddSheet = false }
             )
         }
         .sheet(item: $editingProfile) { profile in
             AddEditAccountSheet(
+                engine: engine,
                 existingProfile: profile,
                 onSave: { updated in
                     engine.updateProfile(updated)
                     editingProfile = nil
+                },
+                onSignIn: { draft in
+                    editingProfile = nil
+                    onSignInAccount(draft)
                 },
                 onCancel: { editingProfile = nil }
             )
@@ -145,6 +156,17 @@ struct SettingsView: View {
                             }
 
                             Spacer()
+
+                            let isVerified = engine.snapshots[profile.id]?.state.isUsable == true
+                            Image(systemName: isVerified ? "checkmark.seal.fill" : "exclamationmark.circle")
+                                .font(.system(size: 12))
+                                .foregroundStyle(isVerified ? Color(nsColor: .systemGreen) : Color(nsColor: .systemOrange))
+                                .help(isVerified ? "Verified" : "Sign in to verify")
+
+                            Button("Sign In") {
+                                onSignInAccount(profile)
+                            }
+                            .controlSize(.small)
 
                             Button {
                                 engine.togglePin(for: profile.id)

@@ -57,6 +57,10 @@ public struct AntigravityProbe: ProviderProbe {
             guard let token = KeychainHelper.readSecret(service: KeychainHelper.shadowTrackerService, account: key),
                   !token.isEmpty else { return nil }
             return ResolvedCredentials(accessToken: token, email: profile.accountIdentifier)
+        case .webSession(let key):
+            guard let payload = WebSessionPayload.load(keychainAccount: key),
+                  let token = payload.accessToken, !token.isEmpty else { return nil }
+            return ResolvedCredentials(accessToken: token, email: payload.email ?? profile.accountIdentifier)
         case .cliProfile:
             return loadFromKeychain(service: "gemini", account: "antigravity")
         }

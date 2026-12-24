@@ -35,6 +35,20 @@ public struct GrokProbe: ProviderProbe {
             return snapshot
         }
 
+        if case .webSession(let key) = profile.authSource,
+           let payload = WebSessionPayload.load(keychainAccount: key),
+           let cookie = payload.cookieHeader, !cookie.isEmpty {
+            return UsageSnapshot(
+                accountID: profile.id,
+                provider: .grok,
+                planName: payload.planName ?? "SuperGrok",
+                accountEmail: payload.email ?? profile.accountIdentifier,
+                windows: [],
+                state: .localOnly(reason: "Signed in via web. Run `grok` CLI for detailed billing meters."),
+                sourceLabel: "Grok Web"
+            )
+        }
+
         return UsageSnapshot(
             accountID: profile.id,
             provider: .grok,
@@ -62,6 +76,15 @@ public struct GrokProbe: ProviderProbe {
             guard let token = KeychainHelper.readSecret(service: KeychainHelper.shadowTrackerService, account: key),
                   !token.isEmpty else { return nil }
             return ResolvedCredentials(accessToken: token, email: profile.accountIdentifier)
+        case .webSession(let key):
+            guard let payload = WebSessionPayload.load(keychainAccount: key) else { return nil }
+            if let token = payload.accessToken, !token.isEmpty {
+                return ResolvedCredentials(accessToken: token, email: payload.email ?? profile.accountIdentifier)
+            }
+            if let cookie = payload.cookieHeader, !cookie.isEmpty {
+                return ResolvedCredentials(accessToken: cookie, email: payload.email ?? profile.accountIdentifier)
+            }
+            return nil
         case .keychain(let service, let account):
             guard let raw = KeychainHelper.readSecret(service: service, account: account) else { return nil }
             return ResolvedCredentials(accessToken: raw, email: account)

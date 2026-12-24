@@ -1,0 +1,78 @@
+import Foundation
+
+/// Structured web-session payload stored securely in macOS Keychain for accounts
+/// signed in through ShadowTracker's isolated in-app Web Sign-In sheet.
+public struct WebSessionPayload: Codable, Sendable {
+    public var accessToken: String?
+    public var cookieHeader: String?
+    public var email: String?
+    public var organizationID: String?
+    public var planName: String?
+    public var signedInAt: Date
+
+    public init(
+        accessToken: String? = nil,
+        cookieHeader: String? = nil,
+        email: String? = nil,
+        organizationID: String? = nil,
+        planName: String? = nil,
+        signedInAt: Date = Date()
+    ) {
+        self.accessToken = accessToken
+        self.cookieHeader = cookieHeader
+        self.email = email
+        self.organizationID = organizationID
+        self.planName = planName
+        self.signedInAt = signedInAt
+    }
+
+    public static func keychainAccount(for profileID: UUID) -> String {
+        "websession-\(profileID.uuidString)"
+    }
+
+    @discardableResult
+    public func save(for profileID: UUID) -> Bool {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        guard let data = try? encoder.encode(self),
+              let json = String(data: data, encoding: .utf8) else {
+            return false
+        }
+        return KeychainHelper.saveToken(json, forAccountKey: Self.keychainAccount(for: profileID))
+    }
+
+    public static func load(keychainAccount: String) -> WebSessionPayload? {
+        guard let raw = KeychainHelper.readSecret(
+            service: KeychainHelper.shadowTrackerService,
+            account: keychainAccount
+        ), let data = raw.data(using: .utf8) else {
+            return nil
+        }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try? decoder.decode(WebSessionPayload.self, from: data)
+    }
+}
+
+/// Result returned when verifying an account's credentials or sign-in state.
+public struct AccountVerificationResult: Sendable {
+    public let isVerified: Bool
+    public let email: String?
+    public let planName: String?
+    public let summary: String
+    public let snapshot: UsageSnapshot
+
+    public init(
+        isVerified: Bool,
+        email: String?,
+        planName: String?,
+        summary: String,
+        snapshot: UsageSnapshot
+    ) {
+        self.isVerified = isVerified
+        self.email = email
+        self.planName = planName
+        self.summary = summary
+        self.snapshot = snapshot
+    }
+}
