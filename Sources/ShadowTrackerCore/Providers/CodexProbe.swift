@@ -7,11 +7,11 @@ public struct CodexProbe: ProviderProbe {
     public init() {}
 
     public func fetchUsage(for profile: AccountProfile) async -> UsageSnapshot {
-        guard let creds = resolveCredentials(for: profile) else {
+        guard let creds = await resolveCredentials(for: profile) else {
             return UsageSnapshot(
                 accountID: profile.id,
                 provider: .codex,
-                state: .authRequired(message: "Sign in with `codex` or point this account to its Codex folder."),
+                state: .authRequired(message: "Click Sign In to authenticate your Codex account via your browser."),
                 sourceLabel: "Not Connected"
             )
         }
@@ -43,7 +43,7 @@ public struct CodexProbe: ProviderProbe {
         let directory: String?
     }
 
-    private func resolveCredentials(for profile: AccountProfile) -> ResolvedCredentials? {
+    private func resolveCredentials(for profile: AccountProfile) async -> ResolvedCredentials? {
         switch profile.authSource {
         case .autoDetect:
             return loadAuthJSON(inDirectory: ProviderKind.codex.defaultConfigDirectory)
@@ -58,8 +58,9 @@ public struct CodexProbe: ProviderProbe {
             let email = extractEmail(fromToken: token)
             return ResolvedCredentials(accessToken: token, accountId: nil, email: email, directory: nil)
         case .webSession(let key):
-            guard let payload = WebSessionPayload.load(keychainAccount: key),
-                  let token = payload.accessToken, !token.isEmpty else { return nil }
+            guard let loaded = WebSessionPayload.load(keychainAccount: key) else { return nil }
+            let payload = await OAuthManager.refreshIfNeeded(provider: .codex, payload: loaded, profileID: profile.id)
+            guard let token = payload.accessToken, !token.isEmpty else { return nil }
             return ResolvedCredentials(
                 accessToken: token,
                 accountId: payload.organizationID,

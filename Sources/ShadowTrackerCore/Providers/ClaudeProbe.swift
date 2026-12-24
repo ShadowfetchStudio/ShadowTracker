@@ -34,12 +34,38 @@ public struct ClaudeProbe: ProviderProbe {
     }
 
     private func fetchWebSessionUsage(profile: AccountProfile, keychainAccount: String) async -> UsageSnapshot {
-        guard let payload = WebSessionPayload.load(keychainAccount: keychainAccount),
-              let cookieHeader = payload.cookieHeader, !cookieHeader.isEmpty else {
+        guard let loaded = WebSessionPayload.load(keychainAccount: keychainAccount) else {
             return UsageSnapshot(
                 accountID: profile.id,
                 provider: .claude,
-                state: .authRequired(message: "Web session expired. Sign in to Claude again."),
+                state: .authRequired(message: "Click Sign In to authenticate your Claude account via your browser."),
+                sourceLabel: "Not Connected"
+            )
+        }
+
+        // Preferred path: real OAuth 2.0 PKCE access token (with automatic refresh)
+        let payload = await OAuthManager.refreshIfNeeded(provider: .claude, payload: loaded, profileID: profile.id)
+        if let token = payload.accessToken, !token.isEmpty {
+            let creds = ResolvedCredentials(accessToken: token, subscriptionType: payload.planName)
+            if var snap = await fetchOAuthUsage(profile: profile, creds: creds) {
+                snap.accountEmail = payload.email ?? profile.accountIdentifier
+                return snap
+            }
+            return UsageSnapshot(
+                accountID: profile.id,
+                provider: .claude,
+                planName: payload.planName,
+                accountEmail: payload.email,
+                state: .error(message: "Claude OAuth usage endpoint returned an error or rate limit. Try refreshing shortly."),
+                sourceLabel: "Claude OAuth"
+            )
+        }
+
+        guard let cookieHeader = payload.cookieHeader, !cookieHeader.isEmpty else {
+            return UsageSnapshot(
+                accountID: profile.id,
+                provider: .claude,
+                state: .authRequired(message: "Session expired. Click Sign In to authenticate Claude again."),
                 sourceLabel: "Not Connected"
             )
         }
@@ -154,13 +180,13 @@ public struct ClaudeProbe: ProviderProbe {
     }
 
     private func fetchOAuthUsage(profile: AccountProfile, creds: ResolvedCredentials) async -> UsageSnapshot? {
-        guard let url = URL(string: "https://api.anthropic.com/api/oauth/usage") else { return nil }
+        guard let url = URL(string: "https://api.anthropic.com/api/oauth/usage?cedar_ember=1") else { return nil }
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
         request.setValue("Bearer \(creds.accessToken)", forHTTPHeaderField: "Authorization")
         request.setValue("oauth-2025-04-20", forHTTPHeaderField: "anthropic-beta")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue("ShadowTracker/1.0", forHTTPHeaderField: "User-Agent")
+        request.setValue("claude-code/2.1.0", forHTTPHeaderField: "User-Agent")
 
         do {
             let (data, response) = try await ProbeUtilities.session.data(for: request)

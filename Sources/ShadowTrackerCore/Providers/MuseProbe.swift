@@ -8,23 +8,24 @@ public struct MuseProbe: ProviderProbe {
 
     public func fetchUsage(for profile: AccountProfile) async -> UsageSnapshot {
         if case .webSession(let key) = profile.authSource {
-            if let payload = WebSessionPayload.load(keychainAccount: key),
-               (payload.cookieHeader?.isEmpty == false || payload.accessToken?.isEmpty == false) {
+            guard let payload = WebSessionPayload.load(keychainAccount: key),
+                  let token = payload.accessToken, !token.isEmpty else {
                 return UsageSnapshot(
                     accountID: profile.id,
                     provider: .muse,
-                    planName: payload.planName ?? "Muse Code",
-                    accountEmail: payload.email ?? profile.accountIdentifier,
-                    windows: [],
-                    state: .localOnly(reason: "Signed in via web. Install `muse` CLI for live 5h/weekly meters."),
-                    sourceLabel: "Muse Web"
+                    state: .authRequired(message: "Click Sign In to authenticate Muse via Meta device OAuth."),
+                    sourceLabel: "Not Connected"
                 )
+            }
+            if let snapshot = await fetchMuseHTTPUsage(profile: profile, accessToken: token) {
+                return snapshot
             }
             return UsageSnapshot(
                 accountID: profile.id,
                 provider: .muse,
-                state: .authRequired(message: "Muse session expired. Click Sign In to verify."),
-                sourceLabel: "Not Connected"
+                accountEmail: payload.email ?? profile.accountIdentifier,
+                state: .error(message: "Could not read Muse quota from api.meta.ai. Try signing in again."),
+                sourceLabel: "Muse OAuth"
             )
         }
 
@@ -64,6 +65,76 @@ public struct MuseProbe: ProviderProbe {
         }
 
         return snapshot
+    }
+
+    private func fetchMuseHTTPUsage(profile: AccountProfile, accessToken: String) async -> UsageSnapshot? {
+        guard let url = URL(string: "https://api.meta.ai/muse-code/key") else { return nil }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        req.setValue("1.0.0", forHTTPHeaderField: "x-api-version")
+        req.httpBody = Data(#"{"onboard":false}"#.utf8)
+
+        do {
+            let (data, resp) = try await ProbeUtilities.session.data(for: req)
+            guard let http = resp as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+                return nil
+            }
+            return Self.parseMuseKeyResponse(data: data, accountID: profile.id)
+        } catch {
+            return nil
+        }
+    }
+
+    /// Pure parser for `POST https://api.meta.ai/muse-code/key` exposed for unit testing.
+    public static func parseMuseKeyResponse(
+        data: Data,
+        accountID: UUID,
+        now: Date = Date()
+    ) -> UsageSnapshot? {
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return nil
+        }
+        let email = (json["user_email"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let plan = (json["subs_tier_name"] as? String) ?? "Muse Code"
+        var windows: [QuotaWindow] = []
+
+        if let usage = json["subs_usage"] as? [String: Any] {
+            if let win = usage["window"] as? [String: Any],
+               let used = ProbeUtilities.doubleValue(win["used_percent"]) {
+                windows.append(QuotaWindow(
+                    id: "muse-5h",
+                    title: "5-Hour Allowance",
+                    usedPercent: used,
+                    windowDurationSeconds: 18_000,
+                    resetsAt: ProbeUtilities.parseEpochOrISO(win["resets_at"])
+                ))
+            }
+            if let weekly = usage["weekly"] as? [String: Any],
+               let used = ProbeUtilities.doubleValue(weekly["used_percent"]) {
+                windows.append(QuotaWindow(
+                    id: "muse-weekly",
+                    title: "Weekly Pool",
+                    usedPercent: used,
+                    windowDurationSeconds: 604_800,
+                    resetsAt: ProbeUtilities.parseEpochOrISO(weekly["resets_at"])
+                ))
+            }
+        }
+
+        let isSubscribed = (json["is_subs_active"] as? Bool) ?? true
+        return UsageSnapshot(
+            accountID: accountID,
+            provider: .muse,
+            planName: plan,
+            accountEmail: (email?.isEmpty == false) ? email : nil,
+            windows: windows,
+            state: isSubscribed ? .ok : .localOnly(reason: "Signed in, no active Muse Code subscription."),
+            fetchedAt: now,
+            sourceLabel: "Muse OAuth"
+        )
     }
 
     private func resolveCLIInvocation(for profile: AccountProfile) -> (executable: String?, env: [String: String]) {

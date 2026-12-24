@@ -11,11 +11,11 @@ public struct GrokProbe: ProviderProbe {
     public init() {}
 
     public func fetchUsage(for profile: AccountProfile) async -> UsageSnapshot {
-        guard let creds = resolveCredentials(for: profile) else {
+        guard let creds = await resolveCredentials(for: profile) else {
             return UsageSnapshot(
                 accountID: profile.id,
                 provider: .grok,
-                state: .authRequired(message: "Sign in with `grok` or select this account's ~/.grok directory."),
+                state: .authRequired(message: "Click Sign In to authenticate Grok via your browser."),
                 sourceLabel: "Not Connected"
             )
         }
@@ -63,7 +63,7 @@ public struct GrokProbe: ProviderProbe {
         let email: String?
     }
 
-    private func resolveCredentials(for profile: AccountProfile) -> ResolvedCredentials? {
+    private func resolveCredentials(for profile: AccountProfile) async -> ResolvedCredentials? {
         switch profile.authSource {
         case .autoDetect:
             return loadAuthJSON(inDirectory: ProviderKind.grok.defaultConfigDirectory)
@@ -77,7 +77,8 @@ public struct GrokProbe: ProviderProbe {
                   !token.isEmpty else { return nil }
             return ResolvedCredentials(accessToken: token, email: profile.accountIdentifier)
         case .webSession(let key):
-            guard let payload = WebSessionPayload.load(keychainAccount: key) else { return nil }
+            guard let loaded = WebSessionPayload.load(keychainAccount: key) else { return nil }
+            let payload = await OAuthManager.refreshIfNeeded(provider: .grok, payload: loaded, profileID: profile.id)
             if let token = payload.accessToken, !token.isEmpty {
                 return ResolvedCredentials(accessToken: token, email: payload.email ?? profile.accountIdentifier)
             }

@@ -4,6 +4,8 @@ import Foundation
 /// signed in through ShadowTracker's isolated in-app Web Sign-In sheet.
 public struct WebSessionPayload: Codable, Sendable {
     public var accessToken: String?
+    public var refreshToken: String?
+    public var expiresAt: Date?
     public var cookieHeader: String?
     public var email: String?
     public var organizationID: String?
@@ -12,6 +14,8 @@ public struct WebSessionPayload: Codable, Sendable {
 
     public init(
         accessToken: String? = nil,
+        refreshToken: String? = nil,
+        expiresAt: Date? = nil,
         cookieHeader: String? = nil,
         email: String? = nil,
         organizationID: String? = nil,
@@ -19,6 +23,8 @@ public struct WebSessionPayload: Codable, Sendable {
         signedInAt: Date = Date()
     ) {
         self.accessToken = accessToken
+        self.refreshToken = refreshToken
+        self.expiresAt = expiresAt
         self.cookieHeader = cookieHeader
         self.email = email
         self.organizationID = organizationID
