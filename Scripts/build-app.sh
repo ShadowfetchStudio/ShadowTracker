@@ -23,9 +23,9 @@ rm -rf "$APP_BUNDLE"
 mkdir -p "$MACOS_DIR" "$RESOURCES_DIR"
 cp "$BIN_PATH" "$MACOS_DIR/$APP_NAME"
 
-# Generate AppIcon.icns
+# Generate AppIcon.icns from master artwork
 ICONSET_TMP="$(mktemp -d)/AppIcon.iconset"
-swift "$ROOT/Scripts/render-icon.swift" "$ICONSET_TMP"
+swift "$ROOT/Scripts/render-icon.swift" "$ROOT/Resources/AppIcon-source.jpg" "$ICONSET_TMP" "$ROOT/Resources/AppIcon.png"
 iconutil -c icns "$ICONSET_TMP" -o "$RESOURCES_DIR/AppIcon.icns"
 rm -rf "$(dirname "$ICONSET_TMP")"
 
