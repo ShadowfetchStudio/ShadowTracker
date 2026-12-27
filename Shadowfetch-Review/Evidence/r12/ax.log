@@ -1,0 +1,208 @@
+ProductName:		macOS
+ProductVersion:		27.3.1
+BuildVersion:		26C91
+swift-driver version: 1.168.6 Apple Swift version 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)
+Target: arm64-apple-macosx27.3.0
+72cd92b1bc36cd6f04f6840a5025240641255a249764e8d94d997bd7672cc1fe  Sources/ShadowTracker/Views/AccountCardView.swift
+c39230b772cff57c05f3866652fd28667cefee03dc69fb37e57d7fcec512cc80  Sources/ShadowTracker/Views/PopoverDashboardView.swift
+26226a58f156c2abf493b3e167067f38b68558a630a48bc5bf7e126bb76f9e7c  Sources/ShadowTracker/Views/PaceBarView.swift
+d74c680fc81cc681070818d0172fe05acb0ca39fdcb9b6c3187e3d6d6a22c1f1  Sources/ShadowTracker/Views/SparklineView.swift
+221d74c9815c854b9ed76657a5cf283f6f47996d8779d1596e3b64193023ba29  Sources/ShadowTracker/Utilities/ProviderTheme.swift
+b3b184478db1f965dabf61f2b7e4d3e5d96d873093cd6655900ede88afa312b5  .build/debug/libShadowTrackerCore.a
+a013a7fee20f7f3b8c8a7a82d447672267d76b8779e25a598b3861299fd765d5  Shadowfetch-Review/Evidence/Accessibility/DashboardAX.swift
+<workspace>/projects/shadowtracker/Shadowfetch-Review/Evidence/Accessibility/DashboardAX.swift:37:15: warning: 'accessibilitySetValue(_:forAttribute:)' was deprecated in macOS 10.10: Use the NSAccessibility protocol methods instead (see NSAccessibilityProtocols.h) [#DeprecatedDeclaration]
+ 35 |         // Enable AX tree creation only in this process. AppKit has no typed
+ 36 |         // setter for this attribute. No system preferences or AX clients.
+ 37 |         NSApp.accessibilitySetValue(true, forAttribute: .init(rawValue: "AXEnhancedUserInterface"))
+    |               `- warning: 'accessibilitySetValue(_:forAttribute:)' was deprecated in macOS 10.10: Use the NSAccessibility protocol methods instead (see NSAccessibilityProtocols.h) [#DeprecatedDeclaration]
+ 38 |         for scenario in ["welcome", "paused", "compare", "expired"] {
+ 39 |             try exercise(scenario)
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+
+[welcome] (398.0, 345.0)
+AXGroup
+AXHeading | ShadowTracker
+AXStaticText | Know what’s left
+AXStaticText | See usage and reset times for Codex, Claude, Antigravity, Grok and Muse in your menu bar.
+AXButton | Add Account…
+AXButton | Find Local Accounts…
+AXStaticText | Only accounts you choose will be checked.
+AXLink | Explore with Sample Data
+AXButton | Settings…
+AXButton | Quit
+PASS heading
+PASS AXPress Add Account…
+PASS AXPress Find Local Accounts…
+PASS window Cmd-n → add
+PASS window Cmd-, → settings
+PASS window Cmd-q → quit
+PASS AXPress Explore with Sample Data
+PASS sample mode
+PASS AXPress Exit Preview
+PASS return to welcome
+
+[paused] (398.0, 270.0)
+AXGroup
+AXHeading | ShadowTracker
+AXStaticText | Tracking is paused
+AXStaticText | Turn on an account in Settings to resume updates.
+AXButton | Manage Accounts…
+AXButton | Settings…
+AXButton | Quit
+PASS heading
+PASS paused state
+PASS AXPress Manage Accounts…
+
+[compare] (398.0, 580.0)
+AXGroup
+AXHeading | ShadowTracker
+AXStaticText | Checked 1:07 PM | Last check
+AXButton | Refresh all accounts | Refresh all accounts (⌘R)
+AXButton | Hide account details | Hide or show identifying details on the dashboard
+AXButton | Add Account | Add account (⌘N)
+AXTextField | Find an account
+AXPopUpButton | Filter by provider | All providers
+AXButton | Tightest quota, Bay · 5-Hour Session, 9% left | Scroll to this account
+AXScrollArea
+AXOpaqueProviderGroup
+AXButton | Alpine, Codex · TestPlan · t@alpine.invalid | Collapsed | Alpine · Codex · TestPlan · t@alpine.invalid
+AXButton | Pin Alpine to the menu bar | Pin to menu bar
+AXStaticText | 5-Hour Session | 62% left, Even pace 40% left, Resets in 2h 0m
+AXStaticText | Weekly | 88% left, Even pace 43% left, Resets in 3d 0h
+AXButton | Bay, Claude · TestPlan · l@bay.invalid | Collapsed | Bay · Claude · TestPlan · l@bay.invalid
+AXButton | Pin Bay to the menu bar | Pin to menu bar
+AXStaticText | 5-Hour Session | 9% left, Nearly empty, Even pace 40% left, Resets in 2h 0m
+AXStaticText | Weekly | 88% left, Even pace 43% left, Resets in 3d 0h
+AXButton | Settings…
+AXButton | Find Accounts…
+AXButton | Quit
+PASS heading
+PASS provider picker
+PASS refresh label
+PASS tightest quota
+PASS four readable quotas
+PASS critical quota warning
+PASS window Cmd-n → add
+PASS AXPress Alpine, Codex · TestPlan · t@alpine.invalid
+
+[expanded] (398.0, 580.0)
+AXGroup
+AXHeading | ShadowTracker
+AXStaticText | Checked 1:07 PM | Last check
+AXButton | Refresh all accounts | Refresh all accounts (⌘R)
+AXButton | Hide account details | Hide or show identifying details on the dashboard
+AXButton | Add Account | Add account (⌘N)
+AXTextField | Find an account
+AXPopUpButton | Filter by provider | All providers
+AXButton | Tightest quota, Bay · 5-Hour Session, 9% left | Scroll to this account
+AXScrollArea
+AXOpaqueProviderGroup
+AXButton | Alpine, Codex · TestPlan · t@alpine.invalid | Expanded | Alpine · Codex · TestPlan · t@alpine.invalid
+AXButton | Pin Alpine to the menu bar | Pin to menu bar
+AXStaticText | 5-Hour Session | 62% left, Even pace 40% left, Resets in 2h 0m
+AXStaticText | Weekly | 88% left, Even pace 43% left, Resets in 3d 0h
+AXStaticText | Peak quota use · 48 hours
+AXStaticText | 18% → 38%
+AXStaticText | Highest used percentage across windows · Dec 27, 2026 at 12:07 PM to Dec 27, 2026 at 1:07 PM
+AXStaticText | 1 gap in readings
+AXStaticText | Highest usage trend | First reading 18% used, latest 38% used. 1 gap in readings
+AXStaticText | Auto-detected
+AXStaticText | Reading from Dec 27, 2026 at 1:07 PM
+AXButton | Refresh Alpine
+AXButton | Sign in to Alpine
+AXButton | Edit Alpine
+AXButton | Bay, Claude · TestPlan · l@bay.invalid | Collapsed | Bay · Claude · TestPlan · l@bay.invalid
+AXButton | Pin Bay to the menu bar | Pin to menu bar
+AXStaticText | 5-Hour Session | 9% left, Nearly empty, Even pace 40% left, Resets in 2h 0m
+AXStaticText | Weekly | 88% left, Even pace 43% left, Resets in 3d 0h
+AXScrollBar | 0
+AXValueIndicator | 0
+AXButton
+AXButton
+AXButton
+AXButton
+AXButton | Settings…
+AXButton | Find Accounts…
+AXButton | Quit
+PASS expanded account actions
+PASS usage trend
+PASS AXPress Edit Alpine
+PASS AXPress Alpine, Codex · TestPlan · t@alpine.invalid
+PASS collapse
+PASS AXPress Pin Alpine to the menu bar
+PASS pin changes headline
+PASS AXPress Unpin Alpine
+
+[filtered] (398.0, 341.0)
+AXGroup
+AXHeading | ShadowTracker
+AXStaticText | Checked 1:07 PM | Last check
+AXButton | Refresh all accounts | Refresh all accounts (⌘R)
+AXButton | Hide account details | Hide or show identifying details on the dashboard
+AXButton | Add Account | Add account (⌘N)
+AXTextField | Bay | Find an account
+AXButton | Clear search
+AXPopUpButton | Filter by provider | All providers
+AXScrollArea
+AXOpaqueProviderGroup
+AXButton | Bay, Claude · TestPlan · l@bay.invalid | Collapsed | Bay · Claude · TestPlan · l@bay.invalid
+AXButton | Pin Bay to the menu bar | Pin to menu bar
+AXStaticText | 5-Hour Session | 9% left, Nearly empty, Even pace 40% left, Resets in 1h 59m
+AXStaticText | Weekly | 88% left, Even pace 43% left, Resets in 2d 23h
+AXButton | Settings…
+AXButton | Find Accounts…
+AXButton | Quit
+PASS one match
+PASS AXPress Clear search
+PASS empty search
+PASS AXPress Clear Filters
+PASS recover both accounts
+PASS AXPress Hide account details
+
+[private] (398.0, 580.0)
+AXGroup
+AXHeading | ShadowTracker
+AXStaticText | Checked 1:07 PM | Last check
+AXButton | Refresh all accounts | Refresh all accounts (⌘R)
+AXButton | Show account details | Hide or show identifying details on the dashboard
+AXButton | Add Account | Add account (⌘N)
+AXTextField | Find an account
+AXPopUpButton | Filter by provider | All providers
+AXButton | Tightest quota, Claude 1 · 5-Hour Session, 9% left | Scroll to this account
+AXScrollArea
+AXOpaqueProviderGroup
+AXButton | Codex 1, Account details hidden | Collapsed | Codex 1 · Account details hidden
+AXButton | Pin Codex 1 to the menu bar | Pin to menu bar
+AXStaticText | 5-Hour Session | 62% left, Even pace 40% left, Resets in 1h 59m
+AXStaticText | Weekly | 88% left, Even pace 43% left, Resets in 2d 23h
+AXButton | Claude 1, Account details hidden | Collapsed | Claude 1 · Account details hidden
+AXButton | Pin Claude 1 to the menu bar | Pin to menu bar
+AXStaticText | 5-Hour Session | 9% left, Nearly empty, Even pace 40% left, Resets in 1h 59m
+AXStaticText | Weekly | 88% left, Even pace 43% left, Resets in 2d 23h
+AXButton | Settings…
+AXButton | Find Accounts…
+AXButton | Quit
+PASS AX identity redaction
+PASS AXPress Show account details
+PASS used mode
+
+[expired] (398.0, 194.0)
+AXGroup
+AXHeading | ShadowTracker
+AXStaticText | Checked 1:07 PM | Last check
+AXButton | Refresh all accounts | Refresh all accounts (⌘R)
+AXButton | Hide account details | Hide or show identifying details on the dashboard
+AXButton | Add Account | Add account (⌘N)
+AXScrollArea
+AXOpaqueProviderGroup
+AXButton | Alpine, Codex · TestPlan · t@alpine.invalid | Collapsed | Alpine · Codex · TestPlan · t@alpine.invalid
+AXButton | Pin Alpine to the menu bar | Pin to menu bar
+AXStaticText | Local activity only. Live quota unavailable.
+AXButton | Retry Alpine
+AXButton | Settings…
+AXButton | Find Accounts…
+AXButton | Quit
+PASS heading
+FAIL expired reading and retry
+Checks 40 failures 1

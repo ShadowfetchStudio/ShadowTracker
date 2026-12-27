@@ -1,0 +1,34 @@
+Building for debugging...
+[Planning deferred tasks]
+[4 / 21]
+[6 / 15] ShadowTrackerTests-product
+<workspace>/scratch/shadowtracker-1615/series-r12.JWQaeS4S/after/Tests/ShadowTrackerTests/IndependentSeriesCheck.swift:52:21: warning: variable 'first' was never mutated; consider changing to 'let' constant [#VariableNeverMutated]
+50 |                 let now = Date(timeIntervalSince1970:floor((Date().timeIntervalSince1970-10)/1200)*1200)
+51 |                 let work="work@example.test", personal="personal@example.test"
+52 |                 var first=Reply(email:work,used:11,capture:now.addingTimeInterval(-2401))
+   |                     `- warning: variable 'first' was never mutated; consider changing to 'let' constant [#VariableNeverMutated]
+53 |                 var reading=await first.fetchUsage(for:row)
+54 |                 reading.sourceFingerprint=row.authSource.readingFingerprint
+
+[#VariableNeverMutated]: <https://docs.swift.org/compiler/documentation/diagnostics/variable-never-mutated>
+[8 / 17] ShadowTrackerTests-product
+[14 / 16] ShadowTrackerTests-product
+[16 / 17] ShadowTracker-product
+Build complete! (1.69 sec)
+Test Suite 'Selected tests' started at 2026-12-27 13:07:02.010.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 13:07:02.011.
+Test Suite 'IndependentSeriesCheck' started at 2026-12-27 13:07:02.011.
+Test Case '-[ShadowTrackerTests.IndependentSeriesCheck testLegacyOwnerAfterRepeatedOutages]' started.
+Test Case '-[ShadowTrackerTests.IndependentSeriesCheck testLegacyOwnerAfterRepeatedOutages]' passed (0.024 seconds).
+Test Case '-[ShadowTrackerTests.IndependentSeriesCheck testMixedWindowAcrossResetBeforeFirstRead]' started.
+<workspace>/scratch/shadowtracker-1615/series-r12.JWQaeS4S/after/Tests/ShadowTrackerTests/IndependentSeriesCheck.swift:28: error: -[ShadowTrackerTests.IndependentSeriesCheck testMixedWindowAcrossResetBeforeFirstRead] : XCTAssertEqual failed: ("nil") is not equal to ("Optional("68%")") - Relaunch
+<workspace>/scratch/shadowtracker-1615/series-r12.JWQaeS4S/after/Tests/ShadowTrackerTests/IndependentSeriesCheck.swift:30: error: -[ShadowTrackerTests.IndependentSeriesCheck testMixedWindowAcrossResetBeforeFirstRead] : XCTAssertEqual failed: ("nil") is not equal to ("Optional("68%")") - Poll same export
+Test Case '-[ShadowTrackerTests.IndependentSeriesCheck testMixedWindowAcrossResetBeforeFirstRead]' failed (1.231 seconds).
+Test Suite 'IndependentSeriesCheck' failed at 2026-12-27 13:07:03.266.
+	 Executed 2 tests, with 2 failures (0 unexpected) in 1.255 (1.255) seconds
+Test Suite 'ShadowTrackerTests.xctest' failed at 2026-12-27 13:07:03.266.
+	 Executed 2 tests, with 2 failures (0 unexpected) in 1.255 (1.256) seconds
+Test Suite 'Selected tests' failed at 2026-12-27 13:07:03.266.
+	 Executed 2 tests, with 2 failures (0 unexpected) in 1.255 (1.256) seconds
+Note: Some test targets reported failures:
+  - ShadowTrackerTests (XCTest)

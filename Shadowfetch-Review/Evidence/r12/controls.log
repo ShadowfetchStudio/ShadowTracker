@@ -1,0 +1,146 @@
+7959259f25fe94aab0fa393424d72213cb20c0fea0354aab75b72e550be25e26  Sources/ShadowTracker/StatusBarController.swift
+3e2b8718e93441e0c05a6ce62b20734878f3e8fe952840c086a505689823b475  Sources/ShadowTracker/Views/SettingsView.swift
+c39230b772cff57c05f3866652fd28667cefee03dc69fb37e57d7fcec512cc80  Sources/ShadowTracker/Views/PopoverDashboardView.swift
+221d74c9815c854b9ed76657a5cf283f6f47996d8779d1596e3b64193023ba29  Sources/ShadowTracker/Utilities/ProviderTheme.swift
+72cd92b1bc36cd6f04f6840a5025240641255a249764e8d94d997bd7672cc1fe  Sources/ShadowTracker/Views/AccountCardView.swift
+26226a58f156c2abf493b3e167067f38b68558a630a48bc5bf7e126bb76f9e7c  Sources/ShadowTracker/Views/PaceBarView.swift
+d74c680fc81cc681070818d0172fe05acb0ca39fdcb9b6c3187e3d6d6a22c1f1  Sources/ShadowTracker/Views/SparklineView.swift
+b3b184478db1f965dabf61f2b7e4d3e5d96d873093cd6655900ede88afa312b5  .build/debug/libShadowTrackerCore.a
+b54672e304b2340274be9ef1186b8914354ac8ac5d41d2819d2c6b79250e03b7  Shadowfetch-Review/Evidence/Controls/Controls.swift
+9e282ee57487fca4125489b5882768d76dee2bc9400766582fe488e71c73faa9  Shadowfetch-Review/Evidence/Controls/run.py
+Shadowfetch-Review/Evidence/Controls/Controls.swift:43:15: warning: 'accessibilitySetValue(_:forAttribute:)' was deprecated in macOS 10.10: Use the NSAccessibility protocol methods instead (see NSAccessibilityProtocols.h) [#DeprecatedDeclaration]
+ 41 |         _ = NSApplication.shared
+ 42 |         NSApp.setActivationPolicy(.prohibited)
+ 43 |         NSApp.accessibilitySetValue(true, forAttribute: .init(rawValue: "AXEnhancedUserInterface"))
+    |               `- warning: 'accessibilitySetValue(_:forAttribute:)' was deprecated in macOS 10.10: Use the NSAccessibility protocol methods instead (see NSAccessibilityProtocols.h) [#DeprecatedDeclaration]
+ 44 |         print(ProcessInfo.processInfo.operatingSystemVersionString)
+ 45 |         try gauge()
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+Generated excerpts and disposable data under scratch/shadowtracker-accessibility-1615/controls-frx9vtzw
+Version 27.3.1 (Build 26C91)
+PASS light remaining iconOnly missing | No current quota. Open ShadowTracker to check accounts.
+PASS light remaining iconOnly full | Studio · Session · 100% left
+PASS light remaining iconOnly zero | Studio · Session · 0% left
+PASS light remaining iconAndLowest missing | No current quota. Open ShadowTracker to check accounts.
+PASS light remaining iconAndLowest full | Studio · Session · 100% left
+PASS light remaining iconAndLowest zero | Studio · Session · 0% left
+PASS light used iconOnly missing | No current quota. Open ShadowTracker to check accounts.
+PASS light used iconOnly zero | Studio · Session · 0% used
+PASS light used iconOnly full | Studio · Session · 100% used
+PASS light used iconAndLowest missing | No current quota. Open ShadowTracker to check accounts.
+PASS light used iconAndLowest zero | Studio · Session · 0% used
+PASS light used iconAndLowest full | Studio · Session · 100% used
+PASS light missing central mark 22×6 px, opaque arc pixels 0
+PASS light zero central mark 12×12 px, opaque arc pixels 0
+PASS light full central mark 12×12 px, opaque arc pixels 1066
+PASS dark remaining iconOnly missing | No current quota. Open ShadowTracker to check accounts.
+PASS dark remaining iconOnly full | Studio · Session · 100% left
+PASS dark remaining iconOnly zero | Studio · Session · 0% left
+PASS dark remaining iconAndLowest missing | No current quota. Open ShadowTracker to check accounts.
+PASS dark remaining iconAndLowest full | Studio · Session · 100% left
+PASS dark remaining iconAndLowest zero | Studio · Session · 0% left
+PASS dark used iconOnly missing | No current quota. Open ShadowTracker to check accounts.
+PASS dark used iconOnly zero | Studio · Session · 0% used
+PASS dark used iconOnly full | Studio · Session · 100% used
+PASS dark used iconAndLowest missing | No current quota. Open ShadowTracker to check accounts.
+PASS dark used iconAndLowest zero | Studio · Session · 0% used
+PASS dark used iconAndLowest full | Studio · Session · 100% used
+PASS dark missing central mark 22×6 px, opaque arc pixels 0
+PASS dark zero central mark 12×12 px, opaque arc pixels 0
+PASS dark full central mark 12×12 px, opaque arc pixels 1066
+[accounts]
+AXGroup
+AXRadioGroup | Settings section
+AXRadioButton | General | 0
+AXRadioButton | Accounts | 1
+AXRadioButton | Display | 0
+AXRadioButton | Help & About | 0
+AXStaticText | Accounts (2)
+AXButton | Find Local Accounts…
+AXButton | Add Account…
+AXScrollArea
+AXOutline
+
+
+
+AXStaticText | Drag accounts to reorder them. Choose Custom Order in Display to use this order in the menu.
+AXStaticText | Codex, Studio, Auto-detected, row 1
+AXStaticText | Tracking | Auto-detected
+AXButton | Pause Codex, Studio, Auto-detected, row 1
+AXButton | Edit Codex, Studio, Auto-detected, row 1
+AXMenuButton | More | More actions for Codex, Studio, Auto-detected, row 1
+    label=[] title=[] value=[Codex, Studio, Auto-detected, row 1] help=[]
+    label=[] title=[] value=[Tracking] help=[Auto-detected]
+    label=[More] title=[More actions for Codex, Studio, Auto-detected, row 1] value=[] help=[More actions for Codex, Studio, Auto-detected, row 1]
+PASS row 1 named static text
+PASS row 1 More menu exposes matching target in AXTitle and AXHelp
+PASS Pause includes row 1
+PASS Edit includes row 1
+AXStaticText | Codex, Studio, Auto-detected, row 2
+AXStaticText | Tracking | Auto-detected
+AXButton | Pause Codex, Studio, Auto-detected, row 2
+AXButton | Edit Codex, Studio, Auto-detected, row 2
+AXMenuButton | More | More actions for Codex, Studio, Auto-detected, row 2
+    label=[] title=[] value=[Codex, Studio, Auto-detected, row 2] help=[]
+    label=[] title=[] value=[Tracking] help=[Auto-detected]
+    label=[More] title=[More actions for Codex, Studio, Auto-detected, row 2] value=[] help=[More actions for Codex, Studio, Auto-detected, row 2]
+PASS row 2 named static text
+PASS row 2 More menu exposes matching target in AXTitle and AXHelp
+PASS Pause includes row 2
+PASS Edit includes row 2
+PASS Cmd-N requests a new account
+PASS Edit targets the second duplicate
+PASS Pause targets the second duplicate
+PASS Resume restores the second duplicate
+[display]
+AXGroup
+AXRadioGroup | Settings section
+AXRadioButton | General | 0
+AXRadioButton | Accounts | 0
+AXRadioButton | Display | 1
+AXRadioButton | Help & About | 0
+AXScrollArea
+AXHeading | Menu Bar
+AXGroup
+AXStaticText | Show
+AXPopUpButton | Gauge + Tightest Quota
+AXStaticText | Quota
+AXPopUpButton | Remaining %
+AXGroup
+AXStaticText | Order
+AXPopUpButton | Group by Provider
+AXStaticText | Show usage trends
+AXCheckBox | 1
+AXStaticText | Hide account details on the dashboard
+AXCheckBox | 0
+AXStaticText | Hides labels, email addresses and sources in the menu and tooltip. Settings and setup windows still show identifying details.
+PASS privacy starts off
+WARN Privacy AXPress returned false setting true tooltip Codex 2 · Session · 0% left
+PASS privacy state true matches tooltip and AX value while Settings retains name
+WARN Privacy AXPress returned false setting false tooltip Codex 2 · Studio · Session · 0% left
+PASS privacy state false matches tooltip and AX value while Settings retains name
+[inline confirmation excerpt]
+AXGroup
+AXStaticText | Row 2 · Codex · Auto-detected
+
+This removes the profile, usage history and any connection saved by ShadowTracker. Your provider subscription and external sign-ins stay active.
+AXButton | Cancel
+AXButton | Remove Account
+PASS second duplicate identified in confirmation
+PASS Return preserves both profiles
+PASS Cancel preserves both profiles
+PASS explicit removal affects only the second synthetic account
+PASS stale removal callback cannot delete the replacement
+Row 2 AXStaticText | Codex, Draft 1, Auto-detected, row 2 · AXStaticText | No reading yet | Auto-detected
+PASS idle row with no observations reports no reading
+PASS two failed drafts leave one actual reading intact
+Row 1 AXStaticText | Codex, Draft 0, Auto-detected, row 1 · AXStaticText | Retry after Dec 27, 2026 at 1:08:07 PM | Retry after Dec 27, 2026 at 1:08:07 PM
+PASS Settings reports the exact dashboard deadline for row 1
+Row 2 AXStaticText | Codex, Draft 1, Auto-detected, row 2 · AXStaticText | Retry after Dec 27, 2026 at 1:08:07 PM | Retry after Dec 27, 2026 at 1:08:07 PM
+PASS Settings reports the exact dashboard deadline for row 2
+Row 1 AXStaticText | Codex, Draft 0, Auto-detected, row 1 · AXStaticText | Tracking | Tracking
+Row 2 AXStaticText | Codex, Draft 1, Auto-detected, row 2 · AXStaticText | Retry in dashboard | Retry in dashboard
+PASS healthy account resumes Tracking after wait
+PASS draft-only row directs retry to the dashboard after expiry
+Checks 56 failures 0
