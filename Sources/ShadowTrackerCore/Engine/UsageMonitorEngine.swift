@@ -38,7 +38,6 @@ public final class UsageMonitorEngine: ObservableObject {
     private var retentionTask: Task<Void, Never>?
     private var isRunning = false
     private var requests: [UUID: Task<UsageSnapshot?, Never>] = [:]
-    private var lastAttempt: [UUID: Date] = [:]
     private var pendingCacheWrite = false
     private var pendingHistoryWrite = false
     private var canSaveProfiles = true
@@ -89,7 +88,8 @@ public final class UsageMonitorEngine: ObservableObject {
         } catch {
             errors.append("Usage history couldn’t be loaded.")
         }
-        lastRefreshAt = snapshots.values.map(\.fetchedAt).max()
+        let now = Date()
+        lastRefreshAt = snapshots.values.map { $0.checkedAt ?? $0.fetchedAt }.filter { $0 <= now }.max()
         persistenceError = errors.isEmpty ? nil : errors.joined(separator: " ")
         retryCleanup()
         if isDemoMode { changeDemoMode() }
@@ -126,8 +126,11 @@ public final class UsageMonitorEngine: ObservableObject {
         let now = Date()
         for profile in profiles where profile.isEnabled {
             // A failed request can leave an old reading. Avoid retrying on every click.
-            if let checked = lastAttempt[profile.id] ?? snapshots[profile.id]?.fetchedAt,
-               now.timeIntervalSince(checked) < maxAge { continue }
+            if let reading = snapshots[profile.id] {
+                let checked = reading.checkedAt ?? reading.fetchedAt
+                if checked <= now,
+                   now.timeIntervalSince(checked) < maxAge { continue }
+            }
             enqueue(profile)
         }
     }
@@ -213,7 +216,7 @@ public final class UsageMonitorEngine: ObservableObject {
                 }
             }
             let result = self.checkedReading(raw, for: current)
-            self.record(result)
+            self.record(result, checkedAt: Date())
             return result
         }
         requests[current.id] = task
@@ -252,7 +255,7 @@ public final class UsageMonitorEngine: ObservableObject {
         return checked
     }
 
-    private func record(_ result: UsageSnapshot) {
+    private func record(_ result: UsageSnapshot, checkedAt: Date? = nil) {
         let id = result.accountID
         var snapshot = result
         if case .error(let message) = result.state,
@@ -263,10 +266,9 @@ public final class UsageMonitorEngine: ObservableObject {
             snapshot.sourceLabel = "Last known"
             snapshot.state = .error(message: message)
         }
+        if let checkedAt { snapshot.checkedAt = checkedAt }
         snapshots[id] = snapshot
-        let now = Date()
-        lastRefreshAt = now
-        lastAttempt[id] = now
+        lastRefreshAt = snapshot.checkedAt ?? Date()
         pendingCacheWrite = true
         if let primary = snapshot.currentWindow(),
            (history[id]?.last?.timestamp ?? .distantPast) < snapshot.fetchedAt {
@@ -395,7 +397,6 @@ public final class UsageMonitorEngine: ObservableObject {
         }
         if changed {
             snapshots.removeValue(forKey: profile.id)
-            lastAttempt.removeValue(forKey: profile.id)
             history.removeValue(forKey: profile.id)
             retryCleanup()
         }
@@ -420,7 +421,6 @@ public final class UsageMonitorEngine: ObservableObject {
               persist(profiles.filter { $0.id != id }, retiring: removed) else { return false }
         invalidateRequest(for: id)
         snapshots.removeValue(forKey: id)
-        lastAttempt.removeValue(forKey: id)
         history.removeValue(forKey: id)
         // Flush unrelated in-flight readings, then prune only this ID from
         // the durable cache and history through the restartable journal.

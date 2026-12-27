@@ -110,6 +110,8 @@ public struct UsageSnapshot: Identifiable, Codable, Hashable, Sendable {
     public var credits: CreditsInfo?
     public var state: AccountHealthState
     public var fetchedAt: Date
+    /// A failed check or a local export may retain a reading from an earlier time.
+    public var checkedAt: Date?
     public var sourceLabel: String
 
     public init(
@@ -140,7 +142,7 @@ public struct UsageSnapshot: Identifiable, Codable, Hashable, Sendable {
     }
 
     public func isStale(threshold: TimeInterval = 35 * 60, now: Date = Date()) -> Bool {
-        now.timeIntervalSince(fetchedAt) > threshold
+        fetchedAt > now.addingTimeInterval(60) || now.timeIntervalSince(fetchedAt) > threshold
     }
 }
 
