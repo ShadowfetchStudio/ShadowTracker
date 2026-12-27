@@ -263,6 +263,7 @@ public final class UsageHistoryStore: @unchecked Sendable {
             series[last].seriesIdentity = nil
             series[last].windowUsage = nil
             series[last].windowResets = nil
+            series[last].windowResetsAreRounded = nil
         }
         // Keep the newest reading in each 20-minute interval. Rolling the last
         // timestamp forward every minute used to erase long stretches of steady use.

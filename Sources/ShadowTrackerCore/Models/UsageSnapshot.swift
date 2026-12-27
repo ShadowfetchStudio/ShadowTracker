@@ -192,6 +192,9 @@ public struct UsageSample: Codable, Hashable, Sendable {
     // share a percentage, so the peak alone cannot identify a replay.
     var windowUsage: [String: Double]?
     var windowResets: [String: TimeInterval]?
+    // Older caches rounded reset dates down to a whole second. Keep that
+    // uncertainty until a matching export supplies the original precision.
+    var windowResetsAreRounded: Bool?
 
     // Encode common fields directly. The string value is the existing
     // Codable representation of PaceZone, including in older files.
@@ -206,6 +209,9 @@ public struct UsageSample: Codable, Hashable, Sendable {
         if let recoveryOwner { try container.encode(recoveryOwner, forKey: .recoveryOwner) }
         if let windowUsage { try container.encode(windowUsage, forKey: .windowUsage) }
         if let windowResets { try container.encode(windowResets, forKey: .windowResets) }
+        if let windowResetsAreRounded {
+            try container.encode(windowResetsAreRounded, forKey: .windowResetsAreRounded)
+        }
     }
 
     public init(timestamp: Date, primaryUsedPercent: Double, paceZone: PaceZone) {

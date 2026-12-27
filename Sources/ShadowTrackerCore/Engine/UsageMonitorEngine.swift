@@ -52,6 +52,9 @@ public final class UsageMonitorEngine: ObservableObject {
     private var checkedSources: [UUID: Data] = [:]
     private var withheldHistory: [UUID: [UsageSample]] = [:]
     private var legacySnapshots: [UUID: UsageSnapshot] = [:]
+    // The two stores can recover on different polls. Only a verified disk
+    // snapshot may supply missing evidence for a pre-upgrade trend.
+    private var migrationSnapshots: [UUID: UsageSnapshot] = [:]
     private var draftGenerations: [UUID: UUID] = [:]
     @Published private var deferredDrafts: [UUID: UsageSnapshot] = [:]
     private let probeQueue = AccountProbeQueue()
@@ -199,7 +202,6 @@ public final class UsageMonitorEngine: ObservableObject {
         let accounts = Dictionary(uniqueKeysWithValues: profiles.map { ($0.id, includingPendingOwner($0)) })
         var recoveredSnapshots = liveData?.snapshots ?? snapshots
         var recoveredHistory = liveData?.history ?? history
-        var restoredIDs = Set<UUID>()
         if cacheNeedsReload, let saved = try? historyStore.readCachedSnapshots() {
             for (id, item) in saved {
                 guard item.sourceLabel != "Demo" else { continue }
@@ -227,9 +229,9 @@ public final class UsageMonitorEngine: ObservableObject {
                     continue
                 }
                 matchedCacheIDs.insert(id)
-                if recoveredSnapshots[id] == nil {
-                    recoveredSnapshots[id] = item
-                    if item.provider == .claude || item.windows.count > 1 { restoredIDs.insert(id) }
+                if recoveredSnapshots[id] == nil { recoveredSnapshots[id] = item }
+                if item.provider == .claude || item.windows.count > 1 {
+                    migrationSnapshots[id] = item
                 }
             }
             cacheNeedsReload = false
@@ -303,22 +305,28 @@ public final class UsageMonitorEngine: ObservableObject {
             }
             historyNeedsReload = false
         }
+        if !historyNeedsReload {
+            for (id, saved) in migrationSnapshots {
+                guard let last = recoveredHistory[id]?.indices.last, var point = recoveredHistory[id]?[last],
+                      Self.upgrade(&point, from: saved) else { continue }
+                recoveredHistory[id]?[last] = point
+                pendingHistoryWrite = true
+                // A provisional retry during the outage should not outlive
+                // the restored pair. Never replace a later observation.
+                if let provisional = recoveredSnapshots[id], provisional.fetchedAt == saved.fetchedAt,
+                   case .localOnly = provisional.state, provisional.windows.isEmpty, saved.provider == .claude {
+                    recoveredSnapshots[id] = saved
+                    pendingCacheWrite = true
+                }
+            }
+            migrationSnapshots.removeAll()
+        }
         // Either file may return first. Reconcile the headline again when
         // the second arrives, even if the first was already written back.
         for (id, item) in recoveredSnapshots {
-            guard let profile = accounts[id] else { continue }
-            // Upgrade only from a paired, validated snapshot. A new probe
-            // after cache loss cannot vouch for a peak-only observation.
-            if restoredIDs.contains(id), let last = recoveredHistory[id]?.indices.last,
-               let point = recoveredHistory[id]?[last], point.windowResets == nil,
-               point.timestamp == item.fetchedAt, let primary = item.currentWindow(),
-               let amounts = Self.windowUsage(item),
-               point.windowUsage.map({ $0 == amounts }) ?? Self.matchesPeak(point, in: item, primary: primary) {
-                recoveredHistory[id]?[last].windowUsage = amounts
-                recoveredHistory[id]?[last].windowResets = Self.windowResets(item)
-                pendingHistoryWrite = true
-            }
-            guard let conflict = inconsistentReading(item, for: profile, latest: recoveredHistory[id]?.last) else { continue }
+            guard let profile = accounts[id],
+                  let conflict = inconsistentReading(item, for: profile, latest: recoveredHistory[id]?.last,
+                                                     fromCache: true) else { continue }
             recoveredSnapshots[id] = conflict
             pendingCacheWrite = true
         }
@@ -423,18 +431,51 @@ public final class UsageMonitorEngine: ObservableObject {
 
     private static func matchesPeak(_ point: UsageSample, in item: UsageSnapshot, primary: QuotaWindow) -> Bool {
         let used = point.primaryUsedPercent
-        return used == primary.usedPercent || (used > primary.usedPercent && item.windows.contains {
-            $0.usedPercent == used && !$0.isCurrent(now: Date())
-        })
+        if used == primary.usedPercent { return true }
+        // Only natural expiry can lower a previously recorded peak.
+        // A peak alone cannot certify a different limit already expired
+        // when the legacy snapshot was checked.
+        return used > primary.usedPercent && item.windows.contains { window in
+            guard window.usedPercent == used, let reset = window.resetsAt, reset <= Date() else { return false }
+            if item.provider == .claude, point.windowUsage == nil {
+                return (item.checkedAt ?? item.fetchedAt) < reset
+            }
+            return true
+        }
+    }
+
+    private static func upgrade(_ point: inout UsageSample, from item: UsageSnapshot) -> Bool {
+        guard point.windowResets == nil, point.timestamp == item.fetchedAt,
+              let primary = item.currentWindow(), matchesPeak(point, in: item, primary: primary),
+              let amounts = windowUsage(item), point.windowUsage == nil || point.windowUsage == amounts else {
+            return false
+        }
+        point.windowUsage = amounts
+        point.windowResets = windowResets(item)
+        if item.provider == .claude { point.windowResetsAreRounded = true }
+        return true
+    }
+
+    private static func matchesResets(_ point: UsageSample, in item: UsageSnapshot) -> Bool {
+        guard let expected = point.windowResets, let actual = windowResets(item) else { return false }
+        return expected == actual || (point.windowResetsAreRounded == true && actual.mapValues(floor) == expected)
+    }
+
+    private static func canRefine(_ point: UsageSample?, with item: UsageSnapshot) -> Bool {
+        guard let point, point.windowResetsAreRounded == true,
+              point.timestamp == item.fetchedAt, let primary = item.currentWindow() else { return false }
+        return matchesPeak(point, in: item, primary: primary) && point.windowUsage == windowUsage(item)
+            && matchesResets(point, in: item)
     }
 
     // Failed probes replace the snapshot but do not invalidate the last
     // confirmed observation. A different window can become primary when
     // a shorter limit resets before the first read or between checks.
     private func inconsistentReading(_ item: UsageSnapshot, for profile: AccountProfile,
-                                     latest: UsageSample?) -> UsageSnapshot? {
+                                     latest: UsageSample?, fromCache: Bool = false) -> UsageSnapshot? {
         // Older conflict snapshots kept the unconfirmed subscription tier.
-        if item.provider == .muse, item.windows.isEmpty, item.planName != nil, case .error = item.state {
+        if item.provider == .muse, item.planName != nil, case .error = item.state,
+           item.windows.isEmpty || (latest?.timestamp ?? .distantPast) > item.fetchedAt {
             var pending = item
             pending.planName = nil
             return pending
@@ -457,8 +498,16 @@ public final class UsageMonitorEngine: ObservableObject {
             let now = Date()
             guard let window = item.currentWindow(now: now) else { return nil }
             if let values = known.windowUsage {
-                if known.timestamp == item.fetchedAt, values == Self.windowUsage(item),
-                   let resets = known.windowResets, resets == Self.windowResets(item) { return nil }
+                // Do not advertise a fresh weekly balance in the uncertain
+                // fraction of a second before an old cached session resets.
+                let uncertain = fromCache && known.windowResetsAreRounded == true && item.windows.contains {
+                    guard let reset = $0.resetsAt else { return false }
+                    return (0..<1).contains(now.timeIntervalSince(reset))
+                }
+                if !uncertain, known.timestamp == item.fetchedAt, values == Self.windowUsage(item),
+                   Self.matchesPeak(known, in: item, primary: window), Self.matchesResets(known, in: item) {
+                    return nil
+                }
             } else if item.provider != .claude, item.windows.count == 1,
                       known.timestamp.timeIntervalSince(item.fetchedAt) < 1,
                       window.usedPercent == known.primaryUsedPercent {
@@ -658,6 +707,15 @@ public final class UsageMonitorEngine: ObservableObject {
                     self.history[current.id] = nil
                     self.pendingHistoryWrite = true
                 }
+            } else if result.provider == .claude, let last = self.history[current.id]?.indices.last,
+                      (self.snapshots[current.id]?.fetchedAt ?? .distantPast) <= result.fetchedAt
+                        || self.snapshots[current.id]?.hasCurrentUsage() != true,
+                      Self.canRefine(self.history[current.id]?[last], with: result) {
+                // Only the original provider export can settle the precision
+                // of a rounded snapshot. A cached fallback cannot do so.
+                self.history[current.id]?[last].windowResets = Self.windowResets(result)
+                self.history[current.id]?[last].windowResetsAreRounded = nil
+                self.pendingHistoryWrite = true
             } else if result.state == .ok, let saved = self.snapshots[current.id],
                saved.fetchedAt >= result.fetchedAt, saved.hasCurrentUsage() {
                 result = saved
@@ -1042,6 +1100,7 @@ public final class UsageMonitorEngine: ObservableObject {
         }
         history = pending
         legacySnapshots.removeAll()
+        migrationSnapshots.removeAll()
         withheldHistory.removeAll()
         if let id { excludedHistory.remove(id) }
         cacheNeedsReload = true
@@ -1071,6 +1130,7 @@ public final class UsageMonitorEngine: ObservableObject {
         snapshots.removeValue(forKey: id)
         history.removeValue(forKey: id)
         legacySnapshots[id] = nil
+        migrationSnapshots[id] = nil
         withheldHistory[id] = nil
         deferredDrafts[id] = nil
         pendingOwners[id] = nil
