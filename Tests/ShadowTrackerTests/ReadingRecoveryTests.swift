@@ -1184,3 +1184,66 @@ extension ReadingRecoveryTests {
         }
     }
 }
+
+extension ReadingRecoveryTests {
+    func testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey() async throws {
+        for kind in [ProviderKind.codex, .muse, .antigravity] {
+            for legacy in [true, false] {
+                for missing in [true, false] {
+                    var work = a
+                    work.provider = kind
+                    work.accountIdentifier = kind == .antigravity ? "Org" : nil
+                    work.authSource = kind == .antigravity
+                        ? .multiAccountFile(path: "/fixture/credentials", accountKey: "Org")
+                        : .customDirectory(path: "/fixture/work")
+                    let folder = try seed([work])
+                    let profiles = ProfileStore(baseDirectory: folder)
+                    let store = UsageHistoryStore(baseDirectory: folder)
+                    let cache = folder.appendingPathComponent("snapshot_cache.json")
+                    if legacy {
+                        var item = try XCTUnwrap(store.readCachedSnapshots()[a.id])
+                        item.sourceFingerprint = nil
+                        let encoder = JSONEncoder()
+                        encoder.dateEncodingStrategy = .iso8601
+                        try encoder.encode([item]).write(to: cache)
+                        let old = UsageSample(timestamp: .now.addingTimeInterval(-7200), primaryUsedPercent: 11, paceZone: .healthy)
+                        XCTAssertTrue(store.saveHistory([a.id: [old]]))
+                    } else {
+                        XCTAssertTrue(store.saveCachedSnapshots([:]))
+                        XCTAssertTrue(store.saveHistory([:]))
+                    }
+                    func load(_ email: String, offline: Bool = false) -> UsageMonitorEngine {
+                        UsageMonitorEngine(profileStore: profiles, historyStore: store,
+                                           probes: [kind: Probe(offline: offline, observedEmail: email)])
+                    }
+                    let first = load("work@example.test")
+                    await first.refreshAll()
+                    first.stop()
+                    XCTAssertEqual(try profiles.readProfiles().first?.accountIdentifier, "work@example.test")
+                    var samples = try store.readHistory()
+                    XCTAssertEqual(samples[a.id]?.map(\.primaryUsedPercent), [42])
+                    samples[a.id]?[0].timestamp = .now.addingTimeInterval(-3600)
+                    samples[a.id]?[0].primaryUsedPercent = 73
+                    XCTAssertTrue(store.saveHistory(samples))
+                    if missing { try FileManager.default.removeItem(at: cache) }
+                    let offline = load("personal@example.test", offline: true)
+                    await offline.refreshAll()
+                    offline.stop()
+                    let changed = load("personal@example.test")
+                    await changed.refreshAll()
+                    changed.stop()
+                    for _ in 0..<2 {
+                        let next = load("work@example.test")
+                        XCTAssertNil(next.menuBarSummary.label)
+                        XCTAssertEqual(next.history[a.id]?.map(\.primaryUsedPercent), [73])
+                        next.stop()
+                    }
+                    let original = load("Work@EXAMPLE.test")
+                    await original.refreshAll()
+                    original.stop()
+                    XCTAssertEqual(try store.readHistory()[a.id]?.map(\.primaryUsedPercent), [73, 42])
+                }
+            }
+        }
+    }
+}

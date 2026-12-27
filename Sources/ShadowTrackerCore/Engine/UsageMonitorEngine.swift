@@ -147,8 +147,18 @@ public final class UsageMonitorEngine: ObservableObject {
         if isDemoMode { changeDemoMode() }
     }
 
+    private func canBind(_ identifier: String, to profile: AccountProfile) -> Bool {
+        guard !identifier.isEmpty else { return false }
+        guard let previous = profile.accountIdentifier, !previous.isEmpty else { return true }
+        // Discovery may only know a Cockpit key. The key remains in the
+        // source, so a verified email can independently bind the user.
+        guard profile.provider == .antigravity, !previous.contains("@"), identifier.contains("@"),
+              case .multiAccountFile(_, let key) = profile.authSource else { return false }
+        return previous == key
+    }
+
     private func includingPendingOwner(_ profile: AccountProfile) -> AccountProfile {
-        guard (profile.accountIdentifier ?? "").isEmpty, let owner = pendingOwners[profile.id],
+        guard let owner = pendingOwners[profile.id], canBind(owner.identifier, to: profile),
               owner.provider == profile.provider, owner.sourceFingerprint != nil else { return profile }
         var resolved = profile
         resolved.accountIdentifier = owner.identifier
@@ -275,9 +285,7 @@ public final class UsageMonitorEngine: ObservableObject {
                     if !unknown.isEmpty { withheldHistory[id] = unknown }
                 }
                 guard !verified.isEmpty else { continue }
-                let newer = recoveredHistory[id] ?? []
-                let first = newer.first?.bucket ?? .infinity
-                recoveredHistory[id] = Array((verified.filter { $0.bucket < first } + newer).suffix(144))
+                recoveredHistory[id] = Self.mergeHistory(verified, recoveredHistory[id] ?? [])
             }
             historyNeedsReload = false
         }
@@ -338,10 +346,22 @@ public final class UsageMonitorEngine: ObservableObject {
 
     private func historyForDisk(_ visible: [UUID: [UsageSample]]) -> [UUID: [UsageSample]] {
         guard !withheldHistory.isEmpty else { return visible }
-        return withheldHistory.merging(visible) { older, newer in
-            let first = newer.first?.bucket ?? .infinity
-            return Array((older.filter { $0.bucket < first } + newer).suffix(144))
+        return withheldHistory.merging(visible, uniquingKeysWith: Self.mergeHistory)
+    }
+
+    private static func mergeHistory(_ older: [UsageSample], _ newer: [UsageSample]) -> [UsageSample] {
+        guard let first = newer.first?.bucket else { return Array(older.suffix(144)) }
+        var prefix = older.filter { $0.bucket < first }
+        // Replacing an interval can drop the only marker for the preceding
+        // series. Move its own evidence back one ordinary point. A recovery
+        // point authenticates only itself, never the older series.
+        if prefix.count < older.count,
+           let marker = older.last(where: { $0.recoveryOwner == nil }), marker.bucket >= first,
+           let last = prefix.lastIndex(where: { $0.recoveryOwner == nil }) {
+            prefix[last].seriesSource = marker.seriesSource
+            prefix[last].seriesIdentity = marker.seriesIdentity
         }
+        return Array((prefix + newer).suffix(144))
     }
 
     private var snapshotsForDisk: [UUID: UsageSnapshot] {
@@ -516,11 +536,13 @@ public final class UsageMonitorEngine: ObservableObject {
                 }
             }
             guard let raw else { return nil }
-            let result = self.checkedReading(raw, for: current)
-            // An export can arrive after a reconnect has loaded a newer
-            // sibling observation. Keep that quota and its trend together.
-            if result.state.isUsable, let saved = self.snapshots[current.id],
-               saved.fetchedAt > result.fetchedAt, saved.hasCurrentUsage() { return saved }
+            var result = self.checkedReading(raw, for: current)
+            // A status line can export twice in one second. A conflicting
+            // value at the same capture time cannot advance the trend.
+            if result.state == .ok, let saved = self.snapshots[current.id],
+               saved.fetchedAt >= result.fetchedAt, saved.hasCurrentUsage() {
+                result = saved
+            }
             self.record(result, for: current, checkedAt: Date())
             return result
         }
@@ -578,9 +600,8 @@ public final class UsageMonitorEngine: ObservableObject {
         if let checkedAt { snapshot.checkedAt = checkedAt }
         checkedSources[id] = sourceFingerprint(for: current)
         if snapshot.hasCurrentUsage(), !replacedSources.contains(id) { legacySnapshots[id] = nil }
-        if checkedSources[id] != nil, !replacedSources.contains(id), snapshot.hasCurrentUsage(),
-           (current.accountIdentifier ?? "").isEmpty,
-           let observed = snapshot.accountEmail ?? snapshot.accountSelector, !observed.isEmpty {
+        if checkedSources[id] != nil, snapshot.hasCurrentUsage(),
+           let observed = snapshot.accountEmail ?? snapshot.accountSelector, canBind(observed, to: current) {
             var resolved = current
             resolved.accountIdentifier = observed
             pendingOwners[id] = recoveryOwner(for: resolved)
@@ -672,10 +693,9 @@ public final class UsageMonitorEngine: ObservableObject {
         }
         // A crash or failed save must retain the on-disk guard. Clear it last.
         if !replacements.isEmpty, !pendingHistoryWrite, !pendingCacheWrite {
-            for id in replacements {
-                pendingOwners[id] = nil
-                replacedSources.remove(id)
-            }
+            // A replacement may be the first check to establish this owner.
+            // The journal is cleared only once that profile write also succeeds.
+            replacedSources.subtract(replacements)
             commitPendingOwners()
         }
         if !pendingHistoryWrite && !pendingCacheWrite { pendingReadingIDs.removeAll(keepingCapacity: true) }

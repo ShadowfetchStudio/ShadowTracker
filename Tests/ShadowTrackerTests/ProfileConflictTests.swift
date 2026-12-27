@@ -661,3 +661,41 @@ extension ProfileConflictTests {
         }
     }
 }
+
+extension ProfileConflictTests {
+    func testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether() async throws {
+        let captured = Int(Date().timeIntervalSince1970) - 60
+        for mode in [MenuBarStyle.iconAndPinned, .iconAndLowest] {
+            for delta in [-1, 0, 1] {
+                let row = AccountProfile(provider: .claude, label: "Work", isPinnedToMenuBar: true)
+                let root = try fixture([row])
+                XCTAssertTrue(UsageHistoryStore(baseDirectory: root).saveCachedSnapshots([:]))
+                func export(_ percent: Int, at timestamp: Int) throws -> UsageSnapshot {
+                    let payload: [String: Any] = ["captured_at": timestamp, "rate_limits": [
+                        "five_hour": ["used_percentage": percent, "resets_at": captured + 9000]
+                    ]]
+                    return try XCTUnwrap(ClaudeProbe.parseStatusLine(data: JSONSerialization.data(withJSONObject: payload),
+                                                                    accountID: row.id))
+                }
+                let first = open(root)
+                first.settings.menuBarStyle = mode
+                XCTAssertTrue(first.updateProfile(row, verifiedSnapshot: try export(91, at: captured)))
+                first.stop()
+                let next = try export(11, at: captured + delta)
+                let probe = DelayedProbe(blocked: UUID(), reading: next)
+                let engine = UsageMonitorEngine(profileStore: ProfileStore(baseDirectory: root),
+                                                historyStore: UsageHistoryStore(baseDirectory: root),
+                                                probes: [.claude: probe], deleteToken: { _ in false })
+                await engine.refreshAll()
+                engine.stop()
+                let expected: Double = delta > 0 ? 11 : 91
+                for current in [engine, open(root), open(root)] {
+                    XCTAssertEqual(current.menuBarSummary.label, delta > 0 ? "89%" : "9%")
+                    XCTAssertEqual(current.snapshots[row.id]?.primaryWindow?.usedPercent, expected)
+                    XCTAssertEqual(current.history[row.id]?.last?.primaryUsedPercent, expected)
+                    current.stop()
+                }
+            }
+        }
+    }
+}
