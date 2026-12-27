@@ -736,3 +736,106 @@ extension ReadingRecoveryTests {
         XCTAssertTrue(engine.persistenceError?.contains("pending_owners.json") == true)
     }
 }
+
+extension ReadingRecoveryTests {
+    // The UUID belongs to a row, not necessarily to the original folder.
+    func testPendingOwnerNeverFollowsAReplacementFolderOrItsFailedPoll() async throws {
+        for credits in [true, false] {
+            for changeWhileOpen in [true, false] {
+                for named in [true, false] {
+                    let folder = try mismatchedRestore()
+                    let store = ProfileStore(baseDirectory: folder)
+                    var row = a
+                    row.accountIdentifier = nil
+                    row.authSource = .customDirectory(path: "/fixture/work")
+                    try store.saveProfiles([row, b])
+                    let cache = folder.appendingPathComponent("snapshot_cache.json")
+                    let personal = try Data(contentsOf: cache)
+                    try Data("bad".utf8).write(to: cache)
+                    let probe: any ProviderProbe = credits ? Balance() : Probe(observedEmail: a.accountIdentifier)
+                    let engine = UsageMonitorEngine(profileStore: store, historyStore: UsageHistoryStore(baseDirectory: folder),
+                                                    probes: [.codex: probe], deleteToken: { _ in false })
+                    row.authSource = .customDirectory(path: "/fixture/personal")
+                    row.accountIdentifier = named ? "personal@example.test" : nil
+                    let journal = folder.appendingPathComponent("pending_cleanup.json")
+                    if changeWhileOpen { try store.saveProfiles([row, b]) }
+                    else { try Data("bad".utf8).write(to: journal) }
+                    await engine.refreshAll()
+                    engine.stop()
+                    if !changeWhileOpen {
+                        try FileManager.default.removeItem(at: journal)
+                        try store.saveProfiles([row, b])
+                    }
+                    let owner = folder.appendingPathComponent("pending_owners.json")
+                    let bytes = try Data(contentsOf: owner)
+                    XCTAssertFalse(String(decoding: bytes, as: UTF8.self).contains("fixture"))
+                    let permissions = try FileManager.default.attributesOfItem(atPath: owner.path)[.posixPermissions] as? NSNumber
+                    XCTAssertEqual(permissions?.intValue, 0o600)
+                    try personal.write(to: cache)
+                    let offline = open(folder, probe: Probe(offline: true))
+                    XCTAssertNil(offline.history[a.id])
+                    XCTAssertNil(offline.snapshots[a.id])
+                    await offline.refreshAll()
+                    offline.stop()
+                    XCTAssertEqual(try store.readProfiles().first?.accountIdentifier, row.accountIdentifier)
+                    XCTAssertNotNil(try store.readPendingOwners()[a.id])
+                    let fresh = open(folder, probe: Probe(observedEmail: "personal@example.test"))
+                    XCTAssertNil(fresh.history[a.id])
+                    await fresh.refreshAll()
+                    fresh.stop()
+                    XCTAssertTrue(try store.readPendingOwners().isEmpty)
+                    for _ in 0..<2 {
+                        let reopened = open(folder, probe: Probe(observedEmail: "personal@example.test"))
+                        XCTAssertEqual(reopened.snapshots[a.id]?.accountEmail, "personal@example.test")
+                        XCTAssertEqual(reopened.snapshots[a.id]?.state, .ok)
+                        XCTAssertEqual(reopened.history[a.id]?.map(\.primaryUsedPercent), [42])
+                        checkPaused(reopened.snapshots, reopened.history, "after changing the source")
+                        await reopened.refreshAll()
+                        XCTAssertEqual(reopened.snapshots[a.id]?.state, .ok)
+                        reopened.stop()
+                    }
+                }
+            }
+        }
+    }
+
+    func testPendingOwnerSurvivesIntermediateLaunchWithoutAccounts() async throws {
+        for credits in [true, false] {
+            let folder = try mismatchedRestore()
+            let store = ProfileStore(baseDirectory: folder)
+            var row = a
+            row.accountIdentifier = nil
+            row.authSource = .customDirectory(path: "/fixture/work")
+            try store.saveProfiles([row, b])
+            let cache = folder.appendingPathComponent("snapshot_cache.json")
+            let personal = try Data(contentsOf: cache)
+            try Data("bad".utf8).write(to: cache)
+            let probe: any ProviderProbe = credits ? Balance() : Probe(observedEmail: a.accountIdentifier)
+            let engine = UsageMonitorEngine(profileStore: store, historyStore: UsageHistoryStore(baseDirectory: folder),
+                                            probes: [.codex: probe], deleteToken: { _ in false })
+            let accounts = folder.appendingPathComponent("accounts.json")
+            let original = try Data(contentsOf: accounts)
+            try FileManager.default.removeItem(at: accounts)
+            await engine.refreshAll()
+            engine.stop()
+            for _ in 0..<2 {
+                let missing = open(folder)
+                XCTAssertTrue(missing.profiles.isEmpty)
+                missing.stop()
+                XCTAssertEqual(try store.readPendingOwners()[a.id]?.identifier, a.accountIdentifier)
+            }
+            try original.write(to: accounts)
+            try personal.write(to: cache)
+            for _ in 0..<2 {
+                let restored = open(folder, probe: Probe(observedEmail: a.accountIdentifier))
+                XCTAssertEqual(restored.profiles.first?.accountIdentifier, a.accountIdentifier)
+                XCTAssertNotEqual(restored.snapshots[a.id]?.accountEmail, "personal@example.test")
+                await restored.refreshAll()
+                XCTAssertEqual(restored.snapshots[a.id]?.state, .ok)
+                XCTAssertEqual(restored.history[a.id]?.map(\.primaryUsedPercent), [42])
+                checkPaused(restored.snapshots, restored.history, "after restoring missing accounts")
+                restored.stop()
+            }
+        }
+    }
+}

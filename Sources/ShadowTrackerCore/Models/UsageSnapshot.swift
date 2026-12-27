@@ -164,9 +164,12 @@ public struct UsageSample: Codable, Hashable, Sendable {
         let identifier: String
         // Cockpit may have several organizations under a single email.
         var selector: String? = nil
+        // No path, CLI environment or credential reference is copied into history.
+        var sourceFingerprint: Data? = nil
 
         func matches(_ other: RecoveryOwner?) -> Bool {
-            guard let other, provider == other.provider, selector == other.selector else { return false }
+            guard let other, provider == other.provider, selector == other.selector,
+                  sourceFingerprint == nil || sourceFingerprint == other.sourceFingerprint else { return false }
             if identifier.contains("@") {
                 return identifier.caseInsensitiveCompare(other.identifier) == .orderedSame
             }

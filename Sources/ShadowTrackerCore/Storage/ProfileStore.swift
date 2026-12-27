@@ -45,10 +45,19 @@ public final class ProfileStore: @unchecked Sendable {
     }
 
     func readProfiles() throws -> [AccountProfile] {
+        try readProfileSnapshot().ordered
+    }
+
+    // The first edit may normalize legacy sort indices, pins and duplicate
+    // connections. Compare against the original file before those changes.
+    func readProfileSnapshot() throws -> (stored: [AccountProfile], ordered: [AccountProfile]) {
         lock.lock()
         defer { lock.unlock() }
-        return try existingProfiles().sorted { ($0.sortOrder, $0.label) < ($1.sortOrder, $1.label) }
+        let stored = try existingProfiles()
+        return (stored, stored.sorted { ($0.sortOrder, $0.label) < ($1.sortOrder, $1.label) })
     }
+
+    struct Conflict: Error {}
 
     private static func ownedKey(_ profile: AccountProfile) -> String? {
         switch profile.authSource {
@@ -168,13 +177,7 @@ public final class ProfileStore: @unchecked Sendable {
         let pending = try read(Cleanup.self, at: cleanupURL) ?? Cleanup()
         let previous = try existingProfiles(requireFile: retiring != nil || !pending.isEmpty)
         try validate(profiles)
-        if let expected {
-            // Refuse stale edits that would drop another window's new reference.
-            let byID = Dictionary(uniqueKeysWithValues: previous.map { ($0.id, $0) })
-            guard previous.count == expected.count, expected.allSatisfy({
-                byID[$0.id]?.provider == $0.provider && byID[$0.id]?.authSource == $0.authSource
-            }) else { throw CocoaError(.fileWriteUnknown) }
-        }
+        if let expected, previous != expected { throw Conflict() }
         if let retiring {
             guard previous.contains(where: { $0.id == retiring.id && $0.authSource == retiring.authSource }) else {
                 throw CocoaError(.fileReadCorruptFile)
@@ -230,20 +233,27 @@ public final class ProfileStore: @unchecked Sendable {
 
     // A retry must never undo a rename, reordering or credential replacement
     // that reached disk while the profile list was unavailable.
-    func bindOwners(_ resolved: [AccountProfile], replacing original: [AccountProfile]) throws {
+    func bindOwners(_ resolved: [AccountProfile], replacing original: [AccountProfile],
+                    updating expected: inout [AccountProfile]) throws {
         lock.lock()
         defer { lock.unlock() }
         var disk = try existingProfiles(requireFile: true)
         let previous = Dictionary(uniqueKeysWithValues: original.map { ($0.id, $0) })
+        var advanced = expected
         for account in resolved where previous[account.id]?.accountIdentifier != account.accountIdentifier {
-            guard let index = disk.firstIndex(where: { $0.id == account.id }),
+            guard let baseline = advanced.firstIndex(where: { $0.id == account.id }),
+                  let index = disk.firstIndex(where: { $0.id == account.id }),
                   disk[index].provider == account.provider, disk[index].authSource == account.authSource,
                   disk[index].accountIdentifier == previous[account.id]?.accountIdentifier else {
                 throw CocoaError(.fileWriteUnknown)
             }
             disk[index].accountIdentifier = account.accountIdentifier
+            advanced[baseline].accountIdentifier = account.accountIdentifier
         }
         try saveProfiles(disk)
+        // Accept only our own changes. An independent rename, reorder or other
+        // repair preserved on disk must still conflict with a stale editor.
+        expected = advanced
     }
 
     func readPendingOwners() throws -> [UUID: UsageSample.RecoveryOwner] {
@@ -257,6 +267,7 @@ public final class ProfileStore: @unchecked Sendable {
         defer { lock.unlock() }
         if !owners.isEmpty {
             try write(owners, at: ownersURL)
+            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: ownersURL.path)
         } else {
             do { try FileManager.default.removeItem(at: ownersURL) }
             catch CocoaError.fileNoSuchFile {}

@@ -65,10 +65,8 @@ struct AccountCardView: View {
                     if let waitUntil {
                         let time = waitUntil.formatted(date: .abbreviated, time: .standard)
                         let warning = "Checks paused. Try again after \(time)."
-                        let age = PaceCalculator.formatRelativeAge(since: snapshot.fetchedAt, now: now)
-                        let message = snapshot.state == .ok || snapshot.windows.isEmpty
-                            ? warning : "Last reading · \(age)\n\(warning)"
-                        notice(message, login: false, waiting: true)
+                        let prefix = lastReadingLabel(for: snapshot).map { $0 + "\n" } ?? ""
+                        notice(prefix + warning, login: false, waiting: true)
                     } else {
                         statusMessage(for: snapshot)
                     }
@@ -162,13 +160,19 @@ struct AccountCardView: View {
         return parts.joined(separator: " · ")
     }
 
+    // A failed edit can delay the next check without changing a saved
+    // balance's state. Preserve the same freshness warning during the wait.
+    private func lastReadingLabel(for reading: UsageSnapshot) -> String? {
+        let hasReading = !reading.windows.isEmpty || reading.hasCurrentUsage(now: reading.fetchedAt)
+        guard hasReading, reading.state != .ok || reading.isStale(now: now) ||
+                reading.windows.contains(where: { !$0.isCurrent(now: now) }) else { return nil }
+        return "Last reading · \(PaceCalculator.formatRelativeAge(since: reading.fetchedAt, now: now))"
+    }
+
     @ViewBuilder private func statusMessage(for reading: UsageSnapshot) -> some View {
-        let age = PaceCalculator.formatRelativeAge(since: reading.fetchedAt, now: now)
         switch reading.state {
         case .ok:
-            if reading.isStale(now: now) || reading.windows.contains(where: { !$0.isCurrent(now: now) }) {
-                notice("Last reading · \(age)", login: false)
-            }
+            if let label = lastReadingLabel(for: reading) { notice(label, login: false) }
         case .authRequired(let message):
             notice(settings.privateDashboard ? "Sign-in required." : message, login: true)
         case .localOnly:
@@ -176,7 +180,8 @@ struct AccountCardView: View {
         case .error(let message):
             let reason = reading.retryAfter != nil ? "You can retry now." :
                 (settings.privateDashboard ? "Couldn’t refresh." : message)
-            notice(reading.windows.isEmpty ? reason : "Last reading · \(age)\n\(reason)", login: false)
+            let prefix = lastReadingLabel(for: reading).map { $0 + "\n" } ?? ""
+            notice(prefix + reason, login: false)
         }
     }
 

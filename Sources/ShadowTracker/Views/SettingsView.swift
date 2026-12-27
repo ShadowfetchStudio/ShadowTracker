@@ -223,7 +223,7 @@ struct SettingsView: View {
             return profile.isPinnedToMenuBar ? "Pinned" : "Tracking"
         case .localOnly: return profile.provider == .muse ? "Inactive plan" : "Local only"
         case .authRequired: return profile.provider.usesLocalUsage ? "Check setup" : "Sign in"
-        case .error: return reading.retryAfter != nil ? "Retry now" : "Check failed"
+        case .error: return reading.retryAfter != nil ? "Retry in dashboard" : "Check failed"
         }
     }
 

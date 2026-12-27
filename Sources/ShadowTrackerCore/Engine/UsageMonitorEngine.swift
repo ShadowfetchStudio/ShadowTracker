@@ -1,4 +1,5 @@
 import Combine
+import CryptoKit
 import Foundation
 
 /// Main-actor coordinator. Each saved account has at most one outstanding probe.
@@ -58,9 +59,13 @@ public final class UsageMonitorEngine: ObservableObject {
     private var historyWriteFailed = false
     private var pendingOwners: [UUID: UsageSample.RecoveryOwner] = [:]
     private var savedOwners: [UUID: UsageSample.RecoveryOwner] = [:]
+    // A restored row may reuse an ID with an entirely different connection.
+    // Keep its previous data offscreen until a fresh check replaces both files.
+    private var replacedSources = Set<UUID>()
     private var ownerStoreUnreadable = false
     private var pendingHistoryWrite = false
     private var canSaveProfiles = true
+    private var persistedProfiles: [AccountProfile] = []
     private var liveData: (snapshots: [UUID: UsageSnapshot], history: [UUID: [UsageSample]], checked: Date?)?
     private var demoProfiles: [AccountProfile] = []
 
@@ -88,7 +93,9 @@ public final class UsageMonitorEngine: ObservableObject {
             errors.append("Couldn’t read settings.json. Using defaults.")
         }
         do {
-            var saved = try profileStore.readProfiles()
+            let snapshot = try profileStore.readProfileSnapshot()
+            persistedProfiles = snapshot.stored
+            var saved = snapshot.ordered
             // Preserve legacy aliases and their IDs. Pause only the redundant
             // entries so a single Muse home cannot trigger multiple commands.
             var activeMuse = Set<AuthSource>()
@@ -112,6 +119,16 @@ public final class UsageMonitorEngine: ObservableObject {
         do {
             savedOwners = try profileStore.readPendingOwners()
             pendingOwners = savedOwners
+            for profile in profiles {
+                guard let owner = savedOwners[profile.id] else { continue }
+                if !owner.matches(recoveryOwner(for: includingPendingOwner(profile))) {
+                    replacedSources.insert(profile.id)
+                }
+            }
+            if !savedOwners.isEmpty && profiles.isEmpty && canSaveProfiles {
+                canSaveProfiles = false
+                errors.append(Self.accountReadError)
+            }
         } catch {
             ownerStoreUnreadable = true
             errors.append("Couldn’t read pending_owners.json. Restore it and reopen ShadowTracker.")
@@ -128,7 +145,7 @@ public final class UsageMonitorEngine: ObservableObject {
 
     private func includingPendingOwner(_ profile: AccountProfile) -> AccountProfile {
         guard (profile.accountIdentifier ?? "").isEmpty, let owner = pendingOwners[profile.id],
-              owner.provider == profile.provider else { return profile }
+              owner.provider == profile.provider, owner.sourceFingerprint != nil else { return profile }
         var resolved = profile
         resolved.accountIdentifier = owner.identifier
         return owner.matches(recoveryOwner(for: resolved)) ? resolved : profile
@@ -141,10 +158,13 @@ public final class UsageMonitorEngine: ObservableObject {
         let resolved = profiles.map(includingPendingOwner)
         do {
             if resolved != profiles {
-                try profileStore.bindOwners(resolved, replacing: profiles)
+                try profileStore.bindOwners(resolved, replacing: profiles, updating: &persistedProfiles)
                 profiles = resolved
             }
-            pendingOwners.removeAll()
+            // Absence from a partially restored list is not an explicit deletion.
+            for profile in resolved where !replacedSources.contains(profile.id) {
+                pendingOwners[profile.id] = nil
+            }
             ownerError = nil
         } catch {
             ownerError = "Couldn’t update accounts.json. Check storage and account changes, then refresh."
@@ -167,7 +187,12 @@ public final class UsageMonitorEngine: ObservableObject {
         var recoveredHistory = liveData?.history ?? history
         if cacheNeedsReload, let saved = try? historyStore.readCachedSnapshots() {
             for (id, item) in saved {
-                guard let profile = accounts[id], item.sourceLabel != "Demo" else { continue }
+                guard item.sourceLabel != "Demo" else { continue }
+                if replacedSources.contains(id) || (accounts[id] == nil && pendingOwners[id] != nil) {
+                    legacySnapshots[id] = item
+                    continue
+                }
+                guard let profile = accounts[id] else { continue }
                 if !profile.acceptsSavedReadings {
                     legacySnapshots[id] = item
                     continue
@@ -187,14 +212,21 @@ public final class UsageMonitorEngine: ObservableObject {
         if historyNeedsReload, let saved = try? historyStore.readHistory() {
             withheldHistory.removeAll()
             for (id, samples) in saved {
+                if replacedSources.contains(id) || (accounts[id] == nil && pendingOwners[id] != nil) {
+                    withheldHistory[id] = samples
+                    continue
+                }
                 guard let profile = accounts[id] else { continue }
                 guard profile.acceptsSavedReadings else {
                     withheldHistory[id] = samples
                     continue
                 }
-                let owner = recoveryOwner(for: profile)
+                var owner: UsageSample.RecoveryOwner?
                 let verified = samples.filter { sample in
-                    if let tag = sample.recoveryOwner { return tag.matches(owner) }
+                    if let tag = sample.recoveryOwner {
+                        if owner == nil { owner = recoveryOwner(for: profile) }
+                        return tag.matches(owner)
+                    }
                     return !cacheNeedsReload && !excludedHistory.contains(id)
                 }
                 if cacheNeedsReload {
@@ -224,7 +256,19 @@ public final class UsageMonitorEngine: ObservableObject {
         guard let identifier = profile.accountIdentifier.flatMap({ $0.isEmpty ? nil : $0 }) ?? selector else {
             return nil
         }
-        return .init(provider: profile.provider, identifier: identifier, selector: selector)
+        // App-owned references rotate at reconnect. Their verified provider and
+        // account identify the series. Folder identity also matters for imports.
+        var fingerprint: Data?
+        switch profile.authSource {
+        case .manualToken, .webSession: break
+        default:
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = .sortedKeys
+            guard let bytes = try? encoder.encode(profile.authSource) else { return nil }
+            fingerprint = Data(SHA256.hash(data: bytes))
+        }
+        return .init(provider: profile.provider, identifier: identifier, selector: selector,
+                     sourceFingerprint: fingerprint)
     }
 
     private func updateReadingError() {
@@ -469,7 +513,7 @@ public final class UsageMonitorEngine: ObservableObject {
         }
         snapshot.retryAfter = result.retryAfter
         if let checkedAt { snapshot.checkedAt = checkedAt }
-        if cacheNeedsReload, snapshot.hasCurrentUsage(),
+        if cacheNeedsReload, !replacedSources.contains(id), snapshot.hasCurrentUsage(),
            let current = profiles.first(where: { $0.id == id }),
            (current.accountIdentifier ?? "").isEmpty,
            let observed = snapshot.accountSelector ?? snapshot.accountEmail, !observed.isEmpty {
@@ -477,7 +521,7 @@ public final class UsageMonitorEngine: ObservableObject {
             resolved.accountIdentifier = observed
             pendingOwners[id] = recoveryOwner(for: resolved)
         }
-        deferredDrafts[id] = nil
+        if deferredDrafts[id] != nil { deferredDrafts[id] = nil }
         snapshots[id] = snapshot
         lastRefreshAt = snapshot.checkedAt ?? Date()
         pendingCacheWrite = true
@@ -505,6 +549,16 @@ public final class UsageMonitorEngine: ObservableObject {
         commitPendingOwners()
         recoverReadingStores()
         guard liveData == nil else { return }
+        var replacements = Set<UUID>()
+        if !replacedSources.isEmpty, !cacheNeedsReload, !historyNeedsReload {
+            for id in replacedSources where snapshots[id]?.hasCurrentUsage() == true {
+                legacySnapshots[id] = nil
+                withheldHistory[id] = nil
+                pendingHistoryWrite = true
+                pendingCacheWrite = true
+                replacements.insert(id)
+            }
+        }
         if pendingHistoryWrite {
             historyWriteFailed = !historyNeedsReload && !historyStore.saveHistory(historyForDisk(history))
             pendingHistoryWrite = historyNeedsReload || historyWriteFailed
@@ -516,6 +570,14 @@ public final class UsageMonitorEngine: ObservableObject {
         if pendingCacheWrite && excludedHistory.isEmpty {
             cacheWriteFailed = !cacheNeedsReload && !historyStore.saveCachedSnapshots(snapshotsForDisk)
             pendingCacheWrite = cacheNeedsReload || cacheWriteFailed
+        }
+        // A crash or failed save must retain the on-disk guard. Clear it last.
+        if !replacements.isEmpty, !pendingHistoryWrite, !pendingCacheWrite {
+            for id in replacements {
+                pendingOwners[id] = nil
+                replacedSources.remove(id)
+            }
+            commitPendingOwners()
         }
         updateReadingError()
     }
@@ -697,6 +759,7 @@ public final class UsageMonitorEngine: ObservableObject {
             withheldHistory[profile.id] = nil
             deferredDrafts[profile.id] = nil
             pendingOwners[profile.id] = nil
+            replacedSources.remove(profile.id)
             retryCleanup()
         }
         if changed || !previous.isEnabled || verifiedSnapshot != nil { connect(profile, snapshot: verifiedSnapshot) }
@@ -725,6 +788,7 @@ public final class UsageMonitorEngine: ObservableObject {
         withheldHistory[id] = nil
         deferredDrafts[id] = nil
         pendingOwners[id] = nil
+        replacedSources.remove(id)
         // Flush unrelated in-flight readings, then prune only this ID from
         // the durable cache and history through the restartable journal.
         flushReadings()
@@ -818,7 +882,11 @@ public final class UsageMonitorEngine: ObservableObject {
         }
         let updated = Self.normalized(proposed, preferring: preferred)
         do {
-            try profileStore.saveProfiles(updated, retiring: retiring, expected: profiles)
+            try profileStore.saveProfiles(updated, retiring: retiring, expected: persistedProfiles)
+            persistedProfiles = updated
+        } catch is ProfileStore.Conflict {
+            accountError = "Accounts changed on disk. Quit and reopen ShadowTracker to load those changes before editing."
+            return false
         } catch {
             accountError = "Couldn’t save accounts.json. The account list hasn’t changed. Check storage and permissions."
             return false

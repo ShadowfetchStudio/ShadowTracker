@@ -233,7 +233,7 @@ struct AddEditAccountSheet: View {
     @ViewBuilder
     private var statusLineHelper: some View {
         if let url = Bundle.main.url(forResource: "claude-statusline", withExtension: "py") {
-            LabeledContent("Status line helper") {
+            LabeledContent("Requires Python 3") {
                 Button("Reveal in Finder") {
                     NSWorkspace.shared.activateFileViewerSelecting([url])
                 }
