@@ -6,6 +6,33 @@ public protocol ProviderProbe: Sendable {
     func fetchUsage(for profile: AccountProfile) async -> UsageSnapshot
 }
 
+/// A missing reset is allowed on some windows. A supplied reset that cannot be
+/// decoded must not turn a time-limited allowance into one with no expiry.
+struct WindowReset {
+    let date: Date?
+
+    init?(_ fields: Any?..., after seconds: Any? = nil, now: Date? = nil) {
+        for field in fields {
+            if let parsed = ProbeUtilities.parseEpochOrISO(field) {
+                date = parsed
+                return
+            }
+        }
+        if let now, let delay = ProbeUtilities.doubleValue(seconds), delay >= 0,
+           delay <= 253_402_300_799 - now.timeIntervalSince1970 {
+            date = now.addingTimeInterval(delay)
+            return
+        }
+        guard seconds == nil, fields.allSatisfy({ $0 == nil }) else { return nil }
+        date = nil
+    }
+
+    init?(iso8601 value: Any?) {
+        date = ProbeUtilities.parseISO8601(value as? String)
+        guard value == nil || date != nil else { return nil }
+    }
+}
+
 /// Shared utilities for provider HTTP requests, ISO-8601 parsing, JWT inspection, and CLI subprocess execution.
 public enum ProbeUtilities {
     // Offline tests scope an in-memory transport to a single task and its child probes.
@@ -31,16 +58,21 @@ public enum ProbeUtilities {
         return path
     }
 
+    // ISO8601DateFormatter can accept trailing garbage and normalize a nonexistent day.
+    private static func timestampFormatter(_ format: String) -> DateFormatter {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = format
+        formatter.isLenient = false
+        return formatter
+    }
+    private static let fractional = timestampFormatter("yyyy-MM-dd'T'HH:mm:ss.SSSXXXXX")
+    private static let standard = timestampFormatter("yyyy-MM-dd'T'HH:mm:ssXXXXX")
+
     public static func parseISO8601(_ string: String?) -> Date? {
         guard let string, !string.isEmpty else { return nil }
-        let fractional = ISO8601DateFormatter()
-        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = fractional.date(from: string) {
-            return date
-        }
-        let standard = ISO8601DateFormatter()
-        standard.formatOptions = [.withInternetDateTime]
-        return standard.date(from: string)
+        return (string.contains(".") ? fractional : standard).date(from: string)
     }
 
     public static func parseEpochOrISO(_ value: Any?) -> Date? {

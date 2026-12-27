@@ -94,7 +94,7 @@ struct PopoverDashboardView: View {
     }
 
     @ViewBuilder private func accounts(at now: Date) -> some View {
-        let rows = DashboardAccount.rows(profiles: profiles, snapshots: engine.snapshots,
+        let rows = DashboardAccount.rows(profiles: profiles, snapshots: engine.dashboardReadings,
                                          privateMode: engine.settings.privateDashboard, filter: filter,
                                          search: search, grouping: engine.settings.groupingMode, now: now)
         VStack(spacing: 0) {

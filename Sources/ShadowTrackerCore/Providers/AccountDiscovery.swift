@@ -1,12 +1,14 @@
+import Darwin
 import Foundation
 
 /// Scans the local macOS workstation for existing AI accounts across all 5 supported providers,
 /// including multiple sibling profiles (e.g., `~/.codex`, `~/.codex-work`, `~/.codex-personal`)
 /// and multi-account credential files (e.g., `~/.antigravity_cockpit/credentials.json`).
 public enum AccountDiscovery {
-    public enum Issue: LocalizedError, Sendable {
+    public enum Issue: LocalizedError, Sendable, Equatable {
         case cockpitAccess
         case cockpitFormat
+        case profileAccess(providers: Set<ProviderKind>, cockpitMalformed: Bool)
 
         public var errorDescription: String? {
             switch self {
@@ -14,6 +16,10 @@ public enum AccountDiscovery {
                 return "Scan incomplete. Check read access to Antigravity Cockpit’s credentials.json, then choose Scan Again."
             case .cockpitFormat:
                 return "Scan incomplete. Some Antigravity accounts couldn’t be read. Update credentials.json in Cockpit, then choose Scan Again."
+            case .profileAccess(let providers, let cockpitMalformed):
+                let names = ListFormatter.localizedString(byJoining: providers.map(\.displayName).sorted())
+                let repair = cockpitMalformed ? " Update credentials.json in Antigravity Cockpit." : ""
+                return "Scan incomplete. Check read access to profile folders and files for \(names).\(repair) Then choose Scan Again."
             }
         }
     }
@@ -65,6 +71,7 @@ public enum AccountDiscovery {
         readCockpit: (URL) throws -> Data = { try Data(contentsOf: $0) }
     ) throws -> ScanReport {
         var found: [AccountProfile] = []
+        var inaccessible = Set<ProviderKind>()
         let fm = FileManager.default
 
         let entries = try fm.contentsOfDirectory(
@@ -72,7 +79,7 @@ public enum AccountDiscovery {
         )
 
         // 1. Codex: ~/.codex and any ~/.codex-* / ~/.codex_* directories containing auth.json
-        let codexDirs = matchingDotDirectories(in: entries, prefix: ".codex", requiredFile: "auth.json", fm: fm)
+        let codexDirs = matchingDotDirectories(in: entries, provider: .codex, requiredFile: "auth.json", inaccessible: &inaccessible)
         for dir in codexDirs {
             let suffix = profileSuffix(fromDirName: dir.lastPathComponent, base: ".codex")
             let label = suffix.isEmpty ? "Codex · Default" : "Codex · \(suffix)"
@@ -86,7 +93,7 @@ public enum AccountDiscovery {
         }
 
         // 2. Claude: ~/.claude and sibling profiles with an exported, credential-free status line
-        let claudeDirs = matchingDotDirectories(in: entries, prefix: ".claude", requiredFile: ClaudeProbe.usageFileName, fm: fm)
+        let claudeDirs = matchingDotDirectories(in: entries, provider: .claude, requiredFile: ClaudeProbe.usageFileName, inaccessible: &inaccessible)
         for dir in claudeDirs {
             let suffix = profileSuffix(fromDirName: dir.lastPathComponent, base: ".claude")
             let label = suffix.isEmpty ? "Claude · Default" : "Claude · \(suffix)"
@@ -100,7 +107,7 @@ public enum AccountDiscovery {
         }
         // 3. Antigravity: multi-account ~/.antigravity_cockpit/credentials.json + macOS Keychain
         let cockpitPath = "\(homeDirectory)/.antigravity_cockpit/credentials.json"
-        let (agyAccounts, issue) = discoverAntigravityAccounts(atPath: cockpitPath, read: readCockpit)
+        let (agyAccounts, cockpitIssue) = discoverAntigravityAccounts(atPath: cockpitPath, read: readCockpit)
         for accountKey in agyAccounts {
             found.append(AccountProfile(
                 provider: .antigravity,
@@ -120,7 +127,7 @@ public enum AccountDiscovery {
         }
 
         // 4. Grok: ~/.grok and sibling ~/.grok-* directories containing auth.json
-        let grokDirs = matchingDotDirectories(in: entries, prefix: ".grok", requiredFile: "auth.json", fm: fm)
+        let grokDirs = matchingDotDirectories(in: entries, provider: .grok, requiredFile: "auth.json", inaccessible: &inaccessible)
         for dir in grokDirs {
             let suffix = profileSuffix(fromDirName: dir.lastPathComponent, base: ".grok")
             let label = suffix.isEmpty ? "Grok · Default" : "Grok · \(suffix)"
@@ -134,7 +141,7 @@ public enum AccountDiscovery {
         }
 
         // 5. Muse: CLI binary + sibling ~/.muse-* profiles
-        let museDirs = matchingDotDirectories(in: entries, prefix: ".muse", requiredFile: nil, fm: fm)
+        let museDirs = matchingDotDirectories(in: entries, provider: .muse, requiredFile: nil, inaccessible: &inaccessible)
         if !museDirs.isEmpty {
             for dir in museDirs {
                 let suffix = profileSuffix(fromDirName: dir.lastPathComponent, base: ".muse")
@@ -147,7 +154,7 @@ public enum AccountDiscovery {
                     sortOrder: found.count
                 ))
             }
-        } else if includeSystemSources, defaultMuseExecutable() != nil {
+        } else if includeSystemSources, !inaccessible.contains(.muse), defaultMuseExecutable() != nil {
             found.append(AccountProfile(
                 provider: .muse,
                 label: "Muse · Default",
@@ -156,6 +163,11 @@ public enum AccountDiscovery {
             ))
         }
 
+        var issue = cockpitIssue
+        if !inaccessible.isEmpty {
+            if cockpitIssue == .cockpitAccess { inaccessible.insert(.antigravity) }
+            issue = .profileAccess(providers: inaccessible, cockpitMalformed: cockpitIssue == .cockpitFormat)
+        }
         return ScanReport(profiles: merge(discovered: found, into: []), issue: issue)
     }
 
@@ -214,21 +226,30 @@ public enum AccountDiscovery {
 
     private static func matchingDotDirectories(
         in entries: [URL],
-        prefix: String,
+        provider: ProviderKind,
         requiredFile: String?,
-        fm: FileManager
+        inaccessible: inout Set<ProviderKind>
     ) -> [URL] {
+        let prefix = "." + provider.rawValue
+        // Check metadata and permissions without opening account files. A missing
+        // file is normal on a new profile, but a denied lookup leaves the scan incomplete.
+        func accessible(_ path: String, directory: Bool) -> Bool {
+            var info = stat()
+            if stat(path, &info) == 0 {
+                guard info.st_mode & S_IFMT == (directory ? S_IFDIR : S_IFREG) else { return false }
+                if access(path, directory ? R_OK | X_OK : R_OK) == 0 { return true }
+            }
+            if errno != ENOENT && errno != ENOTDIR { inaccessible.insert(provider) }
+            return false
+        }
         return entries.filter { url in
             let name = url.lastPathComponent
             guard name == prefix || name.hasPrefix("\(prefix)-") || name.hasPrefix("\(prefix)_") else {
                 return false
             }
-            var isDir: ObjCBool = false
-            guard fm.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue else {
-                return false
-            }
+            guard accessible(url.path, directory: true) else { return false }
             if let requiredFile {
-                return fm.fileExists(atPath: url.appendingPathComponent(requiredFile).path, isDirectory: &isDir) && !isDir.boolValue
+                return accessible(url.appendingPathComponent(requiredFile).path, directory: false)
             }
             return true
         }.sorted { $0.lastPathComponent < $1.lastPathComponent }

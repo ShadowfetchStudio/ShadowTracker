@@ -15,6 +15,7 @@ struct AccountCardView: View {
     let onEdit: () -> Void
 
     @State private var refreshing = false
+    @State private var elapsedDeadline: Date?
     private var profile: AccountProfile { row.profile }
     private var snapshot: UsageSnapshot? { row.snapshot }
     private var accent: Color { ProviderTheme.accentColor(for: profile.provider) }
@@ -29,10 +30,37 @@ struct AccountCardView: View {
     private var reconnectTitle: String { profile.provider.usesLocalUsage ? "Edit Connection" : "Sign In" }
 
     var body: some View {
+        let deadline = snapshot?.retryAfter
+        let waiting = deadline.flatMap { $0 > now && $0 != elapsedDeadline ? $0 : nil }
+        card(waitUntil: waiting)
+            .task(id: deadline) {
+                guard let deadline else { return }
+                // Re-enable immediately when a card reappears after the deadline.
+                // Only a waiting card needs an extra wakeup between dashboard ticks.
+                while deadline > Date() {
+                    let delay = min(86_400, max(0, deadline.timeIntervalSinceNow))
+                    do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+                }
+                if !Task.isCancelled { elapsedDeadline = deadline }
+            }
+    }
+
+    private func card(waitUntil: Date?) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             header
             if let snapshot {
-                if !demo { statusMessage(for: snapshot) }
+                if !demo {
+                    if let waitUntil {
+                        let time = waitUntil.formatted(date: .abbreviated, time: .standard)
+                        let warning = "Checks paused. Try again after \(time)."
+                        let age = PaceCalculator.formatRelativeAge(since: snapshot.fetchedAt, now: now)
+                        let message = snapshot.state == .ok || snapshot.windows.isEmpty
+                            ? warning : "Last reading · \(age)\n\(warning)"
+                        notice(message, login: false, waiting: true)
+                    } else {
+                        statusMessage(for: snapshot)
+                    }
+                }
                 ForEach(snapshot.windows) { window in
                     PaceBarView(window: window, percentageMode: settings.percentageMode, now: now,
                                 isHistorical: snapshot.state != .ok || snapshot.isStale(now: now))
@@ -52,7 +80,7 @@ struct AccountCardView: View {
                     Text("Checking usage…").foregroundStyle(.primary.opacity(0.88))
                 }
             }
-            if canExpand && isExpanded { details }
+            if canExpand && isExpanded { details(waiting: waitUntil != nil) }
         }
         .padding(13)
         .background(.background.opacity(0.76), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
@@ -134,12 +162,13 @@ struct AccountCardView: View {
         case .localOnly:
             notice(reading.localUsageMessage, login: false)
         case .error(let message):
-            let reason = settings.privateDashboard ? "Couldn’t refresh." : message
+            let reason = reading.retryAfter != nil ? "You can retry now." :
+                (settings.privateDashboard ? "Couldn’t refresh." : message)
             notice(reading.windows.isEmpty ? reason : "Last reading · \(age)\n\(reason)", login: false)
         }
     }
 
-    private func notice(_ message: String, login: Bool) -> some View {
+    private func notice(_ message: String, login: Bool, waiting: Bool = false) -> some View {
         HStack(alignment: .center, spacing: 8) {
             Image(systemName: "exclamationmark.circle").accessibilityHidden(true)
             Text(message).font(.callout).fixedSize(horizontal: false, vertical: true)
@@ -147,7 +176,7 @@ struct AccountCardView: View {
             if login {
                 Button(reconnectTitle, action: onSignIn).accessibilityLabel("\(reconnectTitle) for \(row.title)")
             } else {
-                refreshButton("Retry")
+                refreshButton("Retry").disabled(waiting)
             }
         }
         .controlSize(.small)
@@ -165,7 +194,7 @@ struct AccountCardView: View {
         .accessibilityLabel("\(title) \(row.title)")
     }
 
-    private var details: some View {
+    private func details(waiting: Bool) -> some View {
         VStack(alignment: .leading, spacing: 9) {
             Divider()
             if settings.showSparklines, let latest = samples.last, let first = samples.first, samples.count > 1 {
@@ -195,7 +224,7 @@ struct AccountCardView: View {
                     Text("Reading from \(snapshot.fetchedAt.formatted(date: .abbreviated, time: .shortened))")
                 }
                 HStack {
-                    refreshButton("Refresh")
+                    refreshButton("Refresh").disabled(waiting)
                     if !profile.provider.usesLocalUsage { Button("Sign In…", action: onSignIn).accessibilityLabel("Sign in to \(row.title)") }
                     Spacer()
                     Button("Edit…", action: onEdit).accessibilityLabel("Edit \(row.title)")

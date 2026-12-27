@@ -88,6 +88,13 @@ public struct AccountProfile: Identifiable, Codable, Hashable, Sendable {
 }
 
 extension AccountProfile {
+    // A legacy multi-account Muse file does not identify a CLI home.
+    // Its historical readings must stay hidden just like an unbound token.
+    var acceptsSavedReadings: Bool {
+        if provider == .muse, case .multiAccountFile = authSource { return false }
+        return hasBoundCredential
+    }
+
     /// Old app-owned references did not record the selected provider. A user who
     /// changed services in the old editor must reconnect before any credential read.
     var hasBoundCredential: Bool {

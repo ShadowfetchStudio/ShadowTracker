@@ -8,10 +8,12 @@ final class ReadingRecoveryTests: XCTestCase {
         let kind = ProviderKind.codex
         private(set) var calls = [UUID]()
         private let offline: Bool
+        private let observedEmail: String?
         private var hold: Bool
         private var resume: CheckedContinuation<Void, Never>?
 
-        init(held: Bool = false, offline: Bool = false) {
+        init(held: Bool = false, offline: Bool = false, observedEmail: String? = nil) {
+            self.observedEmail = observedEmail
             hold = held
             self.offline = offline
         }
@@ -22,9 +24,11 @@ final class ReadingRecoveryTests: XCTestCase {
             if offline {
                 return UsageSnapshot(accountID: profile.id, provider: profile.provider, state: .error(message: "Offline"))
             }
-            return UsageSnapshot(accountID: profile.id, provider: profile.provider,
-                                 accountEmail: profile.accountIdentifier,
-                                 windows: [QuotaWindow(id: "day", title: "Day", usedPercent: 42)])
+            var reading = UsageSnapshot(accountID: profile.id, provider: profile.provider,
+                                        accountEmail: observedEmail ?? profile.accountIdentifier,
+                                        windows: [QuotaWindow(id: "day", title: "Day", usedPercent: 42)])
+            if case .multiAccountFile(_, let key) = profile.authSource { reading.accountSelector = key }
+            return reading
         }
 
         func release() {
@@ -346,5 +350,162 @@ extension ReadingRecoveryTests {
         XCTAssertFalse(engine.persistenceError?.contains("history_48h.json") == true)
         XCTAssertTrue(engine.persistenceError?.contains("settings.json") == true)
         XCTAssertEqual(try UsageHistoryStore(baseDirectory: folder).readHistory()[a.id]?.map(\.primaryUsedPercent), [11, 42])
+    }
+}
+
+extension ReadingRecoveryTests {
+    func testImportedFolderBindsReportedEmailBeforeConflictingCacheReturns() async throws {
+        for restoreBeforeStop in [true, false] {
+            var imported = a
+            imported.accountIdentifier = nil
+            imported.authSource = .customDirectory(path: "/fixture/imported")
+            let folder = try mismatchedRestore()
+            try ProfileStore(baseDirectory: folder).saveProfiles([imported, b])
+            let file = folder.appendingPathComponent("snapshot_cache.json")
+            let original = try Data(contentsOf: file)
+            try Data("bad".utf8).write(to: file)
+            let engine = open(folder, probe: Probe(observedEmail: a.accountIdentifier))
+            await engine.refreshAll()
+            XCTAssertEqual(engine.profiles.first?.accountIdentifier, a.accountIdentifier)
+            XCTAssertEqual(engine.history[a.id]?.map(\.primaryUsedPercent), [42])
+            if restoreBeforeStop { try original.write(to: file) }
+            engine.stop()
+            if !restoreBeforeStop { try original.write(to: file) }
+            for _ in 0..<2 {
+                let reopened = open(folder)
+                XCTAssertEqual(reopened.profiles.first?.accountIdentifier, a.accountIdentifier)
+                XCTAssertEqual(reopened.history[a.id]?.map(\.primaryUsedPercent), [42])
+                XCTAssertNotEqual(reopened.snapshots[a.id]?.accountEmail, "personal@example.test")
+                XCTAssertNotEqual(reopened.snapshots[a.id]?.primaryWindow?.usedPercent, 91)
+                checkPaused(reopened.snapshots, reopened.history, "after restoring an imported folder")
+                reopened.stop()
+            }
+        }
+    }
+
+    func testCleanupNamesOnlyFilesStillUnreadableInEitherRepairOrder() async throws {
+        for files in [["snapshot_cache.json", "history_48h.json"], ["history_48h.json", "snapshot_cache.json"]] {
+            let folder = try seed([a, b, c])
+            try ProfileStore(baseDirectory: folder).saveProfiles([a, b], retiring: c)
+            let urls = files.map { folder.appendingPathComponent($0) }
+            let originals = try urls.map { try Data(contentsOf: $0) }
+            for url in urls { try Data("bad".utf8).write(to: url) }
+            let engine = open(folder)
+            XCTAssertTrue(engine.hasPendingCleanup)
+            for file in files { XCTAssertTrue(engine.persistenceError?.contains(file) == true) }
+            try originals[0].write(to: urls[0])
+            engine.retryCleanup()
+            XCTAssertTrue(engine.hasPendingCleanup)
+            XCTAssertFalse(engine.persistenceError?.contains(files[0]) == true)
+            XCTAssertTrue(engine.persistenceError?.contains(files[1]) == true)
+            XCTAssertEqual(try Data(contentsOf: urls[1]), Data("bad".utf8))
+            try originals[1].write(to: urls[1])
+            engine.retryCleanup()
+            XCTAssertFalse(engine.hasPendingCleanup)
+            XCTAssertNil(engine.persistenceError)
+            engine.stop()
+            let reopened = open(folder)
+            checkPaused(reopened.snapshots, reopened.history, "after both repairs")
+            XCTAssertNil(reopened.history[c.id])
+            XCTAssertNil(reopened.snapshots[c.id])
+        }
+    }
+
+    func testReconnectRejectsConflictingTaggedSamplesBeforeDisplayAndOnDisk() async throws {
+        for provider in [ProviderKind.codex, .grok] {
+            for email in ["b@example.test", "someone@example.test"] {
+                var legacy = b
+                legacy.authSource = .manualToken(keychainAccount: "account-\(b.id.uuidString)")
+                let folder = try seed([a, legacy])
+                let store = UsageHistoryStore(baseDirectory: folder)
+                var samples = try store.readHistory()
+                samples[b.id]?[0].recoveryOwner = .init(provider: provider, identifier: email)
+                XCTAssertTrue(store.saveHistory(samples))
+                let engine = UsageMonitorEngine(profileStore: ProfileStore(baseDirectory: folder), historyStore: store,
+                                                probes: [:], deleteToken: { _ in true })
+                XCTAssertNil(engine.history[b.id])
+                var bound = legacy
+                bound.authSource = .manualToken(keychainAccount: "account-codex-\(UUID())")
+                bound.isEnabled = true
+                let verified = UsageSnapshot(accountID: b.id, provider: .codex, accountEmail: b.accountIdentifier,
+                                             windows: [QuotaWindow(id: "day", title: "Day", usedPercent: 80)])
+                XCTAssertTrue(engine.updateProfile(bound, verifiedSnapshot: verified))
+                let expected: [Double] = provider == .codex && email == b.accountIdentifier ? [73, 80] : [80]
+                XCTAssertEqual(engine.history[b.id]?.map(\.primaryUsedPercent), expected)
+                engine.stop()
+                XCTAssertEqual(try store.readHistory()[b.id]?.map(\.primaryUsedPercent), expected)
+                XCTAssertEqual(open(folder).history[b.id]?.map(\.primaryUsedPercent), expected)
+            }
+        }
+    }
+
+    func testCockpitRecoveryRequiresExactOrganizationEvenWithSharedEmail() async throws {
+        for (selector, stripTag) in [("A", false), ("B", false), ("A", true)] {
+            var pinned = a
+            pinned.provider = .antigravity
+            pinned.authSource = .multiAccountFile(path: "/fixture/accounts", accountKey: "A")
+            let folder = try seed([pinned, b])
+            let store = UsageHistoryStore(baseDirectory: folder)
+            let file = folder.appendingPathComponent("snapshot_cache.json")
+            var cache = try store.readCachedSnapshots()
+            cache[a.id]?.accountSelector = "A"
+            try Data("bad".utf8).write(to: file)
+            let engine = UsageMonitorEngine(profileStore: ProfileStore(baseDirectory: folder), historyStore: store,
+                                            probes: [.antigravity: Probe()], deleteToken: { _ in false })
+            await engine.refreshAll()
+            engine.stop()
+            var samples = try store.readHistory()
+            let lastIndex = try XCTUnwrap(samples[a.id]?.indices.last)
+            XCTAssertEqual(samples[a.id]?[lastIndex].recoveryOwner?.selector, "A")
+            if stripTag {
+                samples[a.id]?[lastIndex].recoveryOwner?.selector = nil
+                XCTAssertTrue(store.saveHistory(samples))
+            }
+            pinned.authSource = .multiAccountFile(path: "/fixture/accounts", accountKey: selector)
+            try ProfileStore(baseDirectory: folder).saveProfiles([pinned, b])
+            XCTAssertTrue(store.saveCachedSnapshots(cache))
+            for _ in 0..<2 {
+                let reopened = open(folder)
+                let expected: [Double] = selector == "B" ? [] : (stripTag ? [11] : [11, 42])
+                XCTAssertEqual(reopened.history[a.id]?.map(\.primaryUsedPercent) ?? [], expected)
+                if selector == "B" { XCTAssertNil(reopened.snapshots[a.id]) }
+                checkPaused(reopened.snapshots, reopened.history, "Cockpit recovery")
+                reopened.stop()
+            }
+        }
+    }
+
+    func testFileBasedMuseCannotDisplayCachedUsageOrPollAnUnselectedHome() async throws {
+        for legacyFormat in [true, false] {
+            var unsupported = a
+            unsupported.provider = .muse
+            unsupported.authSource = .multiAccountFile(path: "/fixture/muse", accountKey: "B")
+            let folder = try seed([unsupported, b])
+            let store = UsageHistoryStore(baseDirectory: folder)
+            if legacyFormat {
+                let encoder = JSONEncoder()
+                encoder.dateEncodingStrategy = .iso8601
+                try encoder.encode(Array(store.readCachedSnapshots().values))
+                    .write(to: folder.appendingPathComponent("snapshot_cache.json"))
+            }
+            for _ in 0..<2 {
+                let probe = Probe()
+                let engine = UsageMonitorEngine(profileStore: ProfileStore(baseDirectory: folder), historyStore: store,
+                                                probes: [.muse: probe], deleteToken: { _ in false })
+                XCTAssertNil(engine.snapshots[a.id])
+                XCTAssertNil(engine.menuBarProfile)
+                XCTAssertNil(engine.history[a.id])
+                await engine.refreshAll()
+                let calls = await probe.calls
+                XCTAssertTrue(calls.isEmpty)
+                XCTAssertNil(engine.snapshots[a.id]?.primaryWindow)
+                guard case .authRequired(let advice) = engine.snapshots[a.id]?.state else {
+                    return XCTFail("Explain the required Muse profile folder")
+                }
+                XCTAssertTrue(advice.contains("folder"))
+                checkPaused(engine.snapshots, engine.history, "unrelated Muse source")
+                engine.stop()
+            }
+        }
     }
 }

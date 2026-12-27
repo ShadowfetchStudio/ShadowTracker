@@ -17,12 +17,16 @@ private final class RetryTransport: URLProtocol {
         case "daily-cloudcode-pa.googleapis.com":
             status = 200
             body = #"{"models":{"gemini":{"quotaInfo":{"remainingFraction":0.09}}}}"#
+        case "wait.invalid", "unavailable.invalid":
+            status = 503
+            body = #"{"error":"private-marker"}"#
         default:
             status = 429
             body = #"{"error":"private-marker"}"#
         }
+        let headers = request.url?.host == "unavailable.invalid" ? nil : ["retry-after": "120"]
         let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil,
-                                       headerFields: ["retry-after": "120"])!
+                                       headerFields: headers)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Data(body.utf8))
         client?.urlProtocolDidFinishLoading(self)
@@ -31,14 +35,37 @@ private final class RetryTransport: URLProtocol {
 
 private actor LimitedProbe: ProviderProbe {
     let kind = ProviderKind.muse
+    let host: String
     private(set) var calls = [UUID]()
+    init(host: String = "fixture.invalid") { self.host = host }
+
     func fetchUsage(for profile: AccountProfile) async -> UsageSnapshot {
         calls.append(profile.id)
-        let request = URLRequest(url: URL(string: "https://fixture.invalid/")!)
+        let request = URLRequest(url: URL(string: "https://\(host)/")!)
         return await UsageRequest.fetch(request, profile: profile, source: "Fixture") { _ in
             XCTFail("Parsed a rate-limited response")
             return nil
         }
+    }
+}
+
+@MainActor
+private final class GatedDraftProbe: ProviderProbe {
+    let kind = ProviderKind.grok
+    let started = XCTestExpectation(description: "Draft owns the account's probe queue")
+    let deadline = Date().addingTimeInterval(120)
+    private(set) var calls = 0
+    private(set) var gate: CheckedContinuation<Void, Never>?
+
+    func fetchUsage(for profile: AccountProfile) async -> UsageSnapshot {
+        calls += 1
+        if calls == 1 {
+            await withCheckedContinuation {
+                gate = $0
+                started.fulfill()
+            }
+        }
+        return UsageRequest.rateLimited(profile: profile, source: "Fixture", until: deadline)
     }
 }
 
@@ -80,6 +107,39 @@ final class ProviderRetryTests: XCTestCase {
         }
         XCTAssertNil(deadline("67", status: 200))
         XCTAssertNil(deadline("67", status: 401))
+        XCTAssertEqual(deadline("67", status: 503), now.addingTimeInterval(67))
+        XCTAssertEqual(deadline("Mon, 01 Jan 2024 00:10:00 GMT", status: 503), now.addingTimeInterval(600))
+        XCTAssertNil(deadline(nil, status: 503))
+        XCTAssertNil(deadline("   ", status: 503))
+    }
+
+    func testServiceUnavailableDefersRefreshOnlyWithExplicitRetryAfter() async throws {
+        let session = session()
+        defer { session.invalidateAndCancel() }
+        for wait in [true, false] {
+            let folder = try folder()
+            let profile = AccountProfile(provider: .muse, label: "Work")
+            try ProfileStore(baseDirectory: folder).saveProfiles([profile])
+            let probe = LimitedProbe(host: wait ? "wait.invalid" : "unavailable.invalid")
+            let engine = open(folder, probe: probe)
+            let start = Date()
+            await ProbeUtilities.$scopedSession.withValue(session) {
+                await engine.refreshAll()
+                await engine.refreshAll(force: true)
+            }
+            let calls = await probe.calls
+            XCTAssertEqual(calls.count, wait ? 1 : 2)
+            let result = try XCTUnwrap(engine.snapshots[profile.id])
+            guard case .error(let message) = result.state else { return XCTFail("503 reported success") }
+            XCTAssertFalse(message.contains("private-marker"))
+            if wait {
+                let deadline = try XCTUnwrap(result.retryAfter)
+                XCTAssertGreaterThanOrEqual(deadline, start.addingTimeInterval(120))
+                XCTAssertLessThanOrEqual(deadline, Date().addingTimeInterval(121))
+            } else {
+                XCTAssertNil(result.retryAfter)
+            }
+        }
     }
 
     func testRateLimitKeepsLastReadingAndBlocksAllRefreshesThroughReopenUntilExpiry() async throws {
@@ -146,12 +206,78 @@ final class ProviderRetryTests: XCTestCase {
             XCTAssertNotNil(one.snapshot.retryAfter)
             XCTAssertEqual(one.snapshot.retryAfter, two.snapshot.retryAfter)
             await engine.refreshAll()
+            XCTAssertEqual(engine.dashboardReadings[first.id]?.retryAfter, one.snapshot.retryAfter)
+            XCTAssertNil(engine.dashboardReadings[first.id]?.currentWindow())
+            XCTAssertFalse(engine.isRefreshing)
         }
         let calls = await probe.calls
         XCTAssertEqual(calls, [first.id, sibling.id])
         XCTAssertNil(engine.snapshots[first.id])
         XCTAssertNil(try UsageHistoryStore(baseDirectory: folder).readCachedSnapshots()[first.id])
         XCTAssertNotNil(engine.snapshots[sibling.id]?.retryAfter)
+        XCTAssertNil(open(folder, probe: probe).dashboardReadings[first.id])
+    }
+
+    func testRefreshQueuedDuringRateLimitedEditPreservesSavedQuota() async throws {
+        try await checkRejectedEdit(queueBeforeRejection: true)
+    }
+
+    func testRefreshAfterRateLimitedEditPreservesSavedQuota() async throws {
+        try await checkRejectedEdit(queueBeforeRejection: false)
+    }
+
+    private func checkRejectedEdit(queueBeforeRejection: Bool) async throws {
+        let folder = try folder()
+        let saved = AccountProfile(provider: .grok, label: "Work", accountIdentifier: "work@example.org",
+                                   authSource: .manualToken(keychainAccount: "account-grok-\(UUID())"))
+        try ProfileStore(baseDirectory: folder).saveProfiles([saved])
+        let store = UsageHistoryStore(baseDirectory: folder)
+        let old = UsageSnapshot(accountID: saved.id, provider: saved.provider, accountEmail: saved.accountIdentifier,
+                                windows: [QuotaWindow(id: "day", title: "Day", usedPercent: 18)],
+                                fetchedAt: Date(timeIntervalSince1970: floor(Date().timeIntervalSince1970)))
+        XCTAssertTrue(store.saveCachedSnapshots([saved.id: old]))
+        let cache = folder.appendingPathComponent("snapshot_cache.json")
+        let before = try Data(contentsOf: cache)
+        let probe = GatedDraftProbe()
+        let engine = open(folder, probe: probe)
+        let connection = AccountConnection(engine: engine, storage: .init(
+            write: { _, _ in XCTFail("Rejected draft wrote credentials"); return false },
+            remove: { _ in XCTFail("Rejected draft removed credentials"); return false }))
+        let edit = Task {
+            try await connection.save(saved, replacing: saved,
+                                      credential: .manualToken(id: saved.id, provider: saved.provider, token: "fixture"))
+        }
+        await fulfillment(of: [probe.started], timeout: 3)
+        let gate = try XCTUnwrap(probe.gate)
+        var refresh: Task<Void, Never>?
+        if queueBeforeRejection {
+            refresh = Task { await engine.refreshAll() }
+            let timeout = ContinuousClock.now + .seconds(3)
+            while !engine.isRefreshing && ContinuousClock.now < timeout { await Task.yield() }
+            XCTAssertTrue(engine.isRefreshing, "Refresh never queued behind the draft")
+        }
+        gate.resume()
+        do {
+            _ = try await edit.value
+            XCTFail("Rate-limited draft was saved")
+        } catch let error as AccountConnection.Failure {
+            XCTAssertTrue(error.message.contains("limiting requests"))
+        }
+        if let refresh { await refresh.value } else { await engine.refreshAll() }
+        XCTAssertFalse(engine.isRefreshing)
+        XCTAssertEqual(probe.calls, 1)
+        XCTAssertEqual(engine.snapshots[saved.id], old)
+        var visible = old
+        visible.retryAfter = probe.deadline
+        XCTAssertEqual(engine.dashboardReadings[saved.id], visible)
+        XCTAssertEqual(engine.menuBarSummary.usedPercent, 18)
+        engine.stop()
+        XCTAssertEqual(try Data(contentsOf: cache), before)
+        let reopened = open(folder, probe: probe)
+        XCTAssertEqual(reopened.profiles, [saved])
+        XCTAssertEqual(reopened.dashboardReadings[saved.id], old)
+        XCTAssertEqual(reopened.menuBarSummary.usedPercent, 18)
+        XCTAssertNil(reopened.history[saved.id])
     }
 
     func testGrokResetRateLimitKeepsAcceptedBillingAndDefersNextCheck() async throws {

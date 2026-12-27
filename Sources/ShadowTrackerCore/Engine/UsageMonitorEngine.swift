@@ -50,7 +50,7 @@ public final class UsageMonitorEngine: ObservableObject {
     private var withheldHistory: [UUID: [UsageSample]] = [:]
     private var legacySnapshots: [UUID: UsageSnapshot] = [:]
     private var draftGenerations: [UUID: UUID] = [:]
-    private var deferredDrafts: [UUID: UsageSnapshot] = [:]
+    @Published private var deferredDrafts: [UUID: UsageSnapshot] = [:]
     private let probeQueue = AccountProbeQueue()
     private var pendingCacheWrite = false
     private var pendingHistoryWrite = false
@@ -121,7 +121,7 @@ public final class UsageMonitorEngine: ObservableObject {
         if cacheNeedsReload, let saved = try? historyStore.readCachedSnapshots() {
             for (id, item) in saved {
                 guard let profile = accounts[id], item.sourceLabel != "Demo" else { continue }
-                if !profile.hasBoundCredential {
+                if !profile.acceptsSavedReadings {
                     legacySnapshots[id] = item
                     continue
                 }
@@ -141,7 +141,7 @@ public final class UsageMonitorEngine: ObservableObject {
             withheldHistory.removeAll()
             for (id, samples) in saved {
                 guard let profile = accounts[id] else { continue }
-                guard profile.hasBoundCredential else {
+                guard profile.acceptsSavedReadings else {
                     withheldHistory[id] = samples
                     continue
                 }
@@ -165,8 +165,12 @@ public final class UsageMonitorEngine: ObservableObject {
     }
 
     private func recoveryOwner(for profile: AccountProfile) -> UsageSample.RecoveryOwner? {
-        guard let identifier = profile.accountIdentifier, !identifier.isEmpty else { return nil }
-        return .init(provider: profile.provider, identifier: identifier)
+        var selector: String?
+        if case .multiAccountFile(_, let key) = profile.authSource, !key.isEmpty { selector = key }
+        guard let identifier = profile.accountIdentifier.flatMap({ $0.isEmpty ? nil : $0 }) ?? selector else {
+            return nil
+        }
+        return .init(provider: profile.provider, identifier: identifier, selector: selector)
     }
 
     private func updateReadingError() {
@@ -328,12 +332,17 @@ public final class UsageMonitorEngine: ObservableObject {
             await queue.acquire(current.id)
             defer { queue.release(current.id) }
             guard !Task.isCancelled else { return nil }
-            let raw: UsageSnapshot
-            if !current.hasBoundCredential {
+            let raw: UsageSnapshot?
+            if !current.acceptsSavedReadings {
+                let advice = current.hasBoundCredential
+                    ? "Edit Connection and choose a Muse profile folder. Muse CLI can’t select an entry in this file."
+                    : "Reconnect this older account to verify its provider."
                 raw = UsageSnapshot(accountID: current.id, provider: current.provider,
-                    state: .authRequired(message: "Reconnect this older account to verify its provider."))
-            } else if let waiting = self?.deferredReading(for: current) {
-                raw = waiting
+                                    state: .authRequired(message: advice))
+            } else if self?.deferredReading(for: current) != nil {
+                // A queued poll can inherit a wait from a failed draft. It has
+                // made no observation and must leave the saved quota intact.
+                raw = nil
             } else {
                 raw = await probe.fetchUsage(for: current)
             }
@@ -347,6 +356,7 @@ public final class UsageMonitorEngine: ObservableObject {
                     self.flushReadings()
                 }
             }
+            guard let raw else { return nil }
             let result = self.checkedReading(raw, for: current)
             self.record(result, checkedAt: Date())
             return result
@@ -417,8 +427,18 @@ public final class UsageMonitorEngine: ObservableObject {
                 into: &history,
                 persist: false
             )
-            if cacheNeedsReload, let profile = profiles.first(where: { $0.id == id }),
+            if cacheNeedsReload, let row = profiles.firstIndex(where: { $0.id == id }),
                let index = history[id]?.indices.last {
+                // An imported folder can have no saved email. Bind the confirmed
+                // observation before accepting any later restored cache for it.
+                var profile = profiles[row]
+                if (profile.accountIdentifier ?? "").isEmpty,
+                   let observed = snapshot.accountSelector ?? snapshot.accountEmail, !observed.isEmpty {
+                    profile.accountIdentifier = observed
+                    var updated = profiles
+                    updated[row] = profile
+                    persist(updated)
+                }
                 history[id]?[index].recoveryOwner = recoveryOwner(for: profile)
             }
             pendingHistoryWrite = true
@@ -585,7 +605,10 @@ public final class UsageMonitorEngine: ObservableObject {
                let verifiedSnapshot, verifiedSnapshot.accountID == profile.id,
                verifiedSnapshot.provider == profile.provider, verifiedSnapshot.hasCurrentUsage(),
                verifiedSnapshot.accountEmail?.caseInsensitiveCompare(email) == .orderedSame {
-                recoveredTrend = withheldHistory[profile.id]
+                let owner = recoveryOwner(for: profile)
+                recoveredTrend = withheldHistory[profile.id]?.filter {
+                    $0.recoveryOwner == nil || $0.recoveryOwner == owner
+                }
             }
             var retained = historyForDisk(history)
             retained[profile.id] = recoveredTrend
@@ -671,10 +694,11 @@ public final class UsageMonitorEngine: ObservableObject {
     public func retryCleanup() {
         do {
             hasPendingCleanup = try !profileStore.retryCleanup(history: historyStore, deleteToken: deleteToken)
-            if !hasPendingCleanup { recoverReadingStores() }
         } catch {
             hasPendingCleanup = true
         }
+        // A pending credential or file must not hide another file's recovery.
+        if isRefreshing { recoverReadingStores() } else { flushReadings() }
         cleanupError = hasPendingCleanup ? Self.cleanupMessage : nil
     }
 
@@ -759,6 +783,19 @@ public final class UsageMonitorEngine: ObservableObject {
 
     public var displayedProfiles: [AccountProfile] {
         isDemoMode ? demoProfiles : profiles.filter(\.isEnabled)
+    }
+
+    /// A failed edit may delay future requests. Present the wait without
+    /// attributing that failed edit to the saved account's last check.
+    public var dashboardReadings: [UUID: UsageSnapshot] {
+        guard !isDemoMode, !deferredDrafts.isEmpty else { return snapshots }
+        var visible = snapshots
+        for profile in profiles where profile.isEnabled {
+            guard let wait = deferredDrafts[profile.id], wait.provider == profile.provider else { continue }
+            if visible[profile.id] == nil { visible[profile.id] = wait }
+            else if let until = wait.retryAfter, until > Date() { visible[profile.id]?.retryAfter = until }
+        }
+        return visible
     }
 
     private var headline: (AccountProfile, QuotaWindow)? {

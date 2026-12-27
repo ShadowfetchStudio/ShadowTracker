@@ -253,6 +253,9 @@ struct AddEditAccountSheet: View {
 
     private var sourceHelp: String {
         if draft.needsReconnection {
+            if draft.requiresBrowser {
+                return "Choose Continue in Browser to verify this connection."
+            }
             return draft.source == .token
                 ? "Enter a new token to resume tracking. This older connection can’t be matched to a provider."
                 : "Choose Sign In Again to confirm which provider owns this older connection."

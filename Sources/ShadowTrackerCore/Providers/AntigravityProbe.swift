@@ -196,20 +196,20 @@ public struct AntigravityProbe: ProviderProbe {
             if lower.hasPrefix("tab_") || lower.hasPrefix("chat_") { continue }
             guard let quotaInfo = payload["quotaInfo"] as? [String: Any],
                   let remainingFraction = ProbeUtilities.doubleValue(quotaInfo["remainingFraction"]),
-                  (0...1).contains(remainingFraction) else {
+                  (0...1).contains(remainingFraction),
+                  let reset = WindowReset(iso8601: quotaInfo["resetTime"]) else {
                 continue
             }
-            let reset = ProbeUtilities.parseISO8601(quotaInfo["resetTime"] as? String)
 
             if lower.contains("gemini") {
                 if geminiMinRemaining == nil || remainingFraction < geminiMinRemaining! {
                     geminiMinRemaining = remainingFraction
-                    geminiReset = reset
+                    geminiReset = reset.date
                 }
             } else if lower.contains("claude") || lower.contains("gpt") || lower.contains("opus") || lower.contains("sonnet") {
                 if claudeGPTMinRemaining == nil || remainingFraction < claudeGPTMinRemaining! {
                     claudeGPTMinRemaining = remainingFraction
-                    claudeGPTReset = reset
+                    claudeGPTReset = reset.date
                 }
             }
         }

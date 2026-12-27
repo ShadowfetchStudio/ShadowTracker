@@ -122,29 +122,27 @@ public struct CodexProbe: ProviderProbe {
         var windows: [QuotaWindow] = []
         if let rateLimit = json["rate_limit"] as? [String: Any] {
             if let primary = rateLimit["primary_window"] as? [String: Any],
-               let used = ProbeUtilities.percentage(primary["used_percent"]) {
+               let used = ProbeUtilities.percentage(primary["used_percent"]),
+               let reset = WindowReset(primary["reset_at"], after: primary["reset_after_seconds"], now: now) {
                 let duration = ProbeUtilities.doubleValue(primary["limit_window_seconds"]) ?? 18_000
-                let resetAt = ProbeUtilities.parseEpochOrISO(primary["reset_at"])
-                    ?? ProbeUtilities.doubleValue(primary["reset_after_seconds"]).map { now.addingTimeInterval($0) }
                 windows.append(QuotaWindow(
                     id: "codex-session",
                     title: duration == 18_000 ? "5-Hour Session" : (duration == 604_800 ? "Weekly" : "Session"),
                     usedPercent: used,
                     windowDurationSeconds: duration,
-                    resetsAt: resetAt
+                    resetsAt: reset.date
                 ))
             }
             if let secondary = rateLimit["secondary_window"] as? [String: Any],
-               let used = ProbeUtilities.percentage(secondary["used_percent"]) {
+               let used = ProbeUtilities.percentage(secondary["used_percent"]),
+               let reset = WindowReset(secondary["reset_at"], after: secondary["reset_after_seconds"], now: now) {
                 let duration = ProbeUtilities.doubleValue(secondary["limit_window_seconds"]) ?? 604_800
-                let resetAt = ProbeUtilities.parseEpochOrISO(secondary["reset_at"])
-                    ?? ProbeUtilities.doubleValue(secondary["reset_after_seconds"]).map { now.addingTimeInterval($0) }
                 windows.append(QuotaWindow(
                     id: "codex-weekly",
                     title: "Weekly",
                     usedPercent: used,
                     windowDurationSeconds: duration,
-                    resetsAt: resetAt
+                    resetsAt: reset.date
                 ))
             }
         }
@@ -155,15 +153,15 @@ public struct CodexProbe: ProviderProbe {
                 let name = (item["limit_name"] as? String) ?? "Additional \(idx + 1)"
                 if let rl = item["rate_limit"] as? [String: Any],
                    let primary = rl["primary_window"] as? [String: Any],
-                   let used = ProbeUtilities.percentage(primary["used_percent"]) {
+                   let used = ProbeUtilities.percentage(primary["used_percent"]),
+                   let reset = WindowReset(primary["reset_at"], after: primary["reset_after_seconds"], now: now) {
                     let duration = ProbeUtilities.doubleValue(primary["limit_window_seconds"])
-                    let resetAt = ProbeUtilities.parseEpochOrISO(primary["reset_at"])
                     windows.append(QuotaWindow(
                         id: "codex-extra-\(idx)",
                         title: name,
                         usedPercent: used,
                         windowDurationSeconds: duration,
-                        resetsAt: resetAt
+                        resetsAt: reset.date
                     ))
                 }
             }

@@ -152,33 +152,34 @@ public struct GrokProbe: ProviderProbe {
             } else {
                 usedPercent = ProbeUtilities.percentage(used: weekly["used"], limit: weekly["limit"])
             }
-            if let usedPercent {
-                let resetAt = ProbeUtilities.parseEpochOrISO(weekly["reset_at"] ?? weekly["resets_at"])
+            if let usedPercent, let reset = WindowReset(weekly["reset_at"], weekly["resets_at"]) {
                 windows.append(QuotaWindow(
                     id: "grok-weekly",
                     title: "Weekly Pool",
                     usedPercent: usedPercent,
                     windowDurationSeconds: 604_800,
-                    resetsAt: resetAt
+                    resetsAt: reset.date
                 ))
             }
         }
 
         // Monthly spend / billing cap
         var credits: CreditsInfo?
-        let usedCents = ProbeUtilities.doubleValue(json["monthly_used_cents"] ?? json["used_cents"] ?? (json["monthly"] as? [String: Any])?["used_cents"])
-        let limitCents = ProbeUtilities.doubleValue(json["monthly_limit_cents"] ?? json["limit_cents"] ?? (json["monthly"] as? [String: Any])?["limit_cents"])
+        let monthly = json["monthly"] as? [String: Any]
+        let usedCents = ProbeUtilities.doubleValue(json["monthly_used_cents"] ?? json["used_cents"] ?? monthly?["used_cents"])
+        let limitCents = ProbeUtilities.doubleValue(json["monthly_limit_cents"] ?? json["limit_cents"] ?? monthly?["limit_cents"])
         if let usedCents, let limitCents,
-           let pct = ProbeUtilities.percentage(used: usedCents, limit: limitCents) {
+           let pct = ProbeUtilities.percentage(used: usedCents, limit: limitCents),
+           let reset = WindowReset(json["billing_cycle_end"], json["reset_at"], json["resets_at"],
+                                   monthly?["billing_cycle_end"], monthly?["reset_at"], monthly?["resets_at"]) {
             let usedUSD = usedCents / 100.0
             let limitUSD = limitCents / 100.0
-            let resetAt = ProbeUtilities.parseEpochOrISO(json["billing_cycle_end"] ?? json["reset_at"])
             windows.append(QuotaWindow(
                 id: "grok-monthly",
                 title: "Monthly Cap",
                 usedPercent: pct,
                 windowDurationSeconds: 30 * 86_400,
-                resetsAt: resetAt,
+                resetsAt: reset.date,
                 detail: String(format: "$%.2f / $%.2f", usedUSD, limitUSD)
             ))
             credits = CreditsInfo(

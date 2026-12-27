@@ -14,7 +14,7 @@ enum UsageRequest {
             let (data, response) = try await ProbeUtilities.session.data(for: request)
             let http = response as? HTTPURLResponse
             if let deadline = retryDeadline(for: http) {
-                return rateLimited(profile: profile, source: source, until: deadline)
+                return rateLimited(profile: profile, source: source, until: deadline, unavailable: http?.statusCode == 503)
             } else if let failure = failure(for: http?.statusCode, provider: profile.provider) {
                 state = failure
             } else if let snapshot = parse(data) {
@@ -31,8 +31,9 @@ enum UsageRequest {
     /// Retry-After accepts a delay in seconds or an HTTP date. An invalid or missing
     /// header still warrants a pause. Never put raw response text in the snapshot.
     static func retryDeadline(for response: HTTPURLResponse?, now: Date = Date()) -> Date? {
-        guard let response, response.statusCode == 429 else { return nil }
+        guard let response, [429, 503].contains(response.statusCode) else { return nil }
         let value = response.value(forHTTPHeaderField: "Retry-After")?.trimmingCharacters(in: .whitespaces) ?? ""
+        if response.statusCode == 503 && value.isEmpty { return nil }
         if !value.isEmpty, value.utf8.allSatisfy({ (48...57).contains($0) }),
            let seconds = TimeInterval(value), seconds <= 253_402_300_799 - now.timeIntervalSince1970 {
             // The snapshot store encodes dates to whole seconds. Don't round down on relaunch.
@@ -48,9 +49,11 @@ enum UsageRequest {
         return Date(timeIntervalSince1970: ceil(now.timeIntervalSince1970 + 120))
     }
 
-    static func rateLimited(profile: AccountProfile, source: String, until deadline: Date) -> UsageSnapshot {
+    static func rateLimited(profile: AccountProfile, source: String, until deadline: Date,
+                            unavailable: Bool = false) -> UsageSnapshot {
         let time = deadline.formatted(date: .abbreviated, time: .standard)
-        let message = "\(profile.provider.displayName) is limiting requests. Try again after \(time)."
+        let reason = unavailable ? "is temporarily unavailable" : "is limiting requests"
+        let message = "\(profile.provider.displayName) \(reason). Try again after \(time)."
         var snapshot = UsageSnapshot(accountID: profile.id, provider: profile.provider,
                                      state: .error(message: message), sourceLabel: source)
         snapshot.retryAfter = deadline

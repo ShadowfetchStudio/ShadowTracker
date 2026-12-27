@@ -85,6 +85,11 @@ final class StatusBarController: NSObject, NSPopoverDelegate, NSWindowDelegate {
             updateStatusItemVisuals()
         }
         .store(in: &cancellables)
+
+        engine.$profiles.combineLatest(engine.$settings.map(\.privateDashboard).removeDuplicates())
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.refreshEditorTitles() }
+            .store(in: &cancellables)
     }
 
     private func observeSystemWake() {
@@ -320,8 +325,22 @@ final class StatusBarController: NSObject, NSPopoverDelegate, NSWindowDelegate {
         present(window)
     }
 
+    private func editorTitle(_ account: AccountProfile) -> String {
+        let name = engine.dashboardTitle(for: account)
+        if account.isEnabled { return "Edit Account · " + name }
+        return "Edit Account · \(name) · Paused · Row \(account.sortOrder + 1)"
+    }
+
+    private func refreshEditorTitles() {
+        for (key, editor) in editors {
+            guard let key else { continue }
+            editor.title = engine.profiles.first { $0.id == key }.map(editorTitle) ?? "Edit Account · Removed"
+        }
+    }
+
     func openAccountEditor(profile: AccountProfile?) {
         guard !engine.isDemoMode else { return }
+        refreshEditorTitles()
         let key = profile?.id
         if let existing = editors[key] { present(existing); return }
         let view = AddEditAccountSheet(
@@ -333,7 +352,7 @@ final class StatusBarController: NSObject, NSPopoverDelegate, NSWindowDelegate {
             onSignIn: { [weak self] draft in self?.openSignInWindow(for: draft, editor: self?.editors[key]) },
             onCancel: { [weak self] in self?.editors[key]?.close() }
         )
-        let title = profile.map { "Edit Account · " + engine.dashboardTitle(for: $0) } ?? "Add Account"
+        let title = profile.map(editorTitle) ?? "Add Account"
         let window = makeWindow(title, view: view)
         editors[key] = window
         present(window)

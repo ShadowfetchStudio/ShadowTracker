@@ -154,23 +154,25 @@ public struct MuseProbe: ProviderProbe {
 
         if let usage = json["subs_usage"] as? [String: Any] {
             if let win = usage["window"] as? [String: Any],
-               let used = ProbeUtilities.percentage(win["used_percent"]) {
+               let used = ProbeUtilities.percentage(win["used_percent"]),
+               let reset = WindowReset(win["resets_at"], win["resetsAt"], win["resetAt"], win["reset_at"]) {
                 windows.append(QuotaWindow(
                     id: "muse-5h",
                     title: "5-Hour Allowance",
                     usedPercent: used,
                     windowDurationSeconds: 18_000,
-                    resetsAt: ProbeUtilities.parseEpochOrISO(win["resets_at"])
+                    resetsAt: reset.date
                 ))
             }
             if let weekly = usage["weekly"] as? [String: Any],
-               let used = ProbeUtilities.percentage(weekly["used_percent"]) {
+               let used = ProbeUtilities.percentage(weekly["used_percent"]),
+               let reset = WindowReset(weekly["resets_at"], weekly["resetsAt"], weekly["resetAt"], weekly["reset_at"]) {
                 windows.append(QuotaWindow(
                     id: "muse-weekly",
                     title: "Weekly Pool",
                     usedPercent: used,
                     windowDurationSeconds: 604_800,
-                    resetsAt: ProbeUtilities.parseEpochOrISO(weekly["resets_at"])
+                    resetsAt: reset.date
                 ))
             }
         }
@@ -218,15 +220,15 @@ public struct MuseProbe: ProviderProbe {
                     usedPct = ProbeUtilities.percentage(used: dict["used"], limit: dict["limit"])
                 }
 
-                if let usedPct {
-                    let resetAt = ProbeUtilities.parseEpochOrISO(dict["resetsAt"] ?? dict["resets_at"] ?? dict["resetAt"])
+                if let usedPct,
+                   let reset = WindowReset(dict["resetsAt"], dict["resets_at"], dict["resetAt"], dict["reset_at"]) {
                     let duration = ProbeUtilities.doubleValue(dict["windowSeconds"] ?? dict["window_seconds"]) ?? defaultDuration
                     windows.append(QuotaWindow(
                         id: id,
                         title: title,
                         usedPercent: usedPct,
                         windowDurationSeconds: duration,
-                        resetsAt: resetAt
+                        resetsAt: reset.date
                     ))
                     return
                 }

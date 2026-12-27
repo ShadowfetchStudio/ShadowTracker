@@ -98,16 +98,16 @@ public struct ClaudeProbe: ProviderProbe {
 
         func appendWindow(key: String, id: String, title: String, duration: TimeInterval) {
             guard let dict = json[key] as? [String: Any],
-                  let utilization = ProbeUtilities.percentage(dict["utilization"]) else {
+                  let utilization = ProbeUtilities.percentage(dict["utilization"]),
+                  let reset = WindowReset(iso8601: dict["resets_at"]) else {
                 return
             }
-            let resetsAt = ProbeUtilities.parseISO8601(dict["resets_at"] as? String)
             windows.append(QuotaWindow(
                 id: id,
                 title: title,
                 usedPercent: utilization,
                 windowDurationSeconds: duration,
-                resetsAt: resetsAt
+                resetsAt: reset.date
             ))
         }
 

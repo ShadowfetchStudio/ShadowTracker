@@ -76,6 +76,15 @@ plutil -lint "$CONTENTS/Info.plist"
 codesign --force --options runtime --sign - "$APP_BUNDLE"
 codesign --verify --strict --verbose=2 "$APP_BUNDLE"
 
-mv -n "$APP_BUNDLE" "$FINAL_BUNDLE"
-[[ ! -e "$APP_BUNDLE" ]] || exit 1
+# A second build can finish during signing. Publish the staged directory in
+# one exclusive rename so an existing bundle cannot become its parent.
+swift - "$APP_BUNDLE" "$FINAL_BUNDLE" <<'SWIFT'
+import Darwin
+
+let args = CommandLine.arguments
+guard renamex_np(args[1], args[2], UInt32(RENAME_EXCL)) == 0 else {
+    perror("Cannot publish ShadowTracker.app")
+    exit(1)
+}
+SWIFT
 echo "Built local ad hoc macOS app bundle: $FINAL_BUNDLE"

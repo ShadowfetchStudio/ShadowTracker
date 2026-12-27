@@ -162,6 +162,8 @@ public struct UsageSample: Codable, Hashable, Sendable {
     struct RecoveryOwner: Codable, Hashable, Sendable {
         let provider: ProviderKind
         let identifier: String
+        // Cockpit may have several organizations under a single email.
+        var selector: String? = nil
     }
     var recoveryOwner: RecoveryOwner?
 
