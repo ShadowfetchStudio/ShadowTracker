@@ -9,6 +9,7 @@ public final class UsageMonitorEngine: ObservableObject {
     @Published public private(set) var snapshots: [UUID: UsageSnapshot] = [:]
     @Published public private(set) var history: [UUID: [UsageSample]] = [:]
     @Published public private(set) var persistenceError: String?
+    @Published public private(set) var hasPendingCleanup = false
     @Published public private(set) var isRefreshing: Bool = false
     @Published public private(set) var lastRefreshAt: Date?
     @Published public var settings: AppSettings {
@@ -90,6 +91,7 @@ public final class UsageMonitorEngine: ObservableObject {
         }
         lastRefreshAt = snapshots.values.map(\.fetchedAt).max()
         persistenceError = errors.isEmpty ? nil : errors.joined(separator: " ")
+        retryCleanup()
         if isDemoMode { changeDemoMode() }
     }
 
@@ -381,7 +383,7 @@ public final class UsageMonitorEngine: ObservableObject {
                 return false
             }
         }
-        guard persist(updated, preferring: profile) else {
+        guard persist(updated, preferring: profile, retiring: changed ? previous : nil) else {
             if changed {
                 historyStore.saveCachedSnapshots(snapshots)
                 historyStore.saveHistory(history)
@@ -395,7 +397,7 @@ public final class UsageMonitorEngine: ObservableObject {
             snapshots.removeValue(forKey: profile.id)
             lastAttempt.removeValue(forKey: profile.id)
             history.removeValue(forKey: profile.id)
-            removeUnusedSecret(for: previous)
+            retryCleanup()
         }
         if changed || !previous.isEnabled || verifiedSnapshot != nil { connect(profile, snapshot: verifiedSnapshot) }
         if !isRefreshing { flushReadings() }
@@ -415,31 +417,34 @@ public final class UsageMonitorEngine: ObservableObject {
     @discardableResult
     public func deleteProfile(id: UUID) -> Bool {
         guard let removed = profiles.first(where: { $0.id == id }),
-              persist(profiles.filter { $0.id != id }) else { return false }
+              persist(profiles.filter { $0.id != id }, retiring: removed) else { return false }
         invalidateRequest(for: id)
         snapshots.removeValue(forKey: id)
         lastAttempt.removeValue(forKey: id)
         history.removeValue(forKey: id)
-        pendingCacheWrite = true
-        pendingHistoryWrite = true
+        // Flush unrelated in-flight readings, then prune only this ID from
+        // the durable cache and history through the restartable journal.
         flushReadings()
-        removeUnusedSecret(for: removed)
+        retryCleanup()
         if profiles.isEmpty { lastRefreshAt = nil }
         if isDemoMode { changeDemoMode() }
         return true
     }
 
-    private func removeUnusedSecret(for profile: AccountProfile) {
-        func key(_ source: AuthSource) -> String? {
-            switch source {
-            case .manualToken(let key), .webSession(let key): return key
-            default: return nil
-            }
+    private static let cleanupError = "Cleanup is unfinished. Check Keychain access and storage permissions, then retry."
+
+    public func retryCleanup() {
+        do {
+            hasPendingCleanup = try !profileStore.retryCleanup(history: historyStore, deleteToken: deleteToken)
+        } catch {
+            hasPendingCleanup = true
         }
-        guard let old = key(profile.authSource), !old.isEmpty,
-              !profiles.contains(where: { key($0.authSource) == old }) else { return }
-        if !deleteToken(old) {
-            persistenceError = "The previous credential couldn’t be removed from Keychain. Check Keychain Access."
+        if hasPendingCleanup {
+            if persistenceError == nil || persistenceError == Self.cleanupError {
+                persistenceError = Self.cleanupError
+            }
+        } else if persistenceError == Self.cleanupError {
+            persistenceError = nil
         }
     }
 
@@ -487,7 +492,8 @@ public final class UsageMonitorEngine: ObservableObject {
 
     /// Commit the proposed list before modifying the visible list or removing credentials.
     @discardableResult
-    private func persist(_ proposed: [AccountProfile], preferring preferred: AccountProfile? = nil) -> Bool {
+    private func persist(_ proposed: [AccountProfile], preferring preferred: AccountProfile? = nil,
+                         retiring: AccountProfile? = nil) -> Bool {
         guard !isDemoMode else { return false }
         guard canSaveProfiles else {
             persistenceError = Self.accountReadError
@@ -495,7 +501,7 @@ public final class UsageMonitorEngine: ObservableObject {
         }
         let updated = Self.normalized(proposed, preferring: preferred)
         do {
-            try profileStore.saveProfiles(updated)
+            try profileStore.saveProfiles(updated, retiring: retiring, expected: profiles)
         } catch {
             persistenceError = "Couldn’t save accounts.json. The account list hasn’t changed. Check storage and permissions."
             return false
