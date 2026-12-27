@@ -123,8 +123,7 @@ public final class UsageHistoryStore: @unchecked Sendable {
         let sample = UsageSample(timestamp: now, primaryUsedPercent: usedPercent, paceZone: paceZone)
         // Keep the newest reading in each 20-minute interval. Rolling the last
         // timestamp forward every minute used to erase long stretches of steady use.
-        let bucket: (Date) -> Double = { floor($0.timeIntervalSince1970 / 1200) }
-        if let last = series.last, bucket(last.timestamp) == bucket(now) {
+        if let last = series.last, last.bucket == sample.bucket {
             series[series.count - 1] = sample
         } else {
             series.append(sample)

@@ -60,6 +60,7 @@ public struct CreditsInfo: Codable, Hashable, Sendable {
     public var remainingUSD: Double?
     public var bankedResets: Int?
     public var note: String?
+    public var unlimited: Bool?
 
     public init(
         usedUSD: Double? = nil,
@@ -160,6 +161,8 @@ public struct UsageSample: Codable, Hashable, Sendable {
 }
 
 public extension UsageSample {
+    var bucket: Double { floor(timestamp.timeIntervalSince1970 / 1200) }
+
     func positionInHistory(now: Date) -> Double {
         min(1, max(0, 1 - now.timeIntervalSince(timestamp) / (48 * 3600)))
     }
@@ -170,7 +173,7 @@ public extension Collection where Element == UsageSample {
     var contiguousReadings: [[UsageSample]] {
         var segments: [[UsageSample]] = []
         for item in self {
-            if let previous = segments.last?.last, item.timestamp.timeIntervalSince(previous.timestamp) <= 2400 {
+            if let previous = segments.last?.last, (0...1).contains(item.bucket - previous.bucket) {
                 segments[segments.count - 1].append(item)
             } else {
                 segments.append([item])

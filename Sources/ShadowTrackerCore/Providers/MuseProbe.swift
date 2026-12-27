@@ -127,7 +127,7 @@ public struct MuseProbe: ProviderProbe {
 
         if let usage = json["subs_usage"] as? [String: Any] {
             if let win = usage["window"] as? [String: Any],
-               let used = ProbeUtilities.doubleValue(win["used_percent"]) {
+               let used = ProbeUtilities.percentage(win["used_percent"]) {
                 windows.append(QuotaWindow(
                     id: "muse-5h",
                     title: "5-Hour Allowance",
@@ -137,7 +137,7 @@ public struct MuseProbe: ProviderProbe {
                 ))
             }
             if let weekly = usage["weekly"] as? [String: Any],
-               let used = ProbeUtilities.doubleValue(weekly["used_percent"]) {
+               let used = ProbeUtilities.percentage(weekly["used_percent"]) {
                 windows.append(QuotaWindow(
                     id: "muse-weekly",
                     title: "Weekly Pool",
@@ -183,15 +183,12 @@ public struct MuseProbe: ProviderProbe {
             for key in keys {
                 guard let dict = json[key] as? [String: Any] else { continue }
                 let usedPct: Double?
-                if let pct = ProbeUtilities.doubleValue(dict["usedPercent"] ?? dict["used_percent"] ?? dict["utilization"]) {
-                    usedPct = pct
-                } else if let rem = ProbeUtilities.doubleValue(dict["remainingPercent"] ?? dict["remaining_percent"]) {
-                    usedPct = 100.0 - rem
-                } else if let used = ProbeUtilities.doubleValue(dict["used"]),
-                          let limit = ProbeUtilities.doubleValue(dict["limit"]), limit > 0 {
-                    usedPct = (used / limit) * 100.0
+                if let reported = dict["usedPercent"] ?? dict["used_percent"] ?? dict["utilization"] {
+                    usedPct = ProbeUtilities.percentage(reported)
+                } else if let remaining = dict["remainingPercent"] ?? dict["remaining_percent"] {
+                    usedPct = ProbeUtilities.percentage(remaining).map { 100 - $0 }
                 } else {
-                    usedPct = nil
+                    usedPct = ProbeUtilities.percentage(used: dict["used"], limit: dict["limit"])
                 }
 
                 if let usedPct {

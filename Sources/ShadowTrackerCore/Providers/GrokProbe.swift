@@ -143,13 +143,10 @@ public struct GrokProbe: ProviderProbe {
         // Weekly pool (percent or used/limit cents/credits)
         if let weekly = (json["weekly"] as? [String: Any]) ?? (json["weekly_usage"] as? [String: Any]) {
             let usedPercent: Double?
-            if let pct = ProbeUtilities.doubleValue(weekly["used_percent"] ?? weekly["percent_used"]) {
-                usedPercent = pct
-            } else if let used = ProbeUtilities.doubleValue(weekly["used"]),
-                      let limit = ProbeUtilities.doubleValue(weekly["limit"]), limit > 0 {
-                usedPercent = (used / limit) * 100.0
+            if let reported = weekly["used_percent"] ?? weekly["percent_used"] {
+                usedPercent = ProbeUtilities.percentage(reported)
             } else {
-                usedPercent = nil
+                usedPercent = ProbeUtilities.percentage(used: weekly["used"], limit: weekly["limit"])
             }
             if let usedPercent {
                 let resetAt = ProbeUtilities.parseEpochOrISO(weekly["reset_at"] ?? weekly["resets_at"])
@@ -167,10 +164,10 @@ public struct GrokProbe: ProviderProbe {
         var credits: CreditsInfo?
         let usedCents = ProbeUtilities.doubleValue(json["monthly_used_cents"] ?? json["used_cents"] ?? (json["monthly"] as? [String: Any])?["used_cents"])
         let limitCents = ProbeUtilities.doubleValue(json["monthly_limit_cents"] ?? json["limit_cents"] ?? (json["monthly"] as? [String: Any])?["limit_cents"])
-        if let usedCents, let limitCents, limitCents > 0 {
+        if let usedCents, let limitCents,
+           let pct = ProbeUtilities.percentage(used: usedCents, limit: limitCents) {
             let usedUSD = usedCents / 100.0
             let limitUSD = limitCents / 100.0
-            let pct = (usedCents / limitCents) * 100.0
             let resetAt = ProbeUtilities.parseEpochOrISO(json["billing_cycle_end"] ?? json["reset_at"])
             windows.append(QuotaWindow(
                 id: "grok-monthly",

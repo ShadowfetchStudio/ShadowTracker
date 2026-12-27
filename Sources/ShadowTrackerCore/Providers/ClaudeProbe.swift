@@ -98,7 +98,7 @@ public struct ClaudeProbe: ProviderProbe {
 
         func appendWindow(key: String, id: String, title: String, duration: TimeInterval) {
             guard let dict = json[key] as? [String: Any],
-                  let utilization = ProbeUtilities.doubleValue(dict["utilization"]) else {
+                  let utilization = ProbeUtilities.percentage(dict["utilization"]) else {
                 return
             }
             let resetsAt = ProbeUtilities.parseISO8601(dict["resets_at"] as? String)
@@ -120,8 +120,8 @@ public struct ClaudeProbe: ProviderProbe {
         if let extra = json["extra_usage"] as? [String: Any], (extra["is_enabled"] as? Bool) == true {
             let usedCents = ProbeUtilities.doubleValue(extra["used_credits"])
             let limitCents = ProbeUtilities.doubleValue(extra["monthly_limit"])
-            let usedUSD = usedCents.map { $0 / 100.0 }
-            let limitUSD = limitCents.map { $0 / 100.0 }
+            let usedUSD = usedCents.flatMap { $0 >= 0 ? $0 / 100.0 : nil }
+            let limitUSD = limitCents.flatMap { $0 >= 0 ? $0 / 100.0 : nil }
             creditsInfo = CreditsInfo(
                 usedUSD: usedUSD,
                 limitUSD: limitUSD,

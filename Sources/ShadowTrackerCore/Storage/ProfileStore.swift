@@ -8,7 +8,15 @@ public final class ProfileStore: @unchecked Sendable {
     private let settingsURL: URL
     private let encoder: JSONEncoder
     private let decoder: JSONDecoder
-    private let lock = NSRecursiveLock()
+    // Store instances in other windows must leave active Keychain writes alone.
+    // Only synchronous journal operations hold this lock, never the async write.
+    private final class Journal: @unchecked Sendable {
+        let lock = NSRecursiveLock()
+        var active = Set<String>()
+    }
+
+    private static let journal = Journal()
+    private var lock: NSRecursiveLock { Self.journal.lock }
 
     public init(baseDirectory: URL? = nil) {
         appOwnedDirectory = baseDirectory == nil
@@ -88,6 +96,68 @@ public final class ProfileStore: @unchecked Sendable {
 
     private var cleanupURL: URL { baseDirectory.appendingPathComponent("pending_cleanup.json") }
 
+    struct StagedKey {
+        fileprivate let name: String
+        // An editor can outlive damage to the store. A newly generated item
+        // can be rolled back immediately if those exact bytes never changed.
+        // Restart cleanup always requires a valid profile list.
+        fileprivate let damagedBeforeWrite: Data?
+    }
+
+    func stageCredential(_ key: String, allowEmpty: Bool) throws -> StagedKey {
+        lock.lock()
+        defer { lock.unlock() }
+        var pending = try read(Cleanup.self, at: cleanupURL) ?? Cleanup()
+        guard !key.isEmpty, !pending.keys.contains(key), !Self.journal.active.contains(key) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        var damaged: Data?
+        do {
+            if let saved = try read([AccountProfile].self, at: profilesURL) {
+                try validate(saved)
+                guard !saved.contains(where: { Self.ownedKey($0) == key }) else {
+                    throw CocoaError(.fileWriteUnknown)
+                }
+            } else {
+                // First connection needs a durable empty list so a crash after
+                // Keychain succeeds is distinguishable from missing account data.
+                guard allowEmpty, pending.isEmpty else { throw CocoaError(.fileReadNoSuchFile) }
+                try write([AccountProfile](), at: profilesURL)
+            }
+        } catch is DecodingError {
+            guard !allowEmpty else { throw CocoaError(.fileReadCorruptFile) }
+            damaged = try Data(contentsOf: profilesURL)
+        }
+        pending.keys.insert(key)
+        try write(pending, at: cleanupURL)
+        Self.journal.active.insert(key)
+        return StagedKey(name: key, damagedBeforeWrite: damaged)
+    }
+
+    func finishCredential(_ stage: StagedKey, rollback: ((String) -> Bool)?) throws -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        let key = stage.name
+        guard Self.journal.active.remove(key) != nil else { throw CocoaError(.fileWriteUnknown) }
+        guard var pending = try read(Cleanup.self, at: cleanupURL), pending.keys.contains(key) else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        if let rollback {
+            let live: Bool
+            do {
+                live = try existingProfiles(requireFile: true).contains { Self.ownedKey($0) == key }
+            } catch is DecodingError {
+                guard let original = stage.damagedBeforeWrite,
+                      try Data(contentsOf: profilesURL) == original else { return false }
+                live = false
+            }
+            if !live && !rollback(key) { return false }
+        }
+        pending.keys.remove(key)
+        try write(pending, at: cleanupURL)
+        return true
+    }
+
     public func saveProfiles(_ profiles: [AccountProfile]) throws {
         try saveProfiles(profiles, retiring: nil)
     }
@@ -127,8 +197,11 @@ public final class ProfileStore: @unchecked Sendable {
         guard let pending = try read(Cleanup.self, at: cleanupURL), !pending.isEmpty else { return true }
         let saved = try existingProfiles(requireFile: true)
         let live = Set(saved.compactMap(Self.ownedKey))
-        var next = Cleanup()
-        for key in pending.keys where !key.isEmpty && !live.contains(key) {
+        // An in-flight transaction owns its journal entry until it finishes.
+        // A different window can still clean up unrelated retired credentials.
+        let active = pending.keys.intersection(Self.journal.active)
+        var next = Cleanup(keys: active)
+        for key in pending.keys.subtracting(active) where !key.isEmpty && !live.contains(key) {
             if !deleteToken(key) { next.keys.insert(key) }
         }
 
@@ -148,7 +221,7 @@ public final class ProfileStore: @unchecked Sendable {
             } else { next.removed = removed }
         }
         if next != pending { try write(next, at: cleanupURL) }
-        return next.isEmpty
+        return next.removed.isEmpty && next.keys == active
     }
 
     public func loadSettings() -> AppSettings {

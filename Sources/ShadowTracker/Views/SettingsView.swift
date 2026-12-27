@@ -159,7 +159,8 @@ struct SettingsView: View {
                 Text("\(profile.provider.displayName) · \(identifier)").font(.caption).foregroundStyle(.primary.opacity(0.88))
             }
             .lineLimit(1).truncationMode(.middle).help(spoken)
-            .accessibilityElement(children: .ignore).accessibilityLabel(spoken)
+            .accessibilityElement(children: .ignore).accessibilityAddTraits(.isStaticText)
+            .accessibilityLabel(spoken)
             Spacer()
             Text(accountStatus(profile, loaded))
                 .font(.callout).fixedSize()
@@ -184,10 +185,11 @@ struct SettingsView: View {
                 Divider()
                 Button("Remove Account…", role: .destructive) { removal = profile }
             } label: {
-                Image(systemName: "ellipsis.circle")
+                Label("More actions for \(spoken)", systemImage: "ellipsis.circle")
+                    .labelStyle(.iconOnly)
             }
             .menuStyle(.borderlessButton).fixedSize()
-            .accessibilityLabel("More actions for \(spoken)").help("Sign-in, pin, move or remove")
+            .accessibilityLabel("More actions for \(spoken)").help("More actions for \(spoken)")
         }
         .controlSize(.small)
         .buttonStyle(.plain)
@@ -199,7 +201,7 @@ struct SettingsView: View {
         guard let reading else { return "Checking…" }
         switch reading.state {
         case .ok:
-            guard reading.currentWindow() != nil || (!reading.isStale() && reading.credits != nil) else { return "Out of date" }
+            guard reading.hasCurrentUsage() else { return "Out of date" }
             return profile.isPinnedToMenuBar ? "Pinned" : "Tracking"
         case .localOnly: return "Local only"
         case .authRequired: return profile.provider.usesLocalUsage ? "Check setup" : "Sign in"

@@ -81,7 +81,7 @@ public struct AntigravityProbe: ProviderProbe {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
         let entries: [(key: String?, fields: [String: Any])]
         if let accounts = root["accounts"] as? [[String: Any]] {
-            entries = accounts.map { (nil, $0) }
+            entries = accounts.map { ($0["id"] as? String, $0) }
         } else if extractToken(from: root) != nil {
             let key = (root["email"] as? String) ?? (root["id"] as? String) ?? "Default"
             entries = [(key, root)]
@@ -100,7 +100,9 @@ public struct AntigravityProbe: ProviderProbe {
                 }
         }
         guard matches.count == 1, let match = matches.first, let token = extractToken(from: match.fields) else { return nil }
-        return ResolvedCredentials(accessToken: token, email: match.fields["email"] as? String ?? match.key)
+        // AccountConnection saves this selector for the next poll, including ID-only arrays.
+        let email = (match.fields["email"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return ResolvedCredentials(accessToken: token, email: email?.isEmpty == false ? email : match.key)
     }
 
     private func defaultKeychainEntry(matching identifier: String?) -> ResolvedCredentials? {
@@ -165,7 +167,8 @@ public struct AntigravityProbe: ProviderProbe {
             let lower = modelID.lowercased()
             if lower.hasPrefix("tab_") || lower.hasPrefix("chat_") { continue }
             guard let quotaInfo = payload["quotaInfo"] as? [String: Any],
-                  let remainingFraction = ProbeUtilities.doubleValue(quotaInfo["remainingFraction"]) else {
+                  let remainingFraction = ProbeUtilities.doubleValue(quotaInfo["remainingFraction"]),
+                  (0...1).contains(remainingFraction) else {
                 continue
             }
             let reset = ProbeUtilities.parseISO8601(quotaInfo["resetTime"] as? String)
@@ -188,7 +191,7 @@ public struct AntigravityProbe: ProviderProbe {
             windows.append(QuotaWindow(
                 id: "agy-gemini",
                 title: "Gemini Pool",
-                usedPercent: (1.0 - min(max(rem, 0), 1)) * 100.0,
+                usedPercent: (1.0 - rem) * 100.0,
                 resetsAt: geminiReset
             ))
         }
@@ -196,7 +199,7 @@ public struct AntigravityProbe: ProviderProbe {
             windows.append(QuotaWindow(
                 id: "agy-claude-gpt",
                 title: "Claude + GPT Pool",
-                usedPercent: (1.0 - min(max(rem, 0), 1)) * 100.0,
+                usedPercent: (1.0 - rem) * 100.0,
                 resetsAt: claudeGPTReset
             ))
         }

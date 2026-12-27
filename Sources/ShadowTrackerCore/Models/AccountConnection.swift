@@ -63,17 +63,17 @@ public struct AccountConnection {
         // A new key protects the previous session if storing the replacement profile fails.
         switch credential {
         case .webSession(proposed.id, proposed.provider, let payload):
-            guard payload.provider == nil || payload.provider == proposed.provider,
+            guard payload.provider == proposed.provider,
                   ProbeCredentials.bearer(payload.accessToken) != nil, let secret = payload.encoded() else {
                 throw Failure("Sign-in did not return a usable session. Try again.")
             }
-            let key = WebSessionPayload.keychainAccount(for: UUID())
+            let key = "websession-\(proposed.provider.rawValue)-\(UUID().uuidString)"
             profile.authSource = .webSession(keychainAccount: key)
             profile.accountIdentifier = payload.email
             pending = (key, secret)
         case .manualToken(proposed.id, proposed.provider, let token):
             guard let secret = ProbeCredentials.bearer(token) else { throw Failure("Enter a valid access token.") }
-            let key = "account-\(UUID().uuidString)"
+            let key = "account-\(proposed.provider.rawValue)-\(UUID().uuidString)"
             profile.authSource = .manualToken(keychainAccount: key)
             profile.accountIdentifier = nil
             pending = (key, secret)
@@ -111,7 +111,9 @@ public struct AccountConnection {
             snapshot = result.snapshot
         }
 
-        if let pending, !(await storage.write(pending.secret, pending.key)) {
+        let stage = try pending.map { try engine.stageCredential($0.key) }
+        if let pending, let stage, !(await storage.write(pending.secret, pending.key)) {
+            engine.finishCredential(stage)
             throw Failure("Keychain couldn’t save the connection. Unlock your keychain and try again.")
         }
         do {
@@ -122,11 +124,10 @@ public struct AccountConnection {
             guard saved else {
                 throw Failure(engine.persistenceError ?? "Couldn’t save the account. Check storage and try again.")
             }
+            if let stage { engine.finishCredential(stage) }
             return profile
         } catch {
-            if let pending, !storage.remove(pending.key) {
-                throw Failure("The account wasn’t saved and Keychain couldn’t remove its new entry. Check Keychain Access.")
-            }
+            if let stage { engine.finishCredential(stage, rollback: storage.remove) }
             throw error
         }
     }

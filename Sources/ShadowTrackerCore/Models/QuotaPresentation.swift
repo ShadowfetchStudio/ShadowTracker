@@ -1,9 +1,17 @@
 import Foundation
 
 public extension UsageSnapshot {
+    func hasCurrentUsage(now: Date = Date()) -> Bool {
+        if currentWindow(now: now) != nil { return true }
+        guard state == .ok, !isStale(now: now), let credits else { return false }
+        // A mode label or an expired limit alone is not a current balance.
+        return credits.unlimited == true ||
+            [credits.usedUSD, credits.remainingUSD].compactMap { $0 }.contains { $0.isFinite && $0 >= 0 }
+    }
+
     /// A reset ends a window's validity, even if the cache itself is still fresh.
     func currentWindow(now: Date = Date()) -> QuotaWindow? {
-        guard state == .ok, fetchedAt <= now.addingTimeInterval(60), !isStale(now: now) else { return nil }
+        guard state == .ok, !isStale(now: now) else { return nil }
         return windows.filter { $0.isCurrent(now: now) }.max { $0.usedPercent < $1.usedPercent }
     }
 }
@@ -35,7 +43,8 @@ public struct QuotaPresentation {
         zone = isExpired ? .healthy : assessment.zone
         if isExpired { status = nil }
         else if window.usedPercent >= 100 { status = "Limit reached" }
-        else if window.usedPercent >= 90 { status = "Nearly empty" }
+        else if zone == .critical && window.usedPercent >= 88 { status = "Nearly empty" }
+        else if zone == .critical { status = "Well above pace" }
         else if (assessment.deltaPercent ?? 0) > 3 { status = "Above pace" }
         else if zone != .healthy { status = "Running low" }
         else { status = nil }

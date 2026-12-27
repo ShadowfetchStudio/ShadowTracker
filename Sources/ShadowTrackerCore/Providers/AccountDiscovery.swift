@@ -30,7 +30,7 @@ public enum AccountDiscovery {
         for dir in codexDirs {
             let suffix = profileSuffix(fromDirName: dir.lastPathComponent, base: ".codex")
             let label = suffix.isEmpty ? "Codex · Default" : "Codex · \(suffix)"
-            let authSource: AuthSource = suffix.isEmpty && includeSystemSources ? .autoDetect : .customDirectory(path: dir.path)
+            let authSource: AuthSource = dir.lastPathComponent == ".codex" && includeSystemSources ? .autoDetect : .customDirectory(path: dir.path)
             found.append(AccountProfile(
                 provider: .codex,
                 label: label,
@@ -44,7 +44,7 @@ public enum AccountDiscovery {
         for dir in claudeDirs {
             let suffix = profileSuffix(fromDirName: dir.lastPathComponent, base: ".claude")
             let label = suffix.isEmpty ? "Claude · Default" : "Claude · \(suffix)"
-            let authSource: AuthSource = suffix.isEmpty && includeSystemSources ? .autoDetect : .customDirectory(path: dir.path)
+            let authSource: AuthSource = dir.lastPathComponent == ".claude" && includeSystemSources ? .autoDetect : .customDirectory(path: dir.path)
             found.append(AccountProfile(
                 provider: .claude,
                 label: label,
@@ -78,7 +78,7 @@ public enum AccountDiscovery {
         for dir in grokDirs {
             let suffix = profileSuffix(fromDirName: dir.lastPathComponent, base: ".grok")
             let label = suffix.isEmpty ? "Grok · Default" : "Grok · \(suffix)"
-            let authSource: AuthSource = suffix.isEmpty && includeSystemSources ? .autoDetect : .customDirectory(path: dir.path)
+            let authSource: AuthSource = dir.lastPathComponent == ".grok" && includeSystemSources ? .autoDetect : .customDirectory(path: dir.path)
             found.append(AccountProfile(
                 provider: .grok,
                 label: label,
@@ -93,7 +93,7 @@ public enum AccountDiscovery {
             for dir in museDirs {
                 let suffix = profileSuffix(fromDirName: dir.lastPathComponent, base: ".muse")
                 let label = suffix.isEmpty ? "Muse · Default" : "Muse · \(suffix)"
-                let authSource: AuthSource = suffix.isEmpty && includeSystemSources ? .autoDetect : .customDirectory(path: dir.path)
+                let authSource: AuthSource = dir.lastPathComponent == ".muse" && includeSystemSources ? .autoDetect : .customDirectory(path: dir.path)
                 found.append(AccountProfile(
                     provider: .muse,
                     label: label,
@@ -142,6 +142,12 @@ public enum AccountDiscovery {
                 return .autoDetect
             }
             return .customDirectory(path: resolved)
+        case .cliProfile(let executable, let environment) where profile.provider == .muse:
+            let home = normalized(environment["MUSE_HOME"] ?? profile.provider.defaultConfigDirectory)
+            if let executable, !executable.isEmpty {
+                return .cliProfile(executablePath: normalized(executable), environment: ["MUSE_HOME": home])
+            }
+            return home == profile.provider.defaultConfigDirectory ? .autoDetect : .customDirectory(path: home)
         case .multiAccountFile(let path, let key):
             return .multiAccountFile(path: normalized(path), accountKey: key)
         default: return profile.authSource
@@ -173,6 +179,7 @@ public enum AccountDiscovery {
     private static func profileSuffix(fromDirName name: String, base: String) -> String {
         guard name != base else { return "" }
         let stripped = name.dropFirst(base.count).trimmingCharacters(in: CharacterSet(charactersIn: "-_"))
+        if stripped.isEmpty { return String(name.dropFirst(base.count)) }
         return stripped.replacingOccurrences(of: "-", with: " ")
             .replacingOccurrences(of: "_", with: " ")
             .capitalized

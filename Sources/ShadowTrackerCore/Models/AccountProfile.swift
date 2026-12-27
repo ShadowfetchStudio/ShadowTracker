@@ -86,3 +86,19 @@ public struct AccountProfile: Identifiable, Codable, Hashable, Sendable {
         self.notes = notes
     }
 }
+
+extension AccountProfile {
+    /// Old app-owned references did not record the selected provider. A user who
+    /// changed services in the old editor must reconnect before any credential read.
+    var hasBoundCredential: Bool {
+        let prefix: String
+        let key: String
+        switch authSource {
+        case .webSession(let value): prefix = "websession-"; key = value
+        case .manualToken(let value): prefix = "account-"; key = value
+        default: return true
+        }
+        let binding = prefix + provider.rawValue + "-"
+        return key.hasPrefix(binding) && UUID(uuidString: String(key.dropFirst(binding.count))) != nil
+    }
+}

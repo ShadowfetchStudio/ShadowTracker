@@ -14,7 +14,7 @@ public enum ProbeCredentials: Sendable {
             guard case .manualToken(profile.id, profile.provider, let token) = draft else { return nil }
             return bearer(token)
         }
-        guard !key.isEmpty else { return nil }
+        guard profile.hasBoundCredential else { return nil }
         return bearer(KeychainHelper.readSecret(service: KeychainHelper.shadowTrackerService, account: key))
     }
 
@@ -25,8 +25,8 @@ public enum ProbeCredentials: Sendable {
                   payload.provider == nil || payload.provider == profile.provider else { return nil }
             return payload
         }
-        guard !key.isEmpty, let payload = WebSessionPayload.load(keychainAccount: key),
-              payload.provider == nil || payload.provider == profile.provider else { return nil }
+        guard profile.hasBoundCredential, let payload = WebSessionPayload.load(keychainAccount: key),
+              payload.provider == profile.provider else { return nil }
         return await OAuthManager.refreshIfNeeded(provider: profile.provider, payload: payload, keychainAccount: key)
     }
 

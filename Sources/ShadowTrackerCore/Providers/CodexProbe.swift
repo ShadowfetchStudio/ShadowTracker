@@ -122,7 +122,7 @@ public struct CodexProbe: ProviderProbe {
         var windows: [QuotaWindow] = []
         if let rateLimit = json["rate_limit"] as? [String: Any] {
             if let primary = rateLimit["primary_window"] as? [String: Any],
-               let used = ProbeUtilities.doubleValue(primary["used_percent"]) {
+               let used = ProbeUtilities.percentage(primary["used_percent"]) {
                 let duration = ProbeUtilities.doubleValue(primary["limit_window_seconds"]) ?? 18_000
                 let resetAt = ProbeUtilities.parseEpochOrISO(primary["reset_at"])
                     ?? ProbeUtilities.doubleValue(primary["reset_after_seconds"]).map { now.addingTimeInterval($0) }
@@ -135,7 +135,7 @@ public struct CodexProbe: ProviderProbe {
                 ))
             }
             if let secondary = rateLimit["secondary_window"] as? [String: Any],
-               let used = ProbeUtilities.doubleValue(secondary["used_percent"]) {
+               let used = ProbeUtilities.percentage(secondary["used_percent"]) {
                 let duration = ProbeUtilities.doubleValue(secondary["limit_window_seconds"]) ?? 604_800
                 let resetAt = ProbeUtilities.parseEpochOrISO(secondary["reset_at"])
                     ?? ProbeUtilities.doubleValue(secondary["reset_after_seconds"]).map { now.addingTimeInterval($0) }
@@ -155,7 +155,7 @@ public struct CodexProbe: ProviderProbe {
                 let name = (item["limit_name"] as? String) ?? "Additional \(idx + 1)"
                 if let rl = item["rate_limit"] as? [String: Any],
                    let primary = rl["primary_window"] as? [String: Any],
-                   let used = ProbeUtilities.doubleValue(primary["used_percent"]) {
+                   let used = ProbeUtilities.percentage(primary["used_percent"]) {
                     let duration = ProbeUtilities.doubleValue(primary["limit_window_seconds"])
                     let resetAt = ProbeUtilities.parseEpochOrISO(primary["reset_at"])
                     windows.append(QuotaWindow(
@@ -171,13 +171,17 @@ public struct CodexProbe: ProviderProbe {
 
         var creditsInfo: CreditsInfo?
         if let credits = json["credits"] as? [String: Any] {
-            let balance = ProbeUtilities.doubleValue(credits["balance"])
-            let unlimited = (credits["unlimited"] as? Bool) ?? false
+            let balance = ProbeUtilities.doubleValue(credits["balance"]).flatMap { $0 >= 0 ? $0 : nil }
+            // NSNumber also bridges 1 to Bool. Only accept a JSON boolean.
+            let unlimited = (credits["unlimited"] as? NSNumber).map {
+                CFGetTypeID($0) == CFBooleanGetTypeID() && $0.boolValue
+            } ?? false
             if balance != nil || unlimited {
                 creditsInfo = CreditsInfo(
                     remainingUSD: balance,
                     note: unlimited ? "Unlimited credits" : nil
                 )
+                creditsInfo?.unlimited = unlimited
             }
         }
 

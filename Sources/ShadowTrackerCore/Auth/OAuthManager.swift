@@ -328,21 +328,25 @@ public enum OAuthManager {
 
     // MARK: - Automatic OAuth Token Refresh
 
-    /// Refreshes an expired OAuth access token using its stored refresh_token and saves the updated payload to Keychain.
+    /// Returns the original payload if renewal fails. Only a persisted renewal replaces it.
     public static func refreshIfNeeded(
         provider: ProviderKind,
         payload: WebSessionPayload,
         profileID: UUID
     ) async -> WebSessionPayload {
-        await refreshIfNeeded(provider: provider, payload: payload, keychainAccount: WebSessionPayload.keychainAccount(for: profileID))
+        await refreshIfNeeded(provider: provider, payload: payload,
+                              keychainAccount: WebSessionPayload.keychainAccount(for: profileID)) ?? payload
     }
 
     static func refreshIfNeeded(
         provider: ProviderKind,
         payload: WebSessionPayload,
-        keychainAccount: String
-    ) async -> WebSessionPayload {
-        guard provider != .claude, !Task.isCancelled, ProbeCredentials.draft == nil, !keychainAccount.isEmpty,
+        keychainAccount: String,
+        writes: KeychainHelper.Writes = .system,
+        exchange: (URL, [(String, String)]) async throws -> Data = postForm(url:fields:)
+    ) async -> WebSessionPayload? {
+        guard !Task.isCancelled else { return nil }
+        guard provider != .claude, ProbeCredentials.draft == nil, !keychainAccount.isEmpty,
               payload.provider == nil || payload.provider == provider else { return payload }
         // Only refresh if expiring within 2 minutes and a refresh token is present.
         guard let refreshToken = payload.refreshToken, !refreshToken.isEmpty else {
@@ -366,7 +370,7 @@ public enum OAuthManager {
         }
 
         do {
-            let data = try await postForm(url: tokenURL, fields: [
+            let data = try await exchange(tokenURL, [
                 ("grant_type", "refresh_token"),
                 ("client_id", clientID),
                 ("refresh_token", refreshToken),
@@ -378,12 +382,14 @@ public enum OAuthManager {
             refreshed.planName = refreshed.planName ?? payload.planName
             refreshed.provider = provider
             try Task.checkCancellation()
+            // A failed compare or write may mean this account was replaced or removed
+            // while the request was pending. Neither session can be used by the probe.
             guard let json = refreshed.encoded(),
-                  KeychainHelper.updateSession(json, accountKey: keychainAccount, replacing: payload)
-            else { return payload }
+                  KeychainHelper.updateSession(json, accountKey: keychainAccount, replacing: payload, using: writes),
+                  !Task.isCancelled else { return nil }
             return refreshed
         } catch {
-            return payload
+            return Task.isCancelled ? nil : payload
         }
     }
 

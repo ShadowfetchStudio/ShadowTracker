@@ -64,6 +64,18 @@ public enum ProbeUtilities {
         return nil
     }
 
+    // Reject impossible provider values before QuotaWindow clamps for display.
+    static func percentage(_ raw: Any?) -> Double? {
+        guard let value = doubleValue(raw), (0...100).contains(value) else { return nil }
+        return value
+    }
+
+    static func percentage(used: Any?, limit: Any?) -> Double? {
+        guard let amount = doubleValue(used), let cap = doubleValue(limit),
+              cap > 0, amount >= 0, amount <= cap else { return nil }
+        return amount / cap * 100
+    }
+
     /// Decode the payload segment of a JWT without verifying signature (for display email/plan hints only).
     public static func decodeJWTPayload(_ token: String) -> [String: Any]? {
         let parts = token.split(separator: ".")

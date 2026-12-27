@@ -5,6 +5,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP_NAME="ShadowTracker"
 DIST_DIR="${SHADOWTRACKER_DIST:-$ROOT/dist}"
 mkdir -p "$DIST_DIR"
+DIST_DIR="$(cd "$DIST_DIR" && pwd -P)"
 FINAL_BUNDLE="$DIST_DIR/$APP_NAME.app"
 if [[ -e "$FINAL_BUNDLE" || -L "$FINAL_BUNDLE" ]]; then
   echo "Set SHADOWTRACKER_DIST to an empty output directory to preserve the existing bundle." >&2

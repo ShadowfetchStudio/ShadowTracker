@@ -55,7 +55,7 @@ struct LocalAccountsView: View {
             }
             if let failure { Text(failure).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true) }
             HStack {
-                Button("Scan Again") { scan += 1 }.disabled(found == nil)
+                Button("Scan Again") { scan += 1 }.disabled(found == nil || engine.isDemoMode)
                 Spacer()
                 Button("Cancel", action: onCancel).keyboardShortcut(.cancelAction)
                 if found != nil && candidates.isEmpty {
@@ -73,16 +73,18 @@ struct LocalAccountsView: View {
         }
         .padding(20).frame(width: 510, height: 420)
         .background(Color(nsColor: .windowBackgroundColor))
+        .onChange(of: engine.isDemoMode) { if engine.isDemoMode { onCancel() } }
         .task(id: scan) {
+            guard !engine.isDemoMode else { return }
             found = nil
             selected = []
             failure = nil
             do {
                 let results = try await Task.detached(priority: .userInitiated, operation: discover).value
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, !engine.isDemoMode else { return }
                 found = results
             } catch {
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, !engine.isDemoMode else { return }
                 failure = "Check folder access and scan again, or add an account manually."
                 found = []
             }
