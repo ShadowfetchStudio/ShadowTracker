@@ -1,6 +1,14 @@
 import Foundation
 
 public extension UsageSnapshot {
+    var localUsageMessage: String {
+        switch provider {
+        case .muse: return "Signed in, no active Muse Code subscription. Check your plan or choose another account."
+        case .claude: return "Use Claude Code, then refresh to see a newer reading."
+        default: return "Local activity only. Live quota unavailable."
+        }
+    }
+
     func hasCurrentUsage(now: Date = Date()) -> Bool {
         if currentWindow(now: now) != nil { return true }
         guard state == .ok, !isStale(now: now), let credits else { return false }
@@ -65,18 +73,38 @@ public struct DashboardAccount: Identifiable {
     public let identifier: String?
     public let snapshot: UsageSnapshot?
 
+    static func titles(_ profiles: [AccountProfile], privateMode: Bool) -> [UUID: String] {
+        let active = profiles.filter(\.isEnabled)
+        let byName = Dictionary(grouping: active, by: { $0.label.lowercased() })
+        var counts = [ProviderKind: Int]()
+        var names = [UUID: String]()
+        for account in active {
+            let provider = account.provider
+            counts[provider, default: 0] += 1
+            let numbered = "\(provider.displayName) \(counts[provider, default: 0])"
+            if privateMode {
+                names[account.id] = numbered
+            } else if let matches = byName[account.label.lowercased()], matches.count > 1 {
+                let sameProvider = matches.contains { $0.id != account.id && $0.provider == provider }
+                names[account.id] = "\(sameProvider ? numbered : provider.displayName) · \(account.label)"
+            } else {
+                names[account.id] = account.label
+            }
+        }
+        return names
+    }
+
     public static func rows(profiles: [AccountProfile], snapshots: [UUID: UsageSnapshot],
                             privateMode: Bool, filter: ProviderKind?, search: String,
                             grouping: AccountGroupingMode, now: Date) -> [DashboardAccount] {
         let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
-        var counts = [ProviderKind: Int]()
+        let titles = titles(profiles, privateMode: privateMode)
         var rows = [DashboardAccount]()
         for profile in profiles where profile.isEnabled {
             let provider = profile.provider
-            counts[provider, default: 0] += 1
             guard filter == nil || filter == provider else { continue }
             let snapshot = snapshots[profile.id]
-            let title = privateMode ? "\(provider.displayName) \(counts[provider, default: 0])" : profile.label
+            let title = titles[profile.id] ?? provider.displayName
             let identifier = privateMode ? nil : (snapshot?.accountEmail ?? profile.accountIdentifier)
             guard query.isEmpty || [title, provider.displayName, identifier ?? ""].contains(where: {
                 $0.localizedStandardContains(query)

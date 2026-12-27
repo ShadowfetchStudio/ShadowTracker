@@ -9,7 +9,8 @@ final class CallbackTests: XCTestCase {
         let callback = "http://127.0.0.1:\(server.port)/callback?"
         for query in ["state=other&error=denied", "state=correct&state=other&code=x",
                       "state=correct&code=a&code=b", "state=correct&code=x&error=denied",
-                      "state=correct&code="] {
+                      "state=correct&code=", "state=correct&error=", "state=correct&error",
+                      "state=correct&error=%20", "state=correct&code=%20"] {
             let url = try XCTUnwrap(URL(string: callback + query))
             let (_, response) = try await URLSession.shared.data(from: url)
             XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 400)

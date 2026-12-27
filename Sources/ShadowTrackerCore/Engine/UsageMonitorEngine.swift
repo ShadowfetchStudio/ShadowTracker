@@ -102,6 +102,7 @@ public final class UsageMonitorEngine: ObservableObject {
                 guard profile.hasBoundCredential, profile.provider == item.provider,
                       UsageRequest.checkingIdentity(item, for: profile) == item else {
                     excludedHistory.insert(id)
+                    pendingHistoryWrite = true
                     history.removeValue(forKey: id)
                     continue
                 }
@@ -191,7 +192,7 @@ public final class UsageMonitorEngine: ObservableObject {
         timerTask?.cancel()
         timerTask = nil
         guard isRunning, !isDemoMode, profiles.contains(where: \.isEnabled) else { return }
-        let interval = min(86_400, max(15, settings.refreshIntervalSeconds))
+        let interval = settings.pollingInterval
         timerTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: UInt64(interval * 1_000_000_000))
@@ -318,10 +319,15 @@ public final class UsageMonitorEngine: ObservableObject {
     private func flushReadings() {
         guard liveData == nil else { return }
         recoverReadingStores()
-        if pendingCacheWrite { pendingCacheWrite = cacheNeedsReload || !historyStore.saveCachedSnapshots(snapshots) }
         if pendingHistoryWrite {
             pendingHistoryWrite = historyNeedsReload || !historyStore.saveHistory(history)
             scheduleExpiry()
+        }
+        // Keep evidence of a mismatched identity until its old trend has been
+        // durably removed. Otherwise a failed poll + relaunch could reattach it.
+        if !pendingHistoryWrite { excludedHistory.removeAll() }
+        if pendingCacheWrite && excludedHistory.isEmpty {
+            pendingCacheWrite = cacheNeedsReload || !historyStore.saveCachedSnapshots(snapshots)
         }
         if pendingCacheWrite || pendingHistoryWrite {
             persistenceError = "Some readings couldn’t be saved. Check available storage and refresh."
@@ -491,6 +497,7 @@ public final class UsageMonitorEngine: ObservableObject {
     public func retryCleanup() {
         do {
             hasPendingCleanup = try !profileStore.retryCleanup(history: historyStore, deleteToken: deleteToken)
+            if !hasPendingCleanup { recoverReadingStores() }
         } catch {
             hasPendingCleanup = true
         }
@@ -594,6 +601,11 @@ public final class UsageMonitorEngine: ObservableObject {
                   let window = snapshots[profile.id]?.currentWindow(now: now) else { return nil }
             return (profile, window)
         }.max { $0.1.usedPercent < $1.1.usedPercent }
+    }
+
+    public func dashboardTitle(for profile: AccountProfile) -> String {
+        DashboardAccount.titles(displayedProfiles, privateMode: settings.privateDashboard)[profile.id]
+            ?? (settings.privateDashboard ? profile.provider.displayName : profile.label)
     }
 
     public var menuBarProfile: AccountProfile? { headline?.0 }

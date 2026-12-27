@@ -69,7 +69,7 @@ struct PopoverDashboardView: View {
                 Button {
                     Task { await engine.refreshAll(force: true) }
                 } label: {
-                    Label("Refresh all accounts", systemImage: "arrow.clockwise")
+                    Label("Refresh all accounts", systemImage: "arrow.clockwise").frame(minWidth: 24, minHeight: 24)
                 }
                 .keyboardShortcut("r")
                 .disabled(engine.isRefreshing)
@@ -81,13 +81,14 @@ struct PopoverDashboardView: View {
                           systemImage: engine.settings.privateDashboard ? "eye.slash.fill" : "eye")
                 }
                 .help("Hide or show identifying details on the dashboard")
-                Button(action: onAddAccount) { Label("Add Account", systemImage: "plus") }
+                Button(action: onAddAccount) { Label("Add Account", systemImage: "plus").frame(minWidth: 24, minHeight: 24) }
                     .keyboardShortcut("n")
                     .help("Add account (⌘N)")
             }
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.borderless)
+        .controlSize(.regular)
         .padding(.horizontal, 16)
         .frame(height: 44)
     }
@@ -257,7 +258,8 @@ struct PopoverDashboardView: View {
             Button("Quit", action: onQuit).keyboardShortcut("q")
         }
         .font(.callout)
-        .buttonStyle(.borderless)
+        .buttonStyle(.plain)
+        .foregroundStyle(.primary)
         .padding(.horizontal, 16)
         .frame(height: 38)
     }

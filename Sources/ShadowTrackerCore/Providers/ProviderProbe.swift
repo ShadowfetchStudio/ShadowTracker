@@ -116,7 +116,7 @@ public enum ProbeUtilities {
         return nil
     }
 
-    /// Run a short-lived CLI command asynchronously with a strict timeout.
+    /// Bound CLI runtime. Cleanup may take up to another 350 ms for an unresponsive child.
     public static func runProcess(
         executablePath: String,
         arguments: [String],
@@ -128,10 +128,6 @@ public enum ProbeUtilities {
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 DispatchQueue.global(qos: .utility).async {
-                    let process = Process()
-                    process.executableURL = URL(fileURLWithPath: executablePath)
-                    process.arguments = arguments
-                    process.standardInput = FileHandle.nullDevice
                     // Do not forward other providers’ API keys or the caller’s active CLI profile.
                     var env = ProcessInfo.processInfo.environment.filter {
                         ["HOME", "PATH", "USER", "LOGNAME", "TMPDIR", "LANG", "LC_ALL"].contains($0.key)
@@ -139,9 +135,8 @@ public enum ProbeUtilities {
                     let paths = "/opt/homebrew/bin:/usr/local/bin:\(NSHomeDirectory())/.local/bin"
                     env["PATH"] = paths + ":" + (env["PATH"] ?? "/usr/bin:/bin")
                     for (key, value) in environmentOverrides { env[key] = expandPath(value) }
-                    process.environment = env
-
-                    let result = run(process, deadline: .now() + timeoutSeconds, cancellation: cancellation)
+                    let result = run(executablePath, arguments: arguments, environment: env,
+                                     deadline: .now() + timeoutSeconds, cancellation: cancellation)
                     continuation.resume(returning: result)
                 }
             }
@@ -150,28 +145,98 @@ public enum ProbeUtilities {
         }
     }
 
+    // Own reaping of this one child. Process reaps asynchronously, so checking
+    // isRunning and then signalling its old PID could race PID reuse.
+    private static func launch(
+        _ path: String, arguments: [String], environment: [String: String], pipes: [Pipe]
+    ) -> pid_t? {
+        defer { for pipe in pipes { try? pipe.fileHandleForWriting.close() } }
+        var actions: posix_spawn_file_actions_t?
+        guard posix_spawn_file_actions_init(&actions) == 0 else { return nil }
+        defer { posix_spawn_file_actions_destroy(&actions) }
+        var attributes: posix_spawnattr_t?
+        guard posix_spawnattr_init(&attributes) == 0 else { return nil }
+        defer { posix_spawnattr_destroy(&attributes) }
+        // Dispatch workers can block TERM. Give the child its own unblocked
+        // mask and default termination behavior without altering the app.
+        var mask = sigset_t()
+        var defaults = sigset_t()
+        sigemptyset(&mask)
+        sigemptyset(&defaults)
+        sigaddset(&defaults, SIGTERM)
+        let flags = POSIX_SPAWN_CLOEXEC_DEFAULT | POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSIGDEF
+        guard posix_spawnattr_setflags(&attributes, Int16(flags)) == 0,
+              posix_spawnattr_setsigmask(&attributes, &mask) == 0,
+              posix_spawnattr_setsigdefault(&attributes, &defaults) == 0,
+              posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0) == 0,
+              posix_spawn_file_actions_adddup2(&actions, pipes[0].fileHandleForWriting.fileDescriptor, STDOUT_FILENO) == 0,
+              posix_spawn_file_actions_adddup2(&actions, pipes[1].fileHandleForWriting.fileDescriptor, STDERR_FILENO) == 0
+        else { return nil }
+
+        let args = [path] + arguments
+        let env = environment.map { "\($0.key)=\($0.value)" }
+        guard !(args + env).contains(where: { $0.utf8.contains(0) }) else { return nil }
+        let argv = args.map { strdup($0) } + [nil]
+        let envp = env.map { strdup($0) } + [nil]
+        defer { for string in argv + envp { free(string) } }
+        var pid: pid_t = 0
+        guard !argv.dropLast().contains(nil), !envp.dropLast().contains(nil),
+              posix_spawn(&pid, path, &actions, &attributes, argv, envp) == 0, pid > 1 else { return nil }
+        return pid
+    }
+
+    private static func finish(_ pid: pid_t) {
+        func stillRunning() -> Bool {
+            // A zero result means our direct child is alive. A positive result
+            // reaps it. Never signal after reaping or after loss of ownership.
+            var result: pid_t
+            repeat { result = waitpid(pid, nil, WNOHANG) } while result == -1 && errno == EINTR
+            return result == 0
+        }
+        for (signal, grace) in [(SIGTERM, 100), (SIGKILL, 250)] {
+            guard stillRunning() else { return }
+            _ = kill(pid, signal)
+            let end = DispatchTime.now() + .milliseconds(grace)
+            while DispatchTime.now() < end {
+                guard stillRunning() else { return }
+                usleep(5_000)
+            }
+        }
+        // Reap a kernel-delayed exit without blocking the caller or a worker.
+        let reaper = DispatchSource.makeTimerSource(queue: .global(qos: .utility))
+        reaper.schedule(deadline: .now(), repeating: .seconds(1))
+        reaper.setEventHandler {
+            let result = waitpid(pid, nil, WNOHANG)
+            if result == pid || (result == -1 && errno != EINTR) { reaper.cancel() }
+        }
+        reaper.activate()
+    }
+
     /// Drain both pipes while the CLI runs. Waiting for exit first can block on
     /// a full pipe, and waiting for EOF can hang if a child keeps the pipe open.
     private static func run(
-        _ process: Process, deadline: DispatchTime, cancellation: DispatchSemaphore
+        _ path: String, arguments: [String], environment: [String: String],
+        deadline: DispatchTime, cancellation: DispatchSemaphore
     ) -> (Int32, String, String)? {
+        guard cancellation.wait(timeout: .now()) == .timedOut else { return nil }
         let pipes = [Pipe(), Pipe()]
-        process.standardOutput = pipes[0]
-        process.standardError = pipes[1]
+        defer { for pipe in pipes { try? pipe.fileHandleForReading.close() } }
         let fds = pipes.map { $0.fileHandleForReading.fileDescriptor }
         for fd in fds {
             guard fcntl(fd, F_SETFL, O_NONBLOCK) == 0 else { return nil }
         }
-        guard cancellation.wait(timeout: .now()) == .timedOut else { return nil }
-        do { try process.run() } catch { return nil }
-        defer {
-            if process.isRunning { process.terminate() }
-        }
+        guard let pid = launch(path, arguments: arguments, environment: environment, pipes: pipes) else { return nil }
+        defer { finish(pid) }
 
         var output = [Data(), Data()]
         var buffer = [UInt8](repeating: 0, count: 65_536)
         while DispatchTime.now() < deadline {
-            let running = process.isRunning
+            var info = siginfo_t()
+            // Keep the PID reserved until finish() reaps it, including on error.
+            guard waitid(P_PID, id_t(pid), &info, WEXITED | WNOHANG | WNOWAIT) == 0 else {
+                if errno == EINTR { continue }
+                return nil
+            }
             var received = false
             for (index, fd) in fds.enumerated() {
                 let count = read(fd, &buffer, buffer.count)
@@ -183,8 +248,8 @@ public enum ProbeUtilities {
                     return nil
                 }
             }
-            if !running && !received {
-                return (process.terminationStatus, String(decoding: output[0], as: UTF8.self),
+            if info.si_pid == pid && !received {
+                return (info.si_status, String(decoding: output[0], as: UTF8.self),
                         String(decoding: output[1], as: UTF8.self))
             }
             let wait = received ? DispatchTime.now() : min(deadline, .now() + .milliseconds(20))

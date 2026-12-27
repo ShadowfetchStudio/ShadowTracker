@@ -231,7 +231,9 @@ public final class ProfileStore: @unchecked Sendable {
     func readSettings() throws -> AppSettings {
         lock.lock()
         defer { lock.unlock() }
-        return try read(AppSettings.self, at: settingsURL) ?? AppSettings()
+        var settings = try read(AppSettings.self, at: settingsURL) ?? AppSettings()
+        settings.refreshIntervalSeconds = settings.pollingInterval
+        return settings
     }
 
     public func saveSettings(_ settings: AppSettings) throws {

@@ -44,6 +44,7 @@ struct PaceBarView: View {
                     if let expected = value.expected, !dimmed, (2...98).contains(expected) {
                         Capsule().fill(.primary)
                             .frame(width: 2, height: 10)
+                            .background(Capsule().fill(.background).padding(-1))
                             .offset(x: width * expected / 100 - 1)
                             .help("Even pace · \(QuotaPresentation.number(expected)) \(percentageMode == .remaining ? "left" : "used")")
                     }

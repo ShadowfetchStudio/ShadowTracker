@@ -89,9 +89,16 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .onAppear { refreshLogin() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            loginStatus = SMAppService.mainApp.status
+            refreshLogin()
         }
+    }
+
+    private func refreshLogin() {
+        let status = SMAppService.mainApp.status
+        if status != loginStatus { loginError = nil }
+        loginStatus = status
     }
 
     private func setLogin(_ enabled: Bool) {
@@ -203,7 +210,7 @@ struct SettingsView: View {
         case .ok:
             guard reading.hasCurrentUsage() else { return "Out of date" }
             return profile.isPinnedToMenuBar ? "Pinned" : "Tracking"
-        case .localOnly: return "Local only"
+        case .localOnly: return profile.provider == .muse ? "Inactive plan" : "Local only"
         case .authRequired: return profile.provider.usesLocalUsage ? "Check setup" : "Sign in"
         case .error: return "Check failed"
         }

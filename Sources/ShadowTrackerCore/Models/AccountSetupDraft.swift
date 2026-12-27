@@ -85,6 +85,12 @@ public struct AccountSetupDraft {
         cockpitFile = "~/.antigravity_cockpit/credentials.json"
     }
 
+    public var needsReconnection: Bool {
+        guard let original, !original.hasBoundCredential else { return false }
+        return (source == .browser && original.authSource == profile().authSource) ||
+            (source == .token && hasStoredToken)
+    }
+
     public var hasStoredToken: Bool {
         guard provider != .claude else { return false }
         if case .manualToken(let key) = original?.authSource { return !key.isEmpty }

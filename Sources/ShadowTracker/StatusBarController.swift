@@ -11,8 +11,9 @@ final class StatusBarController: NSObject, NSPopoverDelegate, NSWindowDelegate {
     private let statusItem: NSStatusItem
     private let popover: NSPopover
     private var settingsWindow: NSWindow?
-    private var accountSheetWindow: NSWindow?
-    private var signInWindow: NSWindow?
+    // nil identifies the unsaved Add draft. Each saved account owns its own editor.
+    private var editors: [UUID?: NSWindow] = [:]
+    private var authorizations: [UUID: NSWindow] = [:]
     private var discoveryWindow: NSWindow?
     private var expiryTask: Task<Void, Never>?
     private var cancellables: Set<AnyCancellable> = []
@@ -76,7 +77,12 @@ final class StatusBarController: NSObject, NSPopoverDelegate, NSWindowDelegate {
         )
         .receive(on: DispatchQueue.main)
         .sink { [weak self] _, _, _ in
-            self?.updateStatusItemVisuals()
+            guard let self else { return }
+            if engine.isDemoMode {
+                discoveryWindow?.close()
+                for id in Array(authorizations.keys) { dismissSignIn(id) }
+            }
+            updateStatusItemVisuals()
         }
         .store(in: &cancellables)
     }
@@ -113,7 +119,7 @@ final class StatusBarController: NSObject, NSPopoverDelegate, NSWindowDelegate {
             attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)]
         )
         if let profile, let window, let value {
-            let name = engine.settings.privateDashboard ? profile.provider.displayName : profile.label
+            let name = engine.dashboardTitle(for: profile)
             button.toolTip = "\(preview)\(name) · \(window.title) · \(value.label)"
             if let fetched = engine.snapshots[profile.id]?.fetchedAt {
                 let staleAt = fetched.addingTimeInterval(35 * 60)
@@ -316,40 +322,46 @@ final class StatusBarController: NSObject, NSPopoverDelegate, NSWindowDelegate {
 
     func openAccountEditor(profile: AccountProfile?) {
         guard !engine.isDemoMode else { return }
-        if let existing = signInWindow ?? accountSheetWindow { present(existing); return }
+        let key = profile?.id
+        if let existing = editors[key] { present(existing); return }
         let view = AddEditAccountSheet(
             engine: engine, existingProfile: profile,
             onSave: { [weak self] _ in
-                self?.accountSheetWindow?.close()
+                self?.editors[key]?.close()
                 self?.showDashboard()
             },
-            onSignIn: { [weak self] draft in self?.openSignInWindow(for: draft, fromEditor: true) },
-            onCancel: { [weak self] in self?.accountSheetWindow?.close() }
+            onSignIn: { [weak self] draft in self?.openSignInWindow(for: draft, editor: self?.editors[key]) },
+            onCancel: { [weak self] in self?.editors[key]?.close() }
         )
-        let window = makeWindow(profile == nil ? "Add Account" : "Edit Account", view: view)
-        accountSheetWindow = window
+        let title = profile.map { "Edit Account · " + engine.dashboardTitle(for: $0) } ?? "Add Account"
+        let window = makeWindow(title, view: view)
+        editors[key] = window
         present(window)
     }
 
-    func openSignInWindow(for profile: AccountProfile, fromEditor: Bool = false) {
+    func openSignInWindow(for profile: AccountProfile, editor: NSWindow? = nil) {
         guard !engine.isDemoMode else { return }
-        if let existing = signInWindow { present(existing); return }
+        let id = profile.id
+        if let existing = authorizations[id] {
+            present(existing.sheetParent ?? existing)
+            return
+        }
         if profile.provider.usesLocalUsage {
             openAccountEditor(profile: profile)
             return
         }
         let view = AccountSignInView(
             engine: engine, profile: profile,
-            onVerified: { [weak self] _ in
-                self?.dismissSignIn()
-                if fromEditor { self?.accountSheetWindow?.close() }
+            onVerified: { [weak self, weak editor] _ in
+                self?.dismissSignIn(id)
+                editor?.close()
                 self?.showDashboard()
             },
-            onClose: { [weak self] in self?.dismissSignIn() }
+            onClose: { [weak self] in self?.dismissSignIn(id) }
         )
         let window = makeWindow("Sign In · \(profile.provider.displayName)", view: view)
-        signInWindow = window
-        if fromEditor, let editor = accountSheetWindow {
+        authorizations[id] = window
+        if let editor {
             window.styleMask = [.titled]
             editor.beginSheet(window)
         } else {
@@ -357,8 +369,8 @@ final class StatusBarController: NSObject, NSPopoverDelegate, NSWindowDelegate {
         }
     }
 
-    private func dismissSignIn() {
-        guard let window = signInWindow else { return }
+    private func dismissSignIn(_ id: UUID) {
+        guard let window = authorizations.removeValue(forKey: id) else { return }
         window.sheetParent?.endSheet(window)
         window.close()
     }
@@ -366,8 +378,8 @@ final class StatusBarController: NSObject, NSPopoverDelegate, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         guard let window = notification.object as? NSWindow else { return }
         if window === settingsWindow { settingsWindow = nil }
-        if window === accountSheetWindow { accountSheetWindow = nil }
-        if window === signInWindow { signInWindow = nil }
+        editors = editors.filter { $0.value !== window }
+        authorizations = authorizations.filter { $0.value !== window }
         if window === discoveryWindow { discoveryWindow = nil }
     }
 }

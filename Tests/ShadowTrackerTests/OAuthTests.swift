@@ -13,6 +13,16 @@ final class OAuthTests: XCTestCase {
         XCTAssertFalse(pkce.challenge.contains("="))
     }
 
+    func testProofPreparationFailureStopsBeforeSignInStarts() async throws {
+        enum FixtureFailure: Error { case unavailable }
+        do {
+            _ = try await OAuthManager.signInCodex(makeProof: { throw FixtureFailure.unavailable }) { _ in
+                XCTFail("No authorization step should start without a proof")
+            }
+            XCTFail("A failed proof cannot start login")
+        } catch FixtureFailure.unavailable {}
+    }
+
     func testLoopbackCallbackServerCapturesAuthorizationCode() async throws {
         let state = UUID().uuidString
         let server = try await LoopbackCallbackServer.start(expectedState: state, preferredPort: nil, path: "/callback")

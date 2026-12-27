@@ -87,6 +87,10 @@ public struct AppSettings: Codable, Equatable, Sendable {
 }
 
 public extension AppSettings {
+    var pollingInterval: TimeInterval {
+        Self.availableRefreshIntervals.contains { $0.seconds == refreshIntervalSeconds } ? refreshIntervalSeconds : 60
+    }
+
     mutating func setPreview(_ enabled: Bool) {
         forceDemoMode = enabled
         showDemoDataWhenEmpty = false

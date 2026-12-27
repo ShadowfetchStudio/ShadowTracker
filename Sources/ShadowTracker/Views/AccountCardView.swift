@@ -18,6 +18,10 @@ struct AccountCardView: View {
     private var profile: AccountProfile { row.profile }
     private var snapshot: UsageSnapshot? { row.snapshot }
     private var accent: Color { ProviderTheme.accentColor(for: profile.provider) }
+    private var canExpand: Bool {
+        !demo || (settings.showSparklines && samples.count > 1) ||
+            (snapshot?.windows.isEmpty == false && snapshot?.credits != nil)
+    }
     private var pinned: Bool { profile.isPinnedToMenuBar }
     private var reconnectTitle: String { profile.provider.usesLocalUsage ? "Edit Connection" : "Sign In" }
 
@@ -45,7 +49,7 @@ struct AccountCardView: View {
                     Text("Checking usage…").foregroundStyle(.primary.opacity(0.88))
                 }
             }
-            if isExpanded { details }
+            if canExpand && isExpanded { details }
         }
         .padding(13)
         .background(.background.opacity(0.76), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
@@ -54,34 +58,16 @@ struct AccountCardView: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            Button(action: onToggleExpand) {
-                HStack(spacing: 9) {
-                    Image(systemName: profile.provider.symbolName)
-                        .font(.body.weight(.semibold))
-                        .frame(width: 30, height: 30)
-                        .foregroundStyle(accent)
-                        .background(accent.opacity(0.13), in: RoundedRectangle(cornerRadius: 8))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(row.title)
-                            .font(.headline)
-                            .lineLimit(1).truncationMode(.middle)
-                        Text(subtitle)
-                            .font(.caption)
-                            .foregroundStyle(.primary.opacity(0.88))
-                            .lineLimit(1).truncationMode(.middle)
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.primary.opacity(0.88))
-                }
-                .contentShape(Rectangle())
+            if canExpand {
+                Button(action: onToggleExpand) { accountHeading }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(row.title), \(subtitle)")
+                .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
+                .accessibilityHint("Show or hide account details")
+                .help("\(row.title) · \(subtitle)")
+            } else {
+                accountHeading.accessibilityElement(children: .combine)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("\(row.title), \(subtitle)")
-            .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
-            .accessibilityHint("Show or hide account details")
-            .help("\(row.title) · \(subtitle)")
             if !demo {
                 Button(action: onTogglePin) {
                     Image(systemName: pinned ? "pin.fill" : "pin")
@@ -94,6 +80,32 @@ struct AccountCardView: View {
                 .help(pinned ? "Unpin from menu bar" : "Pin to menu bar")
             }
         }
+    }
+
+    private var accountHeading: some View {
+        HStack(spacing: 9) {
+            Image(systemName: profile.provider.symbolName)
+                .font(.body.weight(.semibold))
+                .frame(width: 30, height: 30)
+                .foregroundStyle(accent)
+                .background(accent.opacity(0.13), in: RoundedRectangle(cornerRadius: 8))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(row.title)
+                    .font(.headline)
+                    .lineLimit(1).truncationMode(.middle)
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(.primary.opacity(0.88))
+                    .lineLimit(1).truncationMode(.middle)
+            }
+            Spacer(minLength: 0)
+            if canExpand {
+                Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.primary.opacity(0.88))
+            }
+        }
+        .contentShape(Rectangle())
     }
 
     private var subtitle: String {
@@ -117,7 +129,7 @@ struct AccountCardView: View {
         case .authRequired(let message):
             notice(settings.privateDashboard ? "Sign-in required." : message, login: true)
         case .localOnly:
-            notice(profile.provider == .claude ? "Use Claude Code, then refresh to see a newer reading." : "Local activity only. Live quota unavailable.", login: false)
+            notice(reading.localUsageMessage, login: false)
         case .error(let message):
             let reason = settings.privateDashboard ? "Couldn’t refresh." : message
             notice(reading.windows.isEmpty ? reason : "Last reading · \(age)\n\(reason)", login: false)
@@ -130,7 +142,7 @@ struct AccountCardView: View {
             Text(message).font(.callout).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             if login {
-                Button(reconnectTitle, action: onSignIn)
+                Button(reconnectTitle, action: onSignIn).accessibilityLabel("\(reconnectTitle) for \(row.title)")
             } else {
                 refreshButton("Retry")
             }
@@ -178,9 +190,9 @@ struct AccountCardView: View {
                 }
                 HStack {
                     refreshButton("Refresh")
-                    if !profile.provider.usesLocalUsage { Button("Sign In…", action: onSignIn) }
+                    if !profile.provider.usesLocalUsage { Button("Sign In…", action: onSignIn).accessibilityLabel("Sign in to \(row.title)") }
                     Spacer()
-                    Button("Edit…", action: onEdit)
+                    Button("Edit…", action: onEdit).accessibilityLabel("Edit \(row.title)")
                 }
                 .controlSize(.small)
             }
@@ -190,7 +202,8 @@ struct AccountCardView: View {
 
     private func creditsRow(_ credits: CreditsInfo) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            if let remaining = credits.remainingUSD {
+            if credits.unlimited == true { Text("Unlimited credits") }
+            else if let remaining = credits.remainingUSD {
                 Text("\(remaining, format: .currency(code: "USD")) left")
             } else if let used = credits.usedUSD {
                 Text("\(used, format: .currency(code: "USD")) spent")
@@ -198,7 +211,7 @@ struct AccountCardView: View {
             if let resets = credits.bankedResets, resets > 0 {
                 Text("\(resets) banked reset\(resets == 1 ? "" : "s")")
             }
-            if !settings.privateDashboard, let note = credits.note, !note.isEmpty { Text(note) }
+            if credits.unlimited != true, !settings.privateDashboard, let note = credits.note, !note.isEmpty { Text(note) }
         }.font(.callout).monospacedDigit()
     }
 }

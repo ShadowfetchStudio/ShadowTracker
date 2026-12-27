@@ -212,11 +212,11 @@ public final class LoopbackCallbackServer: @unchecked Sendable {
             sendHTTP(connection, status: "400 Bad Request", body: "Invalid sign-in request. Return to ShadowTracker.")
             return
         }
-        if !errors.isEmpty {
+        if let error = errors.first?.value, !error.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             sendHTML(connection, title: "Sign-In Cancelled", heading: "Sign-in was not approved",
                      detail: "Return to ShadowTracker to try again.")
             finish(with: .failure(CallbackError.authorizationDenied("Authorization was not granted.")))
-        } else if let code = codes.first?.value, !code.isEmpty {
+        } else if let code = codes.first?.value, !code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             sendHTML(connection, title: "Return to ShadowTracker", heading: "Approval received",
                      detail: "Return to ShadowTracker to check account verification. You can close this tab.")
             finish(with: .success(code))

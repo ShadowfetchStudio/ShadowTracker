@@ -82,10 +82,12 @@ public enum OAuthManager {
 
     // MARK: - Codex (OpenAI PKCE Loopback + Device Code Fallback)
 
-    private static func signInCodex(
+    static func signInCodex(
+        makeProof: () throws -> PKCE = PKCE.generate,
         onStep: @escaping @Sendable (OAuthLoginStep) async -> Void
     ) async throws -> WebSessionPayload {
-        let pkce = PKCE.generate()
+        // Prepare the proof before starting the listener or requesting a device code.
+        let pkce = try makeProof()
         let state = UUID().uuidString
 
         if let server = try? await LoopbackCallbackServer.start(expectedState: state, preferredPort: 1455, path: "/auth/callback") {

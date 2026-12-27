@@ -30,6 +30,7 @@ struct AddEditAccountSheet: View {
     }
 
     private var validationError: String? {
+        if engine.isDemoMode { return "Exit preview to finish editing this account." }
         guard engine.profiles.first(where: { $0.id == draft.id }) == draft.original else {
             return "This account changed. Reopen the editor to review the latest settings."
         }
@@ -173,6 +174,9 @@ struct AddEditAccountSheet: View {
         .frame(width: 500, height: draft.original == nil ? 430 : (draft.provider == .claude ? 520 : 490))
         .background(Color(nsColor: .windowBackgroundColor))
         .background(AccountWindowCloseObserver(action: cancel))
+        .onChange(of: engine.isDemoMode) {
+            if engine.isDemoMode { cancel() }
+        }
         .onDisappear(perform: cancel)
     }
 
@@ -195,7 +199,7 @@ struct AddEditAccountSheet: View {
             TextField("Account key", text: $draft.accountKey, prompt: Text("Email or account ID"))
         case .token:
             SecureField("Access token", text: $token,
-                        prompt: Text(draft.hasStoredToken ? "Leave blank to keep the saved token" : "Paste token"))
+                        prompt: Text(draft.hasStoredToken && !draft.needsReconnection ? "Leave blank to keep the saved token" : "Paste token"))
         case .cli:
             HStack {
                 LabeledContent("Muse executable", value: draft.executable.isEmpty ? "Find automatically" : draft.executable)
@@ -248,6 +252,11 @@ struct AddEditAccountSheet: View {
     }
 
     private var sourceHelp: String {
+        if draft.needsReconnection {
+            return draft.source == .token
+                ? "Enter a new token to resume tracking. This older connection can’t be matched to a provider."
+                : "Choose Sign In Again to confirm which provider owns this older connection."
+        }
         if draft.provider == .claude {
             return "Copy the helper command into Claude Code’s statusLine.command setting. Keep a copy of your previous command. Start a session to generate shadowtracker-usage.json in this folder. ShadowTracker reads only that file."
         }

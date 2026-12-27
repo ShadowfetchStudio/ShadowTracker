@@ -20,6 +20,8 @@ Choose a pin beside a card to follow just that account. A dash means there is no
 | Antigravity | Choose an existing local account or specify the exact account key and credentials file in Antigravity Cockpit. Model pools share one subscription. |
 | Claude | Opt in to the local Claude Code status line export below. An older browser or token connection must be edited. |
 
+If you are upgrading from 1.3, older browser and token entries cannot prove which provider owns them. Use **Sign In Again** or enter a fresh token in **Edit**. Your saved name and previous connection stay in place until a replacement is verified.
+
 The editor also offers an access token for providers other than Claude. Only use credentials you are entitled to use with the provider. Browser sign-in depends on service approval and the connection is checked before saving. A subscription is managed with the provider. ShadowTracker has no billing controls.
 
 ### Claude Code status line

@@ -60,9 +60,22 @@ public final class UsageHistoryStore: @unchecked Sendable {
             safe = try decoder.decode([UsageSnapshot].self, from: data).map(Self.redacted)
             legacy = true
         }
-        let unique = Dictionary(safe.map { ($0.accountID, $0) }, uniquingKeysWith: {
-            $0.fetchedAt >= $1.fetchedAt ? $0 : $1
-        })
+        var unique = [UUID: UsageSnapshot]()
+        var ambiguous = Set<UUID>()
+        for reading in safe {
+            let id = reading.accountID
+            if let previous = unique[id] {
+                if reading.fetchedAt < previous.fetchedAt { continue }
+                if reading.fetchedAt == previous.fetchedAt {
+                    if reading != previous { ambiguous.insert(id) }
+                    continue
+                }
+            }
+            ambiguous.remove(id)
+            unique[id] = reading
+        }
+        // Equally recent, conflicting values cannot establish a current quota.
+        for id in ambiguous { unique[id] = nil }
         if legacy || unique.count != safe.count {
             try writeLocked(SnapshotCache(format: 2, readings: Array(unique.values)), at: cacheURL)
         }
