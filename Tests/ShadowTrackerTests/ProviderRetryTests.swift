@@ -147,8 +147,9 @@ final class ProviderRetryTests: XCTestCase {
         let saved = AccountProfile(provider: .muse, label: "Work")
         try ProfileStore(baseDirectory: folder).saveProfiles([saved])
         let store = UsageHistoryStore(baseDirectory: folder)
-        let old = UsageSnapshot(accountID: saved.id, provider: saved.provider,
+        var old = UsageSnapshot(accountID: saved.id, provider: saved.provider,
                                 windows: [QuotaWindow(id: "day", title: "Day", usedPercent: 37)])
+        old.sourceFingerprint = saved.authSource.readingFingerprint
         XCTAssertTrue(store.saveCachedSnapshots([saved.id: old]))
         let probe = LimitedProbe()
         let session = session()
@@ -364,13 +365,14 @@ extension ProviderRetryTests {
     func testRestoringIDOnlyCockpitCacheRejectsOtherSelectorInBothFormatsAndHeadlineModes() throws {
         let fixture = Data(#"{"models":{"gemini":{"quotaInfo":{"remainingFraction":0.09}}}}"#.utf8)
         for legacy in [true, false] {
-            for selector in ["B", "a", "A"] {
+            for (selector, bound) in [("B", true), ("a", true), ("A", true), ("B", false), ("a", false), ("A", false)] {
                 let folder = try folder()
                 let work = AccountProfile(provider: .antigravity, label: "Work", accountIdentifier: "A",
                                           authSource: .customDirectory(path: folder.path), isPinnedToMenuBar: true)
                 try ProfileStore(baseDirectory: folder).saveProfiles([work])
-                let reading = try XCTUnwrap(AntigravityProbe.parseFetchAvailableModelsResponse(
+                var reading = try XCTUnwrap(AntigravityProbe.parseFetchAvailableModelsResponse(
                     data: fixture, accountID: work.id, email: selector))
+                if bound { reading.sourceFingerprint = work.authSource.readingFingerprint }
                 let store = UsageHistoryStore(baseDirectory: folder)
                 if legacy {
                     let encoder = JSONEncoder()
@@ -383,7 +385,7 @@ extension ProviderRetryTests {
                 XCTAssertTrue(store.saveHistory([work.id: [sample]]))
                 let probe = AntigravityProbe(defaultFile: folder.path) { _, _ in XCTFail("Unexpected secret read"); return nil }
                 let engine = open(folder, probe: probe)
-                let matches = selector == "A"
+                let matches = bound && selector == "A"
                 XCTAssertEqual(engine.snapshots[work.id] != nil, matches)
                 XCTAssertEqual(engine.history[work.id] != nil, matches)
                 for mode in [MenuBarStyle.iconAndLowest, .iconAndPinned] {

@@ -65,10 +65,11 @@ final class BoardWorkflowTests: XCTestCase {
         let old = now.addingTimeInterval(-3600)
         let observed = now.addingTimeInterval(-120)
         let cache = UsageHistoryStore(baseDirectory: folder)
-        let seeded = [first, second].map {
+        var seeded = [first, second].map {
             UsageSnapshot(accountID: $0.id, provider: .codex,
                           windows: [QuotaWindow(id: "day", title: "Day", usedPercent: 15)], fetchedAt: old)
         }
+        for i in seeded.indices { seeded[i].sourceFingerprint = AuthSource.autoDetect.readingFingerprint }
         XCTAssertTrue(cache.saveCachedSnapshots(Dictionary(uniqueKeysWithValues: seeded.map { ($0.accountID, $0) })))
         let sample = UsageSample(timestamp: old, primaryUsedPercent: 15, paceZone: .healthy)
         XCTAssertTrue(cache.saveHistory([first.id: [sample], second.id: [sample]]))

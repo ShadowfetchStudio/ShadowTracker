@@ -135,9 +135,11 @@ final class ProfileConflictTests: XCTestCase {
 
 extension ProfileConflictTests {
     private func snapshot(_ account: AccountProfile, _ percent: Double, age: TimeInterval = 0) -> UsageSnapshot {
-        UsageSnapshot(accountID: account.id, provider: account.provider, accountEmail: account.accountIdentifier,
+        var result = UsageSnapshot(accountID: account.id, provider: account.provider, accountEmail: account.accountIdentifier,
                       windows: [QuotaWindow(id: "day", title: "Day", usedPercent: percent)],
                       fetchedAt: Date(timeIntervalSince1970: floor(Date().timeIntervalSince1970) - age))
+        result.sourceFingerprint = account.authSource.readingFingerprint
+        return result
     }
 
     private func samples(_ amounts: [Double], age: TimeInterval = 0) -> [UsageSample] {
@@ -369,6 +371,173 @@ extension ProfileConflictTests {
             XCTAssertNotNil(engine.persistenceError)
             engine.stop()
             XCTAssertEqual(try files(root), before)
+        }
+    }
+}
+
+extension ProfileConflictTests {
+    private func populated(_ profiles: [AccountProfile]) throws -> URL {
+        let root = try fixture(profiles)
+        let store = UsageHistoryStore(baseDirectory: root)
+        var cached = [UUID: UsageSnapshot]()
+        var trends = [UUID: [UsageSample]]()
+        for (index, row) in profiles.enumerated() {
+            let value: Double = index == 0 ? 11 : 73
+            cached[row.id] = snapshot(row, value, age: 7200)
+            trends[row.id] = samples([value], age: 7200)
+        }
+        XCTAssertTrue(store.saveCachedSnapshots(cached))
+        XCTAssertTrue(store.saveHistory(trends))
+        return root
+    }
+
+    private func waitForPendingProbe(_ probe: DelayedProbe) async {
+        let end = ContinuousClock.now + .seconds(2)
+        while ContinuousClock.now < end {
+            if await probe.waiting { return }
+            await Task.yield()
+        }
+        XCTFail("The controlled probe did not start")
+    }
+
+    // PRD-23. Work and Personal share a row UUID, but never a folder.
+    func testPollStopAndExpiryCannotOverwriteReplacementEvenAfterRejectedEdit() async throws {
+        for rejected in [false, true] {
+            for held in [false, true] {
+                let root = try populated([work])
+                let probe = DelayedProbe(blocked: held ? work.id : UUID())
+                let stale = UsageMonitorEngine(profileStore: ProfileStore(baseDirectory: root),
+                                               historyStore: UsageHistoryStore(baseDirectory: root),
+                                               probes: [.codex: probe], deleteToken: { _ in false })
+                let pending = held ? Task { await stale.refreshAll() } : nil
+                if held { await waitForPendingProbe(probe) }
+                let latest = open(root)
+                var personal = work
+                personal.label = "Personal"
+                personal.authSource = .customDirectory(path: "/fixture/personal")
+                XCTAssertTrue(latest.updateProfile(personal, verifiedSnapshot: snapshot(personal, 73, age: 1800)))
+                XCTAssertTrue(latest.updateProfile(personal, verifiedSnapshot: snapshot(personal, 91)))
+                latest.stop()
+                let before = try files(root)
+                if rejected {
+                    var third = work
+                    third.authSource = .customDirectory(path: "/fixture/third")
+                    XCTAssertFalse(stale.updateProfile(third, verifiedSnapshot: snapshot(third, 32)))
+                }
+                if let pending {
+                    await probe.release()
+                    await pending.value
+                } else {
+                    await stale.refreshAll()
+                }
+                XCTAssertEqual(try files(root), before, "A stale poll must not rewrite any file")
+                XCTAssertTrue(stale.persistenceError?.contains("reopen ShadowTracker") == true)
+                stale.expireHistory(now: Date().addingTimeInterval(172_801))
+                stale.stop()
+                XCTAssertEqual(try files(root), before, "Expiry and shutdown must honor the same conflict")
+                for _ in 0..<2 {
+                    let current = open(root)
+                    XCTAssertEqual(current.menuBarSummary.label, "9%")
+                    XCTAssertEqual(current.history[personal.id]?.map(\.primaryUsedPercent), [73, 91])
+                    current.stop()
+                }
+            }
+        }
+    }
+
+    // REL-22. A late poll of a third account must preserve both points from a
+    // sibling's completed refresh, with or without simultaneous metadata edits.
+    func testHeldPollMergesConcurrentSiblingResultWithAndWithoutMetadataEdits() async throws {
+        for rename in [false, true] {
+            var sibling = other
+            sibling.isEnabled = !rename
+            let third = AccountProfile(provider: .codex, label: "Held", authSource: .customDirectory(path: "/fixture/held"),
+                                       sortOrder: 2)
+            let root = try populated([work, sibling, third])
+            let probe = DelayedProbe(blocked: third.id)
+            let stale = UsageMonitorEngine(profileStore: ProfileStore(baseDirectory: root),
+                                           historyStore: UsageHistoryStore(baseDirectory: root),
+                                           probes: [.codex: probe], deleteToken: { _ in false })
+            let request = Task { await stale.refreshAccount(third) }
+            await waitForPendingProbe(probe)
+            let latest = open(root)
+            if rename {
+                sibling.label = "Repaired sibling"
+                sibling.isEnabled = true
+            }
+            XCTAssertTrue(latest.updateProfile(sibling, verifiedSnapshot: snapshot(sibling, 19)))
+            if rename {
+                sibling.isEnabled = false
+                XCTAssertTrue(latest.updateProfile(sibling))
+                var edited = work
+                edited.authSource = .customDirectory(path: "/fixture/new")
+                XCTAssertFalse(stale.updateProfile(edited, verifiedSnapshot: snapshot(edited, 17)))
+            }
+            latest.stop()
+            await probe.release()
+            await request.value
+            stale.stop()
+            for _ in 0..<2 {
+                let reopened = open(root)
+                XCTAssertEqual(reopened.profiles[1], sibling)
+                XCTAssertEqual(reopened.history[sibling.id]?.map(\.primaryUsedPercent), [73, 19])
+                XCTAssertEqual(reopened.snapshots[sibling.id]?.primaryWindow?.usedPercent, 19)
+                XCTAssertEqual(reopened.history[third.id]?.map(\.primaryUsedPercent), [73, 65])
+                reopened.stop()
+            }
+        }
+    }
+
+    func testExpiryDoesNotPruneFreshSiblingSavedByAnotherEngine() async throws {
+        var sibling = other
+        sibling.isEnabled = true
+        let root = try populated([work, sibling])
+        let stale = open(root)
+        let latest = open(root)
+        XCTAssertTrue(latest.updateProfile(sibling, verifiedSnapshot: snapshot(sibling, 19)))
+        latest.stop()
+        stale.expireHistory(now: Date().addingTimeInterval(47 * 3600))
+        stale.stop()
+        let current = open(root)
+        XCTAssertEqual(current.history[sibling.id]?.map(\.primaryUsedPercent), [19])
+        XCTAssertNil(current.history[work.id])
+    }
+}
+
+extension ProfileConflictTests {
+    func testStopCannotFlushAnUnfinishedBatchAfterAnotherEngineReplacesSource() async throws {
+        var sibling = other
+        sibling.isEnabled = true
+        let root = try populated([work, sibling])
+        let probe = DelayedProbe(blocked: sibling.id)
+        let stale = UsageMonitorEngine(profileStore: ProfileStore(baseDirectory: root),
+                                       historyStore: UsageHistoryStore(baseDirectory: root),
+                                       probes: [.codex: probe], deleteToken: { _ in false })
+        let batch = Task { await stale.refreshAll() }
+        await waitForPendingProbe(probe)
+        let end = ContinuousClock.now + .seconds(2)
+        while stale.snapshots[work.id]?.primaryWindow?.usedPercent != 65, ContinuousClock.now < end {
+            await Task.yield()
+        }
+        XCTAssertEqual(stale.snapshots[work.id]?.primaryWindow?.usedPercent, 65)
+        XCTAssertTrue(stale.isRefreshing)
+        let latest = open(root)
+        var personal = work
+        personal.authSource = .customDirectory(path: "/fixture/personal")
+        XCTAssertTrue(latest.updateProfile(personal, verifiedSnapshot: snapshot(personal, 91)))
+        latest.stop()
+        let before = try files(root)
+        stale.stop()
+        await probe.release()
+        await batch.value
+        XCTAssertEqual(try files(root), before)
+        XCTAssertTrue(stale.persistenceError?.contains("reopen ShadowTracker") == true)
+        for _ in 0..<2 {
+            let reopened = open(root)
+            XCTAssertEqual(reopened.snapshots[work.id]?.primaryWindow?.usedPercent, 91)
+            XCTAssertEqual(reopened.history[work.id]?.map(\.primaryUsedPercent), [91])
+            XCTAssertEqual(reopened.history[sibling.id]?.map(\.primaryUsedPercent), [73])
+            reopened.stop()
         }
     }
 }

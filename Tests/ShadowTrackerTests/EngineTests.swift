@@ -405,7 +405,9 @@ final class EngineTests: XCTestCase {
         codec.dateEncodingStrategy = .iso8601
         var old = reading(a, 10)
         old.fetchedAt = old.fetchedAt.addingTimeInterval(-60)
-        try codec.encode([reading(a, 80), old, reading(b, 95)])
+        var cached = [reading(a, 80), old, reading(b, 95)]
+        for i in cached.indices { cached[i].sourceFingerprint = AuthSource.autoDetect.readingFingerprint }
+        try codec.encode(cached)
             .write(to: f.folder.appendingPathComponent("snapshot_cache.json"))
         f.history.saveHistory([b.id: [UsageSample(timestamp: Date(), primaryUsedPercent: 95, paceZone: .critical)]])
         let reopened = UsageMonitorEngine(profileStore: f.store, historyStore: f.history, probes: [:])

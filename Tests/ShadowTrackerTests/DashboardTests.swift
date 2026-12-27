@@ -109,7 +109,8 @@ final class DashboardTests: XCTestCase {
         let a = AccountProfile(provider: .muse, label: "Paused", isEnabled: false)
         try store.saveProfiles([a])
         let marker = "synthetic-stderr-marker"
-        let old = UsageSnapshot(accountID: a.id, provider: .muse, state: .error(message: marker))
+        var old = UsageSnapshot(accountID: a.id, provider: .muse, state: .error(message: marker))
+        old.sourceFingerprint = a.authSource.readingFingerprint
         let enc = JSONEncoder()
         enc.dateEncodingStrategy = .iso8601
         let cache = dir.appendingPathComponent("snapshot_cache.json")

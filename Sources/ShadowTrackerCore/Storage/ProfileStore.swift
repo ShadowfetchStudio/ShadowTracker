@@ -1,10 +1,32 @@
+import Darwin
 import Foundation
+
+// Atomic writes change the inode. Include time and size to catch in-place
+// repairs as well. Never treat a failed stat as a confirmed unchanged file.
+struct StoreRevision: Equatable {
+    let device: dev_t
+    let inode: ino_t
+    let size: off_t
+    let seconds: Int
+    let nanoseconds: Int
+
+    init?(_ url: URL) {
+        var info = stat()
+        guard fstatat(AT_FDCWD, url.path, &info, 0) == 0 else { return nil }
+        device = info.st_dev
+        inode = info.st_ino
+        size = info.st_size
+        seconds = info.st_ctimespec.tv_sec
+        nanoseconds = info.st_ctimespec.tv_nsec
+    }
+}
 
 /// Persists multi-account profiles and user settings atomically to Application Support.
 public final class ProfileStore: @unchecked Sendable {
     public let baseDirectory: URL
     private let appOwnedDirectory: Bool
     private let profilesURL: URL
+    private var observed: (revision: StoreRevision?, profiles: [AccountProfile])?
     private let settingsURL: URL
     private let encoder: JSONEncoder
     private let decoder: JSONDecoder
@@ -53,11 +75,34 @@ public final class ProfileStore: @unchecked Sendable {
     func readProfileSnapshot() throws -> (stored: [AccountProfile], ordered: [AccountProfile]) {
         lock.lock()
         defer { lock.unlock() }
+        let revision = StoreRevision(profilesURL)
         let stored = try existingProfiles()
+        observed = (revision, stored)
         return (stored, stored.sorted { ($0.sortOrder, $0.label) < ($1.sortOrder, $1.label) })
     }
 
     struct Conflict: Error {}
+
+    // Metadata-only edits do not change which connections may supply a poll.
+    // Retain the stricter, exact-array comparison for edits to the profiles.
+    func withMatchingConnections(_ expected: [AccountProfile], _ write: () throws -> Void) throws {
+        lock.lock()
+        defer { lock.unlock() }
+        let revision = StoreRevision(profilesURL)
+        if revision == nil || observed?.revision != revision {
+            observed = (revision, try existingProfiles(requireFile: !expected.isEmpty))
+        }
+        guard let current = observed?.profiles else { throw Conflict() }
+        if current != expected {
+            let byID = Dictionary(uniqueKeysWithValues: current.map { ($0.id, $0) })
+            guard current.count == expected.count, expected.allSatisfy({ row in
+                guard let saved = byID[row.id] else { return false }
+                return saved.provider == row.provider && saved.authSource == row.authSource
+                    && saved.accountIdentifier == row.accountIdentifier && saved.isEnabled == row.isEnabled
+            }) else { throw Conflict() }
+        }
+        try write()
+    }
 
     // Keep the check and the reading/profile commit under one lock. saveProfiles
     // also rechecks the exact list when it promotes the replacement.
@@ -202,6 +247,7 @@ public final class ProfileStore: @unchecked Sendable {
         // A crash before this write leaves the old references live. Recovery must
         // consult this file again before acting on any pending entry.
         try write(profiles, at: profilesURL)
+        observed = (StoreRevision(profilesURL), profiles)
     }
 
     func retryCleanup(history: UsageHistoryStore, deleteToken: (String) -> Bool) throws -> Bool {

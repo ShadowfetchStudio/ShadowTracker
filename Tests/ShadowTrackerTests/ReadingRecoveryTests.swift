@@ -59,6 +59,7 @@ final class ReadingRecoveryTests: XCTestCase {
                                                   accountEmail: profile.accountIdentifier,
                                                   windows: [QuotaWindow(id: "day", title: "Day", usedPercent: value)],
                                                   fetchedAt: old)
+            snapshots[profile.id]?.sourceFingerprint = profile.authSource.readingFingerprint
             history[profile.id] = [UsageSample(timestamp: old, primaryUsedPercent: value, paceZone: .healthy)]
         }
         XCTAssertTrue(store.saveCachedSnapshots(snapshots))
@@ -183,6 +184,7 @@ final class ReadingRecoveryTests: XCTestCase {
         var cache = try store.readCachedSnapshots()
         cache[a.id] = UsageSnapshot(accountID: a.id, provider: a.provider, accountEmail: "personal@example.test",
                                     windows: [QuotaWindow(id: "day", title: "Day", usedPercent: 91)])
+        cache[a.id]?.sourceFingerprint = a.authSource.readingFingerprint
         XCTAssertTrue(store.saveCachedSnapshots(cache))
         return folder
     }
@@ -935,6 +937,7 @@ extension ReadingRecoveryTests {
             let folder = try seed([row, b])
             let store = UsageHistoryStore(baseDirectory: folder)
             var snapshots = try store.readCachedSnapshots()
+            snapshots[a.id]?.sourceFingerprint = nil
             snapshots[a.id]?.accountEmail = "work@example.test"
             snapshots[a.id]?.accountSelector = "Org"
             if !cacheExists { snapshots[a.id] = nil }
@@ -963,6 +966,88 @@ extension ReadingRecoveryTests {
                 XCTAssertEqual(reopened.history[a.id]?.map(\.primaryUsedPercent), [42])
                 checkPaused(reopened.snapshots, reopened.history, "legacy file selector")
                 reopened.stop()
+            }
+        }
+    }
+}
+
+extension ReadingRecoveryTests {
+    func testMatchingSeriesSurvivesAbsentOrEmptyCacheAndOfflineRestart() async throws {
+        for empty in [true, false] {
+            for provider in [ProviderKind.codex, .antigravity, .claude] {
+                var work = a
+                work.provider = provider
+                work.authSource = provider == .antigravity
+                    ? .multiAccountFile(path: "/fixture/work", accountKey: "Org") : .customDirectory(path: "/fixture/work")
+                let folder = try seed([work])
+                let store = UsageHistoryStore(baseDirectory: folder)
+                func load(offline: Bool) -> UsageMonitorEngine {
+                    UsageMonitorEngine(profileStore: ProfileStore(baseDirectory: folder), historyStore: store,
+                                       probes: [provider: Probe(offline: offline)], deleteToken: { _ in false })
+                }
+                let first = load(offline: false)
+                await first.refreshAll()
+                first.stop()
+                var series = try store.readHistory()
+                let source = try XCTUnwrap(series[work.id]?.last?.seriesSource)
+                var older = UsageSample(timestamp: .now.addingTimeInterval(-3600), primaryUsedPercent: 55, paceZone: .healthy)
+                older.seriesSource = source
+                series[work.id] = [older]
+                XCTAssertTrue(store.saveHistory(series))
+                if empty { XCTAssertTrue(store.saveCachedSnapshots([:])) }
+                else { try FileManager.default.removeItem(at: folder.appendingPathComponent("snapshot_cache.json")) }
+                for offline in [true, false] {
+                    let engine = load(offline: offline)
+                    await engine.refreshAll()
+                    engine.stop()
+                    XCTAssertEqual(try store.readHistory()[work.id]?.map(\.primaryUsedPercent), offline ? [55] : [55, 42])
+                }
+                for _ in 0..<2 {
+                    let engine = load(offline: false)
+                    XCTAssertEqual(engine.history[work.id]?.map(\.primaryUsedPercent), [55, 42])
+                    engine.stop()
+                }
+            }
+        }
+    }
+
+    func testPreFingerprintFolderCacheCannotSupplyAnotherAccountsQuotaOrTrend() async throws {
+        for provider in [ProviderKind.codex, .antigravity, .claude, .muse] {
+            for legacy in [true, false] {
+                for named in [true, false] {
+                    var personal = a
+                    personal.provider = provider
+                    personal.accountIdentifier = named ? a.accountIdentifier : nil
+                    personal.authSource = provider == .antigravity
+                        ? .multiAccountFile(path: "/fixture/personal", accountKey: "Org")
+                        : .customDirectory(path: "/fixture/personal")
+                    let folder = try seed([personal])
+                    let store = UsageHistoryStore(baseDirectory: folder)
+                    var work = try XCTUnwrap(store.readCachedSnapshots()[a.id])
+                    work.sourceFingerprint = nil
+                    if provider == .antigravity { work.accountSelector = "Org" }
+                    if legacy {
+                        let encoder = JSONEncoder()
+                        encoder.dateEncodingStrategy = .iso8601
+                        try encoder.encode([work]).write(to: folder.appendingPathComponent("snapshot_cache.json"))
+                    } else { XCTAssertTrue(store.saveCachedSnapshots([a.id: work])) }
+                    for step in 0...3 {
+                        let engine = UsageMonitorEngine(profileStore: ProfileStore(baseDirectory: folder),
+                                                        historyStore: store, probes: [provider: Probe(offline: step == 0)],
+                                                        deleteToken: { _ in false })
+                        if step < 2 {
+                            XCTAssertNil(engine.snapshots[a.id]?.primaryWindow)
+                            XCTAssertNil(engine.menuBarProfile)
+                            XCTAssertNil(engine.history[a.id])
+                            await engine.refreshAll()
+                        } else {
+                            XCTAssertEqual(engine.snapshots[a.id]?.primaryWindow?.usedPercent, 42)
+                            XCTAssertEqual(engine.history[a.id]?.map(\.primaryUsedPercent), [42])
+                        }
+                        engine.stop()
+                        XCTAssertEqual(try store.readHistory()[a.id]?.map(\.primaryUsedPercent), [step == 0 ? 11 : 42])
+                    }
+                }
             }
         }
     }

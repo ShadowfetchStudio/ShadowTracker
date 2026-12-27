@@ -126,6 +126,25 @@ public final class UsageHistoryStore: @unchecked Sendable {
         return result
     }
 
+    struct Revision: Equatable {
+        let cache: StoreRevision?
+        let history: StoreRevision?
+    }
+
+    var revision: Revision {
+        Revision(cache: StoreRevision(cacheURL), history: StoreRevision(historyURL))
+    }
+
+    func withReadingTransaction(_ operation: () throws -> Void) rethrows {
+        lock.lock()
+        defer { lock.unlock() }
+        try operation()
+    }
+
+    func currentMaps() throws -> ReadingMaps {
+        try ReadingMaps(cache: readCachedSnapshots(repair: false), history: readHistory(repair: false))
+    }
+
     struct ReadingMaps {
         var cache: [UUID: UsageSnapshot]
         var history: [UUID: [UsageSample]]
@@ -140,7 +159,7 @@ public final class UsageHistoryStore: @unchecked Sendable {
                          commit: () -> Bool) throws -> ReadingMaps? {
         lock.lock()
         defer { lock.unlock() }
-        var disk = try ReadingMaps(cache: readCachedSnapshots(repair: false), history: readHistory(repair: false))
+        var disk = try currentMaps()
         let cacheBytes = try originalBytes(cacheURL)
         let historyBytes = try originalBytes(historyURL)
         let old = disk.cache.removeValue(forKey: id)
@@ -185,7 +204,8 @@ public final class UsageHistoryStore: @unchecked Sendable {
         seriesSource: Data? = nil
     ) {
         let cutoff = now.addingTimeInterval(-48 * 3600)
-        var series = (history[accountID] ?? []).filter { $0.timestamp >= cutoff }
+        var series = history[accountID] ?? []
+        series.removeAll { $0.timestamp < cutoff }
         var sample = UsageSample(timestamp: now, primaryUsedPercent: usedPercent, paceZone: paceZone)
         sample.seriesSource = seriesSource
         if let last = series.indices.last { series[last].seriesSource = nil }
@@ -196,7 +216,8 @@ public final class UsageHistoryStore: @unchecked Sendable {
         } else {
             series.append(sample)
         }
-        history[accountID] = Array(series.suffix(144))
+        if series.count > 144 { series.removeFirst(series.count - 144) }
+        history[accountID] = series
         if persist { saveHistory(history) }
     }
 

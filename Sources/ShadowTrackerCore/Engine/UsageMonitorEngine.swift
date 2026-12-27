@@ -1,5 +1,4 @@
 import Combine
-import CryptoKit
 import Foundation
 
 /// Main-actor coordinator. Each saved account has at most one outstanding probe.
@@ -57,6 +56,8 @@ public final class UsageMonitorEngine: ObservableObject {
     @Published private var deferredDrafts: [UUID: UsageSnapshot] = [:]
     private let probeQueue = AccountProbeQueue()
     private var pendingCacheWrite = false
+    private var pendingReadingIDs = Set<UUID>()
+    private var readingRevision: UsageHistoryStore.Revision?
     private var cacheWriteFailed = false
     private var historyWriteFailed = false
     private var pendingOwners: [UUID: UsageSample.RecoveryOwner] = [:]
@@ -138,6 +139,7 @@ public final class UsageMonitorEngine: ObservableObject {
         cacheNeedsReload = true
         historyNeedsReload = true
         recoverReadingStores()
+        readingRevision = historyStore.revision
         let now = Date()
         lastRefreshAt = snapshots.values.map { $0.checkedAt ?? $0.fetchedAt }.filter { $0 <= now }.max()
         accountError = errors.isEmpty ? nil : errors.joined(separator: " ")
@@ -199,8 +201,15 @@ public final class UsageMonitorEngine: ObservableObject {
                     legacySnapshots[id] = item
                     continue
                 }
+                let expectedSource = sourceFingerprint(for: profile)
+                if item.sourceFingerprint == nil, expectedSource != nil {
+                    // An older cache cannot distinguish two folders with the
+                    // same email or selector. Keep the row until a fresh check.
+                    legacySnapshots[id] = item
+                    continue
+                }
                 guard profile.provider == item.provider,
-                      matchesSource(item, profile),
+                      item.sourceFingerprint == expectedSource,
                       UsageRequest.checkingIdentity(item, for: profile) == item else {
                     excludedHistory.insert(id)
                     pendingHistoryWrite = true
@@ -226,8 +235,12 @@ public final class UsageMonitorEngine: ObservableObject {
                     continue
                 }
                 let source = samples.last?.seriesSource
-                let belongs = source == nil || source == sourceFingerprint(for: profile)
-                let allowLegacy = belongs && matchedCacheIDs.contains(id) && !excludedHistory.contains(id)
+                // A source-bound series can outlive a missing snapshot. A
+                // recovery point proves only itself, never the older prefix.
+                let belongs = source != nil && source == sourceFingerprint(for: profile)
+                let provenSeries = belongs && samples.last?.recoveryOwner == nil
+                let paired = matchedCacheIDs.contains(id) && (source == nil || belongs)
+                let allowSeries = !excludedHistory.contains(id) && (paired || provenSeries)
                 var owner: UsageSample.RecoveryOwner?
                 let verified = samples.filter { sample in
                     if let tag = sample.recoveryOwner {
@@ -236,7 +249,7 @@ public final class UsageMonitorEngine: ObservableObject {
                         if tag.sourceFingerprint == nil && !matchedCacheIDs.contains(id) { return false }
                         return tag.matches(owner)
                     }
-                    return !cacheNeedsReload && allowLegacy
+                    return !cacheNeedsReload && allowSeries
                 }
                 if !cacheNeedsReload, !matchedCacheIDs.contains(id), !excludedHistory.contains(id),
                    verified.count < samples.count {
@@ -282,30 +295,16 @@ public final class UsageMonitorEngine: ObservableObject {
                      sourceFingerprint: sourceFingerprint(for: profile))
     }
 
-    private func matchesSource(_ reading: UsageSnapshot, _ profile: AccountProfile) -> Bool {
-        if let fingerprint = reading.sourceFingerprint {
-            return fingerprint == sourceFingerprint(for: profile)
-        }
-        // A legacy organization key is unique only within its Cockpit file.
-        // Without a file binding, a different email cannot be inferred from it.
-        if case .multiAccountFile = profile.authSource, profile.provider == .antigravity,
-           let email = reading.accountEmail, email.contains("@") {
-            return profile.accountIdentifier?.caseInsensitiveCompare(email) == .orderedSame
-        }
-        return true
-    }
+    // The saved source is immutable between profile commits. Compute this
+    // once per source, including when validating the cache and trend together.
+    private var fingerprints: [AuthSource: Data] = [:]
 
     private func sourceFingerprint(for profile: AccountProfile) -> Data? {
-        switch profile.authSource {
-        // App-owned references rotate at reconnect. Migration separately
-        // requires agreement between the prior and newly verified accounts.
-        case .manualToken, .webSession: return nil
-        default:
-            let encoder = JSONEncoder()
-            encoder.outputFormatting = .sortedKeys
-            guard let bytes = try? encoder.encode(profile.authSource) else { return nil }
-            return Data(SHA256.hash(data: bytes))
-        }
+        let source = profile.authSource
+        if let cached = fingerprints[source] { return cached }
+        guard let digest = source.readingFingerprint else { return nil }
+        fingerprints[source] = digest
+        return digest
     }
 
     private func updateReadingError() {
@@ -394,6 +393,10 @@ public final class UsageMonitorEngine: ObservableObject {
     }
 
     func expireHistory(now: Date = Date()) {
+        withReadingCommit { pruneHistory(now: now) }
+    }
+
+    private func pruneHistory(now: Date) {
         let current = liveData?.history ?? history
         let pruned = current.compactMapValues { samples -> [UsageSample]? in
             let recent = samples.filter { now.timeIntervalSince($0.timestamp) <= 172_800 }
@@ -497,7 +500,7 @@ public final class UsageMonitorEngine: ObservableObject {
             }
             guard let raw else { return nil }
             let result = self.checkedReading(raw, for: current)
-            self.record(result, checkedAt: Date())
+            self.record(result, for: current, checkedAt: Date())
             return result
         }
         requests[current.id] = task
@@ -539,7 +542,7 @@ public final class UsageMonitorEngine: ObservableObject {
         return checked
     }
 
-    private func record(_ result: UsageSnapshot, checkedAt: Date? = nil) {
+    private func record(_ result: UsageSnapshot, for current: AccountProfile, checkedAt: Date? = nil) {
         let id = result.accountID
         var snapshot = result
         if case .error(let message) = result.state,
@@ -552,9 +555,9 @@ public final class UsageMonitorEngine: ObservableObject {
         }
         snapshot.retryAfter = result.retryAfter
         if let checkedAt { snapshot.checkedAt = checkedAt }
-        let current = profiles.first { $0.id == id }
-        checkedSources[id] = current.flatMap(sourceFingerprint)
-        if cacheNeedsReload, !replacedSources.contains(id), snapshot.hasCurrentUsage(), let current,
+        checkedSources[id] = sourceFingerprint(for: current)
+        if snapshot.hasCurrentUsage(), !replacedSources.contains(id) { legacySnapshots[id] = nil }
+        if cacheNeedsReload, !replacedSources.contains(id), snapshot.hasCurrentUsage(),
            (current.accountIdentifier ?? "").isEmpty,
            let observed = snapshot.accountSelector ?? snapshot.accountEmail, !observed.isEmpty {
             var resolved = current
@@ -564,6 +567,7 @@ public final class UsageMonitorEngine: ObservableObject {
         if deferredDrafts[id] != nil { deferredDrafts[id] = nil }
         snapshots[id] = snapshot
         lastRefreshAt = snapshot.checkedAt ?? Date()
+        pendingReadingIDs.insert(id)
         pendingCacheWrite = true
         if let primary = snapshot.currentWindow(),
            (history[id]?.last?.timestamp ?? .distantPast) < snapshot.fetchedAt {
@@ -575,19 +579,49 @@ public final class UsageMonitorEngine: ObservableObject {
                 now: snapshot.fetchedAt,
                 into: &history,
                 persist: false,
-                seriesSource: checkedSources[id]
+                seriesSource: cacheNeedsReload && withheldHistory[id] != nil ? nil : checkedSources[id]
             )
-            if cacheNeedsReload, let current,
-               let index = history[id]?.indices.last {
+            if cacheNeedsReload, let index = history[id]?.indices.last {
                 history[id]?[index].recoveryOwner = recoveryOwner(for: includingPendingOwner(current))
             }
             pendingHistoryWrite = true
         }
     }
 
-    /// Save the full account dictionaries once per batch, not once per response.
+    // Acquire in the same order as reconnect and cleanup. Decode the maps
+    // again only when another writer has committed new data since our load.
+    private func withReadingCommit(_ operation: () -> Void) {
+        guard canSaveProfiles, !ownerStoreUnreadable else { return }
+        do {
+            try profileStore.withMatchingConnections(persistedProfiles) {
+                try historyStore.withReadingTransaction {
+                    let current = historyStore.revision
+                    if let prior = readingRevision,
+                       (!cacheNeedsReload && prior.cache != current.cache)
+                        || (!historyNeedsReload && prior.history != current.history) {
+                        guard liveData == nil else { throw ProfileStore.Conflict() }
+                        reloadReadingMaps(from: try historyStore.currentMaps())
+                    }
+                    operation()
+                    readingRevision = historyStore.revision
+                }
+            }
+        } catch is ProfileStore.Conflict {
+            accountError = Self.profileConflict
+        } catch {
+            readingError = "Couldn’t verify the saved accounts and readings. Check storage and reopen ShadowTracker."
+        }
+    }
+
     private func flushReadings() {
         commitPendingOwners()
+        guard pendingCacheWrite || pendingHistoryWrite || cacheNeedsReload || historyNeedsReload
+                || !replacedSources.isEmpty else { return }
+        withReadingCommit { savePendingReadings() }
+    }
+
+    /// Save the full account dictionaries once per batch, not once per response.
+    private func savePendingReadings() {
         recoverReadingStores()
         guard liveData == nil else { return }
         var replacements = Set<UUID>()
@@ -620,6 +654,7 @@ public final class UsageMonitorEngine: ObservableObject {
             }
             commitPendingOwners()
         }
+        if !pendingHistoryWrite && !pendingCacheWrite { pendingReadingIDs.removeAll(keepingCapacity: true) }
         updateReadingError()
     }
 
@@ -776,7 +811,8 @@ public final class UsageMonitorEngine: ObservableObject {
                 deferredDrafts[profile.id] = nil
                 pendingOwners[profile.id] = nil
                 replacedSources.remove(profile.id)
-                reloadAfterReplacement(profile.id, from: replacement)
+                reloadReadingMaps(replacing: profile.id, from: replacement)
+                readingRevision = historyStore.revision
                 retryCleanup()
             } catch is ProfileStore.Conflict {
                 accountError = Self.profileConflict
@@ -799,15 +835,16 @@ public final class UsageMonitorEngine: ObservableObject {
 
     // Reapply the ordinary ownership checks to the latest durable sibling data.
     // Keep only newer local observations from an unfinished batch ahead of it.
-    private func reloadAfterReplacement(_ id: UUID, from disk: UsageHistoryStore.ReadingMaps) {
+    private func reloadReadingMaps(replacing id: UUID? = nil, from disk: UsageHistoryStore.ReadingMaps) {
         snapshots = snapshots.filter { key, local in
-            guard key != id, pendingCacheWrite else { return false }
+            guard key != id, pendingCacheWrite, pendingReadingIDs.contains(key) else { return false }
             guard let saved = disk.cache[key] else { return true }
+            guard local.fetchedAt >= saved.fetchedAt else { return false }
             return (local.checkedAt ?? local.fetchedAt) > (saved.checkedAt ?? saved.fetchedAt)
         }
         var pending = [UUID: [UsageSample]]()
         if pendingHistoryWrite {
-            for (key, series) in history where key != id {
+            for (key, series) in history where key != id && pendingReadingIDs.contains(key) {
                 let latest = disk.history[key]?.last?.timestamp ?? .distantPast
                 let newer = series.filter { $0.timestamp > latest }
                 if !newer.isEmpty { pending[key] = newer }
@@ -816,20 +853,20 @@ public final class UsageMonitorEngine: ObservableObject {
         history = pending
         legacySnapshots.removeAll()
         withheldHistory.removeAll()
-        excludedHistory.remove(id)
+        if let id { excludedHistory.remove(id) }
         cacheNeedsReload = true
         historyNeedsReload = true
         matchedCacheIDs.removeAll()
         checkedSources = checkedSources.filter { snapshots[$0.key] != nil }
         // Only a verified legacy reconnect can retain this row without a cache.
-        if disk.history[id] != nil { matchedCacheIDs.insert(id) }
+        if let id, disk.history[id] != nil { matchedCacheIDs.insert(id) }
         recoverReadingStores()
     }
 
     private func connect(_ profile: AccountProfile, snapshot: UsageSnapshot?) {
         guard profile.isEnabled else { return }
         if let snapshot, snapshot.accountID == profile.id, snapshot.provider == profile.provider, snapshot.state == .ok {
-            record(snapshot)
+            record(snapshot, for: profile)
             flushReadings()
         } else {
             enqueue(profile)
@@ -957,6 +994,7 @@ public final class UsageMonitorEngine: ObservableObject {
         let oldPin = profiles.first(where: \.isPinnedToMenuBar)?.id
         let newPin = updated.first(where: \.isPinnedToMenuBar)?.id
         let hadEnabled = profiles.contains(where: \.isEnabled)
+        fingerprints.removeAll(keepingCapacity: true)
         profiles = updated
         if oldPin != newPin {
             if newPin != nil {

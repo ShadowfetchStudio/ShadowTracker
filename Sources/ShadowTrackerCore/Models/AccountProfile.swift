@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// How ShadowTracker locates credentials for a specific account profile.
@@ -16,6 +17,19 @@ public enum AuthSource: Codable, Hashable, Sendable {
     case webSession(keychainAccount: String)
     /// Invoke a provider CLI with optional custom environment variables (e.g. MUSE_HOME, CODEX_HOME).
     case cliProfile(executablePath: String?, environment: [String: String])
+
+    // App-owned references rotate at reconnect. Their migration requires
+    // matching provider and verified identity instead of a stable local path.
+    var readingFingerprint: Data? {
+        switch self {
+        case .manualToken, .webSession: return nil
+        default:
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = .sortedKeys
+            guard let bytes = try? encoder.encode(self) else { return nil }
+            return Data(SHA256.hash(data: bytes))
+        }
+    }
 
     public var summary: String {
         switch self {
