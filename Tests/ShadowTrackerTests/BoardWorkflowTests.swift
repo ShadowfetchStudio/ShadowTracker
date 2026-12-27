@@ -71,7 +71,9 @@ final class BoardWorkflowTests: XCTestCase {
         }
         for i in seeded.indices { seeded[i].sourceFingerprint = AuthSource.autoDetect.readingFingerprint }
         XCTAssertTrue(cache.saveCachedSnapshots(Dictionary(uniqueKeysWithValues: seeded.map { ($0.accountID, $0) })))
-        let sample = UsageSample(timestamp: old, primaryUsedPercent: 15, paceZone: .healthy)
+        var sample = UsageSample(timestamp: old, primaryUsedPercent: 15, paceZone: .healthy)
+        sample.seriesSource = AuthSource.autoDetect.readingFingerprint
+        sample.seriesIdentity = first.readingIdentity
         XCTAssertTrue(cache.saveHistory([first.id: [sample], second.id: [sample]]))
 
         let probe = BoardProbe(failures: mixed ? [first.id] : [first.id, second.id], observed: observed)

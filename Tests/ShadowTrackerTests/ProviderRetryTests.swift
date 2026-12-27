@@ -381,7 +381,11 @@ extension ProviderRetryTests {
                 } else {
                     XCTAssertTrue(store.saveCachedSnapshots([work.id: reading]))
                 }
-                let sample = UsageSample(timestamp: .now, primaryUsedPercent: 91, paceZone: .warning)
+                var sample = UsageSample(timestamp: .now, primaryUsedPercent: 91, paceZone: .warning)
+                if bound {
+                    sample.seriesSource = work.authSource.readingFingerprint
+                    sample.seriesIdentity = work.readingIdentity
+                }
                 XCTAssertTrue(store.saveHistory([work.id: [sample]]))
                 let probe = AntigravityProbe(defaultFile: folder.path) { _, _ in XCTFail("Unexpected secret read"); return nil }
                 let engine = open(folder, probe: probe)

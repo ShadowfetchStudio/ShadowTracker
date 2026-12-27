@@ -62,6 +62,12 @@ final class ReadingRecoveryTests: XCTestCase {
             snapshots[profile.id]?.sourceFingerprint = profile.authSource.readingFingerprint
             history[profile.id] = [UsageSample(timestamp: old, primaryUsedPercent: value, paceZone: .healthy)]
         }
+        for profile in profiles {
+            if let source = profile.authSource.readingFingerprint {
+                history[profile.id]?[0].seriesSource = source
+                history[profile.id]?[0].seriesIdentity = profile.readingIdentity
+            }
+        }
         XCTAssertTrue(store.saveCachedSnapshots(snapshots))
         XCTAssertTrue(store.saveHistory(history))
         return folder
@@ -565,7 +571,8 @@ extension ReadingRecoveryTests {
             cache[pinned.id]?.accountSelector = "Org"
             XCTAssertTrue(store.saveCachedSnapshots(cache))
             var samples = try store.readHistory()
-            samples[pinned.id]?[0].recoveryOwner = .init(provider: .antigravity, identifier: observed, selector: selector)
+            samples[pinned.id]?[0].recoveryOwner = .init(provider: .antigravity, identifier: observed, selector: selector,
+                                                         sourceFingerprint: pinned.authSource.readingFingerprint)
             XCTAssertTrue(store.saveHistory(samples))
             let engine = open(folder)
             XCTAssertEqual(engine.history[a.id]?.map(\.primaryUsedPercent) ?? [], keep ? [11] : [])
@@ -891,6 +898,10 @@ extension ReadingRecoveryTests {
             let store = UsageHistoryStore(baseDirectory: folder)
             var cache = try store.readCachedSnapshots()
             cache[a.id] = nil
+            var legacy = try store.readHistory()
+            legacy[a.id]?[0].seriesSource = nil
+            legacy[a.id]?[0].seriesIdentity = nil
+            XCTAssertTrue(store.saveHistory(legacy))
             if partial { XCTAssertTrue(store.saveCachedSnapshots(cache)) }
             else { try FileManager.default.removeItem(at: folder.appendingPathComponent("snapshot_cache.json")) }
             let stale = open(folder, probe: Probe(offline: true))
@@ -992,6 +1003,7 @@ extension ReadingRecoveryTests {
                 let source = try XCTUnwrap(series[work.id]?.last?.seriesSource)
                 var older = UsageSample(timestamp: .now.addingTimeInterval(-3600), primaryUsedPercent: 55, paceZone: .healthy)
                 older.seriesSource = source
+                older.seriesIdentity = series[work.id]?.last?.seriesIdentity
                 series[work.id] = [older]
                 XCTAssertTrue(store.saveHistory(series))
                 if empty { XCTAssertTrue(store.saveCachedSnapshots([:])) }
@@ -1025,6 +1037,10 @@ extension ReadingRecoveryTests {
                     let store = UsageHistoryStore(baseDirectory: folder)
                     var work = try XCTUnwrap(store.readCachedSnapshots()[a.id])
                     work.sourceFingerprint = nil
+                    var trend = try store.readHistory()
+                    trend[a.id]?[0].seriesSource = nil
+                    trend[a.id]?[0].seriesIdentity = nil
+                    XCTAssertTrue(store.saveHistory(trend))
                     if provider == .antigravity { work.accountSelector = "Org" }
                     if legacy {
                         let encoder = JSONEncoder()
@@ -1047,6 +1063,122 @@ extension ReadingRecoveryTests {
                         engine.stop()
                         XCTAssertEqual(try store.readHistory()[a.id]?.map(\.primaryUsedPercent), [step == 0 ? 11 : 42])
                     }
+                }
+            }
+        }
+    }
+}
+
+extension ReadingRecoveryTests {
+    func testHistoryOnlyRestoreCannotBorrowCurrentCacheIdentity() async throws {
+        for pinned in [true, false] {
+            for oldOwner in [true, false] {
+                var personal = a
+                personal.authSource = .customDirectory(path: "/fixture/personal")
+                personal.isPinnedToMenuBar = pinned
+                let folder = try seed([personal, b])
+                let store = UsageHistoryStore(baseDirectory: folder)
+                let engine = open(folder)
+                await engine.refreshAll()
+                engine.stop()
+                var work = UsageSample(timestamp: .now.addingTimeInterval(-3600),
+                                       primaryUsedPercent: 11, paceZone: .healthy)
+                if oldOwner {
+                    work.recoveryOwner = .init(provider: .codex, identifier: "work@example.test")
+                }
+                var trend = try store.readHistory()
+                trend[a.id] = [work]
+                XCTAssertTrue(store.saveHistory(trend))
+                let restored = open(folder)
+                XCTAssertEqual(restored.menuBarSummary.label, "58%")
+                XCTAssertNil(restored.history[a.id])
+                await restored.refreshAll()
+                restored.stop()
+                for _ in 0..<2 {
+                    let next = open(folder)
+                    XCTAssertEqual(next.history[a.id]?.map(\.primaryUsedPercent), [42])
+                    XCTAssertEqual(try store.readHistory()[a.id]?.map(\.primaryUsedPercent), [42])
+                    checkPaused(next.snapshots, next.history, "history-only restore")
+                    next.stop()
+                }
+            }
+        }
+    }
+}
+
+extension ReadingRecoveryTests {
+    func testMissingCacheCannotMixSwitchedProfileOrObservedOwnerAtSamePath() async throws {
+        for change in ["email", "provider", "observed", "same"] {
+            var work = a
+            work.authSource = .customDirectory(path: "/fixture/work")
+            if change == "observed" { work.accountIdentifier = nil }
+            let folder = try seed([work, b])
+            let store = UsageHistoryStore(baseDirectory: folder)
+            let engine = open(folder, probe: Probe(observedEmail: a.accountIdentifier))
+            await engine.refreshAll()
+            engine.stop()
+            var series = try store.readHistory()
+            var old = try XCTUnwrap(series[a.id]?.last)
+            old.timestamp = .now.addingTimeInterval(-3600)
+            old.primaryUsedPercent = 55
+            series[a.id] = [old]
+            XCTAssertTrue(store.saveHistory(series))
+            try FileManager.default.removeItem(at: folder.appendingPathComponent("snapshot_cache.json"))
+            if change == "email" || change == "provider" {
+                if change == "email" { work.accountIdentifier = "personal@example.test" }
+                else { work.provider = .muse }
+                try ProfileStore(baseDirectory: folder).saveProfiles([work, b])
+            }
+            let offline = open(folder, probe: Probe(offline: true))
+            await offline.refreshAll()
+            offline.stop()
+            let reported = change == "observed" ? "personal@example.test" : work.accountIdentifier
+            let current = UsageMonitorEngine(profileStore: ProfileStore(baseDirectory: folder),
+                                             historyStore: store, probes: [work.provider: Probe(observedEmail: reported)])
+            if change == "email" || change == "provider" { XCTAssertNil(current.history[a.id]) }
+            await current.refreshAll()
+            current.stop()
+            let expected: [Double] = change == "same" ? [55, 42] : (change == "observed" ? [55] : [42])
+            for _ in 0..<2 {
+                let next = open(folder)
+                XCTAssertEqual(next.history[a.id]?.map(\.primaryUsedPercent), expected, change)
+                XCTAssertEqual(try store.readHistory()[a.id]?.map(\.primaryUsedPercent), expected, change)
+                if change == "observed" { XCTAssertNil(next.snapshots[a.id]?.primaryWindow) }
+                next.stop()
+            }
+        }
+    }
+
+    func testAbsentOrEmptyRepairAfterSuccessRetainsIndependentlyVerifiedPrefix() async throws {
+        for empty in [true, false] {
+            for stopBeforeRepair in [true, false] {
+                let folder = try seed([a, b])
+                let store = UsageHistoryStore(baseDirectory: folder)
+                let first = open(folder)
+                await first.refreshAll()
+                first.stop()
+                var samples = try store.readHistory()
+                var earlier = try XCTUnwrap(samples[a.id]?.last)
+                earlier.timestamp = .now.addingTimeInterval(-3600)
+                earlier.primaryUsedPercent = 55
+                samples[a.id] = [earlier]
+                XCTAssertTrue(store.saveHistory(samples))
+                let url = folder.appendingPathComponent("snapshot_cache.json")
+                try Data("damaged".utf8).write(to: url)
+                let during = open(folder)
+                await during.refreshAll()
+                if stopBeforeRepair { during.stop() }
+                XCTAssertEqual(try store.readHistory()[a.id]?.map(\.primaryUsedPercent), [55, 42])
+                if empty { XCTAssertTrue(store.saveCachedSnapshots([:])) }
+                else { try FileManager.default.removeItem(at: url) }
+                if !stopBeforeRepair { during.stop() }
+                for _ in 0..<2 {
+                    let next = open(folder)
+                    XCTAssertEqual(next.history[a.id]?.map(\.primaryUsedPercent), [55, 42])
+                    await next.refreshAll()
+                    next.stop()
+                    XCTAssertEqual(try store.readHistory()[a.id]?.map(\.primaryUsedPercent), [55, 42])
+                    XCTAssertEqual(try store.readHistory()[b.id]?.map(\.primaryUsedPercent), [73])
                 }
             }
         }

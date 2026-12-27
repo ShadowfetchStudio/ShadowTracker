@@ -102,6 +102,15 @@ public struct AccountProfile: Identifiable, Codable, Hashable, Sendable {
 }
 
 extension AccountProfile {
+    // A provider or signed-in user may change without changing the folder.
+    // Keep this separate from the path marker so a missing cache does not
+    // make another user's trend look like a match.
+    var readingIdentity: Data {
+        let value = accountIdentifier ?? ""
+        let canonical = value.contains("@") ? value.lowercased() : value
+        return Data(SHA256.hash(data: Data((provider.rawValue + "\0" + canonical).utf8)))
+    }
+
     /// Moving an account changes its row, never the fields an editor can save.
     public func matchesEditor(_ original: AccountProfile?) -> Bool {
         guard var original else { return false }

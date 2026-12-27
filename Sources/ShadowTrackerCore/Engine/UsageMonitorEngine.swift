@@ -234,19 +234,25 @@ public final class UsageMonitorEngine: ObservableObject {
                     withheldHistory[id] = samples
                     continue
                 }
-                let source = samples.last?.seriesSource
-                // A source-bound series can outlive a missing snapshot. A
-                // recovery point proves only itself, never the older prefix.
-                let belongs = source != nil && source == sourceFingerprint(for: profile)
-                let provenSeries = belongs && samples.last?.recoveryOwner == nil
-                let paired = matchedCacheIDs.contains(id) && (source == nil || belongs)
-                let allowSeries = !excludedHistory.contains(id) && (paired || provenSeries)
+                // The newest ordinary point owns its prefix. A point made
+                // during cache repair carries separate evidence and cannot
+                // certify, or invalidate, earlier observations.
+                let prefix = samples.last { $0.recoveryOwner == nil }
+                let localSource = sourceFingerprint(for: profile)
+                let provenSeries: Bool
+                if let localSource {
+                    provenSeries = prefix?.seriesSource == localSource
+                        && prefix?.seriesIdentity == identityFingerprint(for: profile)
+                } else {
+                    provenSeries = prefix?.seriesSource == nil && matchedCacheIDs.contains(id)
+                }
+                let allowSeries = !excludedHistory.contains(id) && provenSeries
                 var owner: UsageSample.RecoveryOwner?
                 let verified = samples.filter { sample in
                     if let tag = sample.recoveryOwner {
                         if owner == nil { owner = recoveryOwner(for: profile) }
                         // A legacy selector in isolation cannot identify its file.
-                        if tag.sourceFingerprint == nil && !matchedCacheIDs.contains(id) { return false }
+                        if tag.sourceFingerprint == nil && (localSource != nil || !matchedCacheIDs.contains(id)) { return false }
                         return tag.matches(owner)
                     }
                     return !cacheNeedsReload && allowSeries
@@ -288,9 +294,10 @@ public final class UsageMonitorEngine: ObservableObject {
     private func recoveryOwner(for profile: AccountProfile) -> UsageSample.RecoveryOwner? {
         var selector: String?
         if case .multiAccountFile(_, let key) = profile.authSource, !key.isEmpty { selector = key }
-        guard let identifier = profile.accountIdentifier.flatMap({ $0.isEmpty ? nil : $0 }) ?? selector else {
-            return nil
-        }
+        let identifier = profile.accountIdentifier.flatMap { $0.isEmpty ? nil : $0 } ?? selector ?? ""
+        // A local export without a username still needs its own recovery
+        // marker so it cannot identify measurements preceding a cache failure.
+        guard !identifier.isEmpty || sourceFingerprint(for: profile) != nil else { return nil }
         return .init(provider: profile.provider, identifier: identifier, selector: selector,
                      sourceFingerprint: sourceFingerprint(for: profile))
     }
@@ -298,6 +305,16 @@ public final class UsageMonitorEngine: ObservableObject {
     // The saved source is immutable between profile commits. Compute this
     // once per source, including when validating the cache and trend together.
     private var fingerprints: [AuthSource: Data] = [:]
+    private var identities: [UUID: (identifier: String?, digest: Data)] = [:]
+
+    private func identityFingerprint(for profile: AccountProfile) -> Data {
+        if let entry = identities[profile.id], entry.identifier == profile.accountIdentifier {
+            return entry.digest
+        }
+        let digest = profile.readingIdentity
+        identities[profile.id] = (profile.accountIdentifier, digest)
+        return digest
+    }
 
     private func sourceFingerprint(for profile: AccountProfile) -> Data? {
         let source = profile.authSource
@@ -500,6 +517,10 @@ public final class UsageMonitorEngine: ObservableObject {
             }
             guard let raw else { return nil }
             let result = self.checkedReading(raw, for: current)
+            // An export can arrive after a reconnect has loaded a newer
+            // sibling observation. Keep that quota and its trend together.
+            if result.state.isUsable, let saved = self.snapshots[current.id],
+               saved.fetchedAt > result.fetchedAt, saved.hasCurrentUsage() { return saved }
             self.record(result, for: current, checkedAt: Date())
             return result
         }
@@ -557,9 +578,9 @@ public final class UsageMonitorEngine: ObservableObject {
         if let checkedAt { snapshot.checkedAt = checkedAt }
         checkedSources[id] = sourceFingerprint(for: current)
         if snapshot.hasCurrentUsage(), !replacedSources.contains(id) { legacySnapshots[id] = nil }
-        if cacheNeedsReload, !replacedSources.contains(id), snapshot.hasCurrentUsage(),
+        if checkedSources[id] != nil, !replacedSources.contains(id), snapshot.hasCurrentUsage(),
            (current.accountIdentifier ?? "").isEmpty,
-           let observed = snapshot.accountSelector ?? snapshot.accountEmail, !observed.isEmpty {
+           let observed = snapshot.accountEmail ?? snapshot.accountSelector, !observed.isEmpty {
             var resolved = current
             resolved.accountIdentifier = observed
             pendingOwners[id] = recoveryOwner(for: resolved)
@@ -572,6 +593,8 @@ public final class UsageMonitorEngine: ObservableObject {
         if let primary = snapshot.currentWindow(),
            (history[id]?.last?.timestamp ?? .distantPast) < snapshot.fetchedAt {
 
+            let resolved = includingPendingOwner(current)
+            let recovery = cacheNeedsReload ? recoveryOwner(for: resolved) : nil
             historyStore.recordSample(
                 accountID: id,
                 usedPercent: primary.usedPercent,
@@ -579,10 +602,11 @@ public final class UsageMonitorEngine: ObservableObject {
                 now: snapshot.fetchedAt,
                 into: &history,
                 persist: false,
-                seriesSource: cacheNeedsReload && withheldHistory[id] != nil ? nil : checkedSources[id]
+                seriesSource: recovery == nil ? checkedSources[id] : nil,
+                seriesIdentity: recovery == nil && checkedSources[id] != nil ? identityFingerprint(for: resolved) : nil
             )
-            if cacheNeedsReload, let index = history[id]?.indices.last {
-                history[id]?[index].recoveryOwner = recoveryOwner(for: includingPendingOwner(current))
+            if let recovery, let index = history[id]?.indices.last {
+                history[id]?[index].recoveryOwner = recovery
             }
             pendingHistoryWrite = true
         }
@@ -839,7 +863,10 @@ public final class UsageMonitorEngine: ObservableObject {
         snapshots = snapshots.filter { key, local in
             guard key != id, pendingCacheWrite, pendingReadingIDs.contains(key) else { return false }
             guard let saved = disk.cache[key] else { return true }
-            guard local.fetchedAt >= saved.fetchedAt else { return false }
+            if local.fetchedAt != saved.fetchedAt { return local.fetchedAt > saved.fetchedAt }
+            // A later check of the same capture cannot establish a different
+            // quota. Keep the committed value on ties, but retain failed checks.
+            if local.state == .ok && saved.state == .ok { return false }
             return (local.checkedAt ?? local.fetchedAt) > (saved.checkedAt ?? saved.fetchedAt)
         }
         var pending = [UUID: [UsageSample]]()
@@ -995,6 +1022,7 @@ public final class UsageMonitorEngine: ObservableObject {
         let newPin = updated.first(where: \.isPinnedToMenuBar)?.id
         let hadEnabled = profiles.contains(where: \.isEnabled)
         fingerprints.removeAll(keepingCapacity: true)
+        identities.removeAll(keepingCapacity: true)
         profiles = updated
         if oldPin != newPin {
             if newPin != nil {

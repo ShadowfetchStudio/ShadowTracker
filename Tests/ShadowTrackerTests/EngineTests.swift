@@ -120,6 +120,9 @@ final class EngineTests: XCTestCase {
         let f = try fixture(profiles: [profile], probe: probe)
         await f.engine.refreshAll()
         let good = try XCTUnwrap(f.engine.snapshots[profile.id])
+        // A successful local reading establishes its reported identity before
+        // the cache can disappear. No subsequent failure may change it.
+        XCTAssertEqual(f.engine.profiles.first?.accountIdentifier, "active@example.invalid")
         for _ in 0..<2 {
             await f.engine.refreshAll(force: true)
             let unavailable = try XCTUnwrap(f.engine.snapshots[profile.id])
@@ -134,10 +137,23 @@ final class EngineTests: XCTestCase {
         XCTAssertTrue(f.engine.snapshots[profile.id]?.windows.isEmpty == true)
         let local = await f.engine.verifyAccount(profile)
         XCTAssertFalse(local.isVerified)
-        XCTAssertNil(f.engine.profiles.first?.accountIdentifier)
+        XCTAssertEqual(f.engine.profiles.first?.accountIdentifier, "active@example.invalid")
         XCTAssertNil(f.engine.menuBarSummary.label)
         await f.engine.refreshAll()
         XCTAssertEqual(f.engine.menuBarSummary.label, "53%")
+    }
+
+    func testUnverifiedFirstResponseNeverBindsAnAccountIdentifier() async throws {
+        for state in [AccountHealthState.localOnly(reason: "No live data"),
+                      .error(message: "Offline"), .authRequired(message: "Sign in")] {
+            let profile = AccountProfile(provider: .codex, label: "Work")
+            let f = try fixture(profiles: [profile], probe: MeterProbe([state]))
+            let result = await f.engine.verifyAccount(profile)
+            XCTAssertFalse(result.isVerified)
+            XCTAssertNil(f.engine.profiles.first?.accountIdentifier)
+            XCTAssertNil(try f.store.readProfiles().first?.accountIdentifier)
+            XCTAssertNil(f.engine.menuBarSummary.label)
+        }
     }
 
     func testChangedCLIEmailNeverReplacesAnExistingAccountHistory() async throws {

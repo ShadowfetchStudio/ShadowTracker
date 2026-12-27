@@ -142,13 +142,18 @@ extension ProfileConflictTests {
         return result
     }
 
-    private func samples(_ amounts: [Double], age: TimeInterval = 0) -> [UsageSample] {
+    private func samples(_ amounts: [Double], for account: AccountProfile, age: TimeInterval = 0) -> [UsageSample] {
         let latest = floor(Date().timeIntervalSince1970) - age
-        return amounts.enumerated().map { index, amount in
+        var series = amounts.enumerated().map { index, amount in
             let observed = latest - Double(amounts.count - index - 1) * 3600
             return UsageSample(timestamp: Date(timeIntervalSince1970: observed), primaryUsedPercent: amount,
                                paceZone: .healthy)
         }
+        if let last = series.indices.last {
+            series[last].seriesSource = account.authSource.readingFingerprint
+            series[last].seriesIdentity = account.readingIdentity
+        }
+        return series
     }
 
     private func files(_ root: URL) throws -> [String: Data] {
@@ -162,7 +167,7 @@ extension ProfileConflictTests {
     private func siblingFixture() async throws -> (URL, UsageMonitorEngine, AccountProfile) {
         let root = try fixture([work, other])
         let disk = UsageHistoryStore(baseDirectory: root)
-        XCTAssertTrue(disk.saveHistory([other.id: samples([55], age: 10800)]))
+        XCTAssertTrue(disk.saveHistory([other.id: samples([55], for: other, age: 10800)]))
         let engine = open(root)
         await engine.refreshAll()
         let bound = try XCTUnwrap(engine.profiles.first)
@@ -175,7 +180,7 @@ extension ProfileConflictTests {
         cache[other.id] = snapshot(other, 78)
         XCTAssertTrue(disk.saveCachedSnapshots(cache))
         var trends = try disk.readHistory()
-        trends[other.id] = samples([55, 61, 68, 78])
+        trends[other.id] = samples([55, 61, 68, 78], for: other)
         XCTAssertTrue(disk.saveHistory(trends))
         return (root, engine, bound)
     }
@@ -231,7 +236,7 @@ extension ProfileConflictTests {
         let root = try fixture([original])
         let disk = UsageHistoryStore(baseDirectory: root)
         XCTAssertTrue(disk.saveCachedSnapshots([original.id: snapshot(original, 11)]))
-        XCTAssertTrue(disk.saveHistory([original.id: samples([11])]))
+        XCTAssertTrue(disk.saveHistory([original.id: samples([11], for: original)]))
         let stale = open(root)
         let newer = open(root)
         var personal = original
@@ -307,18 +312,24 @@ extension ProfileConflictTests {
     }
 
     private actor DelayedProbe: ProviderProbe {
-        let kind = ProviderKind.codex
+        let kind: ProviderKind
         let blocked: UUID
+        let reading: UsageSnapshot?
         var waiting = false
         private var resume: CheckedContinuation<Void, Never>?
 
-        init(blocked: UUID) { self.blocked = blocked }
+        init(blocked: UUID, reading: UsageSnapshot? = nil) {
+            self.blocked = blocked
+            self.reading = reading
+            self.kind = reading?.provider ?? .codex
+        }
 
         func fetchUsage(for profile: AccountProfile) async -> UsageSnapshot {
             if profile.id == blocked {
                 waiting = true
                 await withCheckedContinuation { resume = $0 }
             }
+            if let reading, reading.accountID == profile.id { return reading }
             return UsageSnapshot(accountID: profile.id, provider: kind,
                                  windows: [QuotaWindow(id: "day", title: "Day", usedPercent: 65)])
         }
@@ -334,7 +345,7 @@ extension ProfileConflictTests {
         sibling.isEnabled = true
         let root = try fixture([work, sibling])
         let disk = UsageHistoryStore(baseDirectory: root)
-        XCTAssertTrue(disk.saveHistory([sibling.id: samples([22], age: 7200)]))
+        XCTAssertTrue(disk.saveHistory([sibling.id: samples([22], for: sibling, age: 7200)]))
         XCTAssertTrue(disk.saveCachedSnapshots([sibling.id: snapshot(sibling, 22, age: 7200)]))
         let probe = DelayedProbe(blocked: work.id)
         let engine = UsageMonitorEngine(profileStore: ProfileStore(baseDirectory: root), historyStore: disk,
@@ -384,7 +395,7 @@ extension ProfileConflictTests {
         for (index, row) in profiles.enumerated() {
             let value: Double = index == 0 ? 11 : 73
             cached[row.id] = snapshot(row, value, age: 7200)
-            trends[row.id] = samples([value], age: 7200)
+            trends[row.id] = samples([value], for: row, age: 7200)
         }
         XCTAssertTrue(store.saveCachedSnapshots(cached))
         XCTAssertTrue(store.saveHistory(trends))
@@ -538,6 +549,115 @@ extension ProfileConflictTests {
             XCTAssertEqual(reopened.history[work.id]?.map(\.primaryUsedPercent), [91])
             XCTAssertEqual(reopened.history[sibling.id]?.map(\.primaryUsedPercent), [73])
             reopened.stop()
+        }
+    }
+}
+
+extension ProfileConflictTests {
+    // CX21. A reconnect reloads the cache while a different account's
+    // status-line export is in flight. Its capture time, not its arrival,
+    // determines which observation wins.
+    func testDelayedExportAcrossSiblingReconnectUsesLatestCaptureThroughTwoRestarts() async throws {
+        for mode in [MenuBarStyle.iconAndPinned, .iconAndLowest] {
+            for newer in [false, true] {
+                let first = AccountProfile(provider: .claude, label: "Work", authSource: .customDirectory(path: "/fixture/a"))
+                let second = AccountProfile(provider: .claude, label: "Other", authSource: .customDirectory(path: "/fixture/b"),
+                                            isPinnedToMenuBar: true, sortOrder: 1)
+                let root = try fixture([first, second])
+                let disk = UsageHistoryStore(baseDirectory: root)
+                XCTAssertTrue(disk.saveCachedSnapshots([:]))
+                let epoch = Int(Date().timeIntervalSince1970)
+                func export(_ value: Int, age: Int) throws -> UsageSnapshot {
+                    let json: [String: Any] = ["captured_at": epoch - age, "rate_limits": [
+                        "five_hour": ["used_percentage": value, "resets_at": epoch + 9000]
+                    ]]
+                    return try XCTUnwrap(ClaudeProbe.parseStatusLine(data: JSONSerialization.data(withJSONObject: json),
+                                                                    accountID: second.id))
+                }
+                let seed = open(root)
+                seed.settings.menuBarStyle = mode
+                XCTAssertTrue(seed.updateProfile(second, verifiedSnapshot: try export(14, age: 1950)))
+                seed.stop()
+                let held = try export(newer ? 92 : 24, age: newer ? 10 : 1400)
+                let probe = DelayedProbe(blocked: second.id, reading: held)
+                let engine = UsageMonitorEngine(profileStore: ProfileStore(baseDirectory: root), historyStore: disk,
+                                                probes: [.claude: probe], deleteToken: { _ in false })
+                let request = Task { await engine.refreshAccount(second) }
+                await waitForPendingProbe(probe)
+                let latest = open(root)
+                XCTAssertTrue(latest.updateProfile(second, verifiedSnapshot: try export(74, age: 60)))
+                latest.stop()
+                var changed = first
+                changed.authSource = .customDirectory(path: "/fixture/c")
+                XCTAssertTrue(engine.updateProfile(changed, verifiedSnapshot: snapshot(changed, 42, age: 50)))
+                XCTAssertEqual(engine.menuBarSummary.label, "26%")
+                await probe.release()
+                await request.value
+                engine.stop()
+                let expected: Double = newer ? 92 : 74
+                XCTAssertEqual(try disk.readCachedSnapshots()[second.id]?.currentWindow()?.usedPercent, expected)
+                XCTAssertEqual(try disk.readHistory()[second.id]?.last?.primaryUsedPercent, expected)
+                for current in [engine, open(root), open(root)] {
+                    XCTAssertEqual(current.menuBarSummary.label, newer ? "8%" : "26%")
+                    XCTAssertEqual(current.snapshots[second.id]?.currentWindow()?.usedPercent, expected)
+                    XCTAssertEqual(current.history[second.id]?.last?.primaryUsedPercent, expected)
+                    current.stop()
+                }
+            }
+        }
+    }
+
+    // REL-23. Observation times can differ by less than the precision of the
+    // ISO timestamp. Completion, cancellation and pruning must all agree.
+    func testSubsecondObservationsMergeByCaptureTimeAndPreferDiskOnTies() async throws {
+        enum Finish { case complete, stop, expire }
+        for finish in [Finish.complete, .stop, .expire] {
+            for (pending, saved) in [(0.1, 0.9), (0.1, 0.1), (0.9, 0.1)] {
+                var sibling = other
+                sibling.isEnabled = true
+                let root = try populated([work, sibling])
+                let disk = UsageHistoryStore(baseDirectory: root)
+                let second = Date(timeIntervalSince1970: floor(Date().timeIntervalSince1970) - 10)
+                var local = snapshot(work, 27)
+                local.fetchedAt = second.addingTimeInterval(pending)
+                var durable = snapshot(work, 19)
+                durable.fetchedAt = second.addingTimeInterval(saved)
+                let probe = DelayedProbe(blocked: sibling.id, reading: local)
+                let engine = UsageMonitorEngine(profileStore: ProfileStore(baseDirectory: root), historyStore: disk,
+                                                probes: [.codex: probe], deleteToken: { _ in false })
+                let batch = Task { await engine.refreshAll() }
+                await waitForPendingProbe(probe)
+                let end = ContinuousClock.now + .seconds(2)
+                while engine.snapshots[work.id]?.fetchedAt != local.fetchedAt, ContinuousClock.now < end {
+                    await Task.yield()
+                }
+                XCTAssertEqual(engine.snapshots[work.id]?.fetchedAt, local.fetchedAt)
+                let latest = open(root)
+                XCTAssertTrue(latest.updateProfile(work, verifiedSnapshot: durable))
+                latest.stop()
+                XCTAssertEqual(try disk.readCachedSnapshots()[work.id]?.fetchedAt, durable.fetchedAt)
+                XCTAssertEqual(try disk.readHistory()[work.id]?.last?.timestamp, durable.fetchedAt)
+                let expected = pending > saved ? local : durable
+                switch finish {
+                case .complete: break
+                case .stop: engine.stop()
+                case .expire:
+                    engine.expireHistory(now: Date().addingTimeInterval(47 * 3600))
+                    XCTAssertEqual(try disk.readHistory()[work.id]?.last?.primaryUsedPercent, expected.primaryWindow?.usedPercent)
+                }
+                await probe.release()
+                await batch.value
+                engine.stop()
+                for current in [engine, open(root), open(root)] {
+                    let observation = current.snapshots[work.id]
+                    let point = current.history[work.id]?.last
+                    XCTAssertEqual(observation?.fetchedAt, expected.fetchedAt)
+                    XCTAssertEqual(observation?.primaryWindow?.usedPercent, expected.primaryWindow?.usedPercent)
+                    XCTAssertEqual(point?.timestamp, expected.fetchedAt)
+                    XCTAssertEqual(point?.primaryUsedPercent, expected.primaryWindow?.usedPercent)
+                    current.stop()
+                }
+            }
         }
     }
 }

@@ -115,6 +115,8 @@ public struct UsageSnapshot: Identifiable, Codable, Hashable, Sendable {
     public var credits: CreditsInfo?
     public var state: AccountHealthState
     public var fetchedAt: Date
+    // Storage folds this back into the ISO date before returning a reading.
+    var observationFraction: TimeInterval?
     /// A failed check or a local export may retain a reading from an earlier time.
     public var checkedAt: Date?
     /// Earliest next check after a provider rate limit, including across relaunches.
@@ -156,6 +158,7 @@ public struct UsageSnapshot: Identifiable, Codable, Hashable, Sendable {
 /// Lightweight historical sample for 48-hour sparklines.
 public struct UsageSample: Codable, Hashable, Sendable {
     public var timestamp: Date
+    var observationFraction: TimeInterval?
     public var primaryUsedPercent: Double
     public var paceZone: PaceZone
 
@@ -182,6 +185,7 @@ public struct UsageSample: Codable, Hashable, Sendable {
     // A series carries its connection on the newest point, including exports
     // with no email. Recovery observations can also carry their own owner.
     var seriesSource: Data?
+    var seriesIdentity: Data?
 
     public init(timestamp: Date, primaryUsedPercent: Double, paceZone: PaceZone) {
         self.timestamp = timestamp

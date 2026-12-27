@@ -1,5 +1,20 @@
 import Foundation
 
+// Keep the existing ISO-8601 fields readable by older clients. Only the
+// fractional part is additional, so it can never override a repaired date.
+private extension Date {
+    var observationFraction: TimeInterval? {
+        let seconds = timeIntervalSinceReferenceDate
+        let fraction = seconds - floor(seconds)
+        return fraction > 0 ? fraction : nil
+    }
+
+    func restoringFraction(_ fraction: TimeInterval?) -> Date {
+        guard let fraction, (0..<1).contains(fraction), observationFraction == nil else { return self }
+        return addingTimeInterval(fraction)
+    }
+}
+
 /// Persists latest snapshots (stale-while-revalidate cache) and 48-hour sparkline samples.
 public final class UsageHistoryStore: @unchecked Sendable {
     public let baseDirectory: URL
@@ -45,6 +60,15 @@ public final class UsageHistoryStore: @unchecked Sendable {
     private struct SnapshotCache: Codable {
         let format: Int
         let readings: [UsageSnapshot]
+
+        init(readings: [UsageSnapshot]) {
+            format = 2
+            self.readings = readings.map { reading in
+                var stored = reading
+                stored.observationFraction = reading.fetchedAt.observationFraction
+                return stored
+            }
+        }
     }
 
     func readCachedSnapshots(repair: Bool = true) throws -> [UUID: UsageSnapshot] {
@@ -65,7 +89,9 @@ public final class UsageHistoryStore: @unchecked Sendable {
         }
         var unique = [UUID: UsageSnapshot]()
         var ambiguous = Set<UUID>()
-        for reading in safe {
+        for var reading in safe {
+            reading.fetchedAt = reading.fetchedAt.restoringFraction(reading.observationFraction)
+            reading.observationFraction = nil
             let id = reading.accountID
             if let previous = unique[id] {
                 if reading.fetchedAt < previous.fetchedAt { continue }
@@ -80,7 +106,7 @@ public final class UsageHistoryStore: @unchecked Sendable {
         // Equally recent, conflicting values cannot establish a current quota.
         for id in ambiguous { unique[id] = nil }
         if repair && (legacy || unique.count != safe.count) {
-            try writeLocked(SnapshotCache(format: 2, readings: Array(unique.values)), at: cacheURL)
+            try writeLocked(SnapshotCache(readings: Array(unique.values)), at: cacheURL)
         }
         return unique
     }
@@ -102,7 +128,7 @@ public final class UsageHistoryStore: @unchecked Sendable {
 
     @discardableResult
     public func saveCachedSnapshots(_ snapshots: [UUID: UsageSnapshot]) -> Bool {
-        write(SnapshotCache(format: 2, readings: Array(snapshots.values)), at: cacheURL)
+        write(SnapshotCache(readings: Array(snapshots.values)), at: cacheURL)
     }
 
     public func loadHistory() -> [UUID: [UsageSample]] {
@@ -115,14 +141,21 @@ public final class UsageHistoryStore: @unchecked Sendable {
         let raw = try read([String: [UsageSample]].self, at: historyURL) ?? [:]
         let cutoff = Date().addingTimeInterval(-48 * 3600)
         var result: [UUID: [UsageSample]] = [:]
+        var needsRepair = false
         for (key, samples) in raw {
-            if let id = UUID(uuidString: key) {
-                let recent = samples.filter { $0.timestamp >= cutoff }
-                if !recent.isEmpty { result[id] = Array(recent.suffix(144)) }
+            guard let id = UUID(uuidString: key) else { needsRepair = true; continue }
+            let recent = samples.compactMap { sample -> UsageSample? in
+                var point = sample
+                point.timestamp = point.timestamp.restoringFraction(point.observationFraction)
+                point.observationFraction = nil
+                return point.timestamp >= cutoff ? point : nil
             }
+            if !recent.isEmpty { result[id] = Array(recent.suffix(144)) }
+            if key != id.uuidString || recent.count != samples.count || recent.count > 144 { needsRepair = true }
         }
-        let filtered = Self.keyed(result)
-        if repair && filtered != raw { try writeLocked(filtered, at: historyURL) }
+        if repair && (needsRepair || result.count != raw.count) {
+            try writeLocked(Self.keyed(result), at: historyURL)
+        }
         return result
     }
 
@@ -201,14 +234,19 @@ public final class UsageHistoryStore: @unchecked Sendable {
         now: Date = Date(),
         into history: inout [UUID: [UsageSample]],
         persist: Bool = true,
-        seriesSource: Data? = nil
+        seriesSource: Data? = nil,
+        seriesIdentity: Data? = nil
     ) {
         let cutoff = now.addingTimeInterval(-48 * 3600)
         var series = history[accountID] ?? []
         series.removeAll { $0.timestamp < cutoff }
         var sample = UsageSample(timestamp: now, primaryUsedPercent: usedPercent, paceZone: paceZone)
         sample.seriesSource = seriesSource
-        if let last = series.indices.last { series[last].seriesSource = nil }
+        sample.seriesIdentity = seriesIdentity
+        if let last = series.indices.last {
+            series[last].seriesSource = nil
+            series[last].seriesIdentity = nil
+        }
         // Keep the newest reading in each 20-minute interval. Rolling the last
         // timestamp forward every minute used to erase long stretches of steady use.
         if let last = series.last, last.bucket == sample.bucket {
@@ -229,7 +267,15 @@ public final class UsageHistoryStore: @unchecked Sendable {
     }
 
     private static func keyed(_ history: [UUID: [UsageSample]]) -> [String: [UsageSample]] {
-        Dictionary(uniqueKeysWithValues: history.map { ($0.key.uuidString, $0.value) })
+        // Only the newest point participates in a concurrent merge. Earlier
+        // points occupy distinct twenty-minute buckets.
+        Dictionary(uniqueKeysWithValues: history.map { id, series in
+            var stored = series
+            if let last = stored.indices.last, let fraction = stored[last].timestamp.observationFraction {
+                stored[last].observationFraction = fraction
+            }
+            return (id.uuidString, stored)
+        })
     }
 
     private func read<T: Decodable>(_ type: T.Type, at url: URL) throws -> T? {

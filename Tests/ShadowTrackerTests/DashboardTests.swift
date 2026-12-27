@@ -115,8 +115,10 @@ final class DashboardTests: XCTestCase {
         enc.dateEncodingStrategy = .iso8601
         let cache = dir.appendingPathComponent("snapshot_cache.json")
         try enc.encode([old]).write(to: cache)
-        let current = UsageSample(timestamp: Date(), primaryUsedPercent: 25, paceZone: .healthy)
+        var current = UsageSample(timestamp: Date(), primaryUsedPercent: 25, paceZone: .healthy)
         var stale = current
+        current.seriesSource = a.authSource.readingFingerprint
+        current.seriesIdentity = a.readingIdentity
         stale.timestamp = Date().addingTimeInterval(-50 * 3600)
         XCTAssertTrue(history.saveHistory([a.id: [stale, current]]))
         let engine = UsageMonitorEngine(profileStore: store, historyStore: history, probes: [:])
