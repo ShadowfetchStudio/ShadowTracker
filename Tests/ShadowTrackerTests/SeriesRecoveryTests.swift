@@ -114,3 +114,286 @@ final class SeriesRecoveryTests: XCTestCase {
         }
     }
 }
+
+extension SeriesRecoveryTests {
+    @MainActor
+    private struct Export {
+        let root: URL
+        let profile: AccountProfile
+        // Captures on either side of this boundary remain fresh for the full test.
+        let boundary = (Int(Date().timeIntervalSince1970) - 10) / 1200 * 1200
+        var cache: URL { root.appendingPathComponent("snapshot_cache.json") }
+        var history: URL { root.appendingPathComponent("history_48h.json") }
+        var disk: UsageHistoryStore { UsageHistoryStore(baseDirectory: root) }
+
+        func open() -> UsageMonitorEngine {
+            UsageMonitorEngine(profileStore: ProfileStore(baseDirectory: root), historyStore: disk,
+                               probes: [.claude: ClaudeProbe()],
+                               deleteToken: { _ in XCTFail("Unexpected credential operation"); return false })
+        }
+
+        func poll(_ engine: UsageMonitorEngine, _ percent: Int?, at offset: Int) async throws {
+            var data = Data("invalid".utf8)
+            if let percent {
+                let payload: [String: Any] = ["captured_at": boundary + offset, "rate_limits": [
+                    "five_hour": ["used_percentage": percent, "resets_at": boundary + 9000]
+                ]]
+                data = try JSONSerialization.data(withJSONObject: payload)
+            }
+            try data.write(to: root.appendingPathComponent(ClaudeProbe.usageFileName))
+            await engine.refreshAll()
+        }
+
+        func verify(_ engine: UsageMonitorEngine, expected: [Double], _ scenario: String,
+                    file: StaticString = #filePath, line: UInt = #line) throws {
+            let id = profile.id
+            XCTAssertEqual(engine.history[id]?.map(\.primaryUsedPercent), expected, scenario, file: file, line: line)
+            XCTAssertEqual(try disk.readHistory()[id]?.map(\.primaryUsedPercent), expected, scenario, file: file, line: line)
+            for item in [engine.dashboardReadings[id], try disk.readCachedSnapshots()[id]] {
+                if let visible = item?.currentWindow()?.usedPercent {
+                    XCTAssertEqual(visible, expected.last, scenario, file: file, line: line)
+                }
+            }
+            if let headline = engine.menuBarSummary.label {
+                XCTAssertEqual(headline, "\(Int(100 - expected.last!))%", scenario, file: file, line: line)
+            }
+        }
+
+        func checkRestarts(_ expected: [Double], then refreshed: [Double], _ scenario: String) async throws {
+            for _ in 0..<2 {
+                let reopened = open()
+                try verify(reopened, expected: expected, scenario)
+                reopened.stop()
+            }
+            let later = open()
+            try await poll(later, 95, at: 8)
+            later.stop()
+            for _ in 0..<2 {
+                let reopened = open()
+                try verify(reopened, expected: refreshed, scenario)
+                XCTAssertEqual(reopened.menuBarSummary.label, "5%", scenario)
+                reopened.stop()
+            }
+        }
+    }
+
+    private func exportFixture() throws -> Export {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let profile = AccountProfile(provider: .claude, label: "Work", accountIdentifier: "work@example.test",
+                                     authSource: .customDirectory(path: root.path), isPinnedToMenuBar: true)
+        try ProfileStore(baseDirectory: root).saveProfiles([profile])
+        addTeardownBlock { try FileManager.default.removeItem(at: root) }
+        return Export(root: root, profile: profile)
+    }
+
+    // PRD-27. The trend can rule out a conflicting capture even when the
+    // corresponding cache entry is missing or no longer usable.
+    func testUnavailableSnapshotCannotAdmitConflictingOrOlderClaudeExport() async throws {
+        for mode in [MenuBarStyle.iconAndLowest, .iconAndPinned] {
+            for missing in [false, true] {
+                for offset in [4, 5] {
+                    let scenario = "\(mode), missing \(missing), capture \(offset)"
+                    let fixture = try exportFixture()
+                    let initial = fixture.open()
+                    initial.settings.menuBarStyle = mode
+                    try await fixture.poll(initial, 91, at: 5)
+                    XCTAssertEqual(initial.menuBarSummary.label, "9%", scenario)
+                    if !missing { try await fixture.poll(initial, nil, at: 6) }
+                    initial.stop()
+                    if missing { try FileManager.default.removeItem(at: fixture.cache) }
+                    let current = fixture.open()
+                    XCTAssertNil(current.menuBarSummary.label, scenario)
+                    try await fixture.poll(current, 11, at: offset)
+                    try fixture.verify(current, expected: [91], scenario)
+                    current.stop()
+                    try await fixture.checkRestarts([91], then: [95], scenario)
+                }
+            }
+        }
+    }
+
+    private enum CacheRepair: CaseIterable { case missing, empty, original }
+    private enum RepairOrder: CaseIterable { case cacheOnly, historyFirst, cacheFirst }
+
+    // PRD-28. Replay 73 from the preceding interval or one second before
+    // 80 in the same interval, including while both stores need repair.
+    func testCacheRepairRetainsLaterCapturesWithinAndAcrossIntervals() async throws {
+        for repair in CacheRepair.allCases {
+            for order in RepairOrder.allCases {
+                for offset in [-5, 4] {
+                    let scenario = "\(repair), \(order), capture \(offset)"
+                    let fixture = try exportFixture()
+                    let initial = fixture.open()
+                    try await fixture.poll(initial, 73, at: -5)
+                    try await fixture.poll(initial, 80, at: 5)
+                    try fixture.verify(initial, expected: [73, 80], scenario)
+                    initial.stop()
+                    let cache = try Data(contentsOf: fixture.cache)
+                    let history = try Data(contentsOf: fixture.history)
+                    let damaged = Data("[".utf8)
+                    try damaged.write(to: fixture.cache)
+                    if order != .cacheOnly { try damaged.write(to: fixture.history) }
+                    let current = fixture.open()
+                    try await fixture.poll(current, 73, at: offset)
+                    if order == .historyFirst {
+                        try history.write(to: fixture.history)
+                        current.retryCleanup()
+                    }
+                    if order != .cacheFirst {
+                        XCTAssertEqual(try fixture.disk.readHistory()[fixture.profile.id]?.map(\.primaryUsedPercent),
+                                       [73, 80], scenario)
+                    }
+                    switch repair {
+                    case .missing: try FileManager.default.removeItem(at: fixture.cache)
+                    case .empty: XCTAssertTrue(fixture.disk.saveCachedSnapshots([:]))
+                    case .original: try cache.write(to: fixture.cache)
+                    }
+                    current.retryCleanup()
+                    if order == .cacheFirst {
+                        try history.write(to: fixture.history)
+                        current.retryCleanup()
+                    }
+                    try fixture.verify(current, expected: [73, 80], scenario)
+                    current.stop()
+                    try await fixture.checkRestarts([73, 80], then: [73, 95], scenario)
+                }
+            }
+        }
+    }
+
+    func testDifferentOwnerIsNotBlockedByNewerWorkHistoryDuringCacheRepair() async throws {
+        let fixture = try exportFixture()
+        let initial = fixture.open()
+        try await fixture.poll(initial, 73, at: -5)
+        try await fixture.poll(initial, 80, at: 5)
+        initial.stop()
+        var personal = fixture.profile
+        personal.accountIdentifier = "personal@example.test"
+        try ProfileStore(baseDirectory: fixture.root).saveProfiles([personal])
+        try Data("[".utf8).write(to: fixture.cache)
+        let current = fixture.open()
+        XCTAssertNil(current.history[personal.id])
+        try await fixture.poll(current, 11, at: 4)
+        try FileManager.default.removeItem(at: fixture.cache)
+        current.retryCleanup()
+        XCTAssertEqual(current.menuBarSummary.label, "89%")
+        try fixture.verify(current, expected: [11], "changed owner")
+        current.stop()
+        try await fixture.checkRestarts([11], then: [95], "changed owner")
+    }
+}
+
+extension SeriesRecoveryTests {
+    // REL-31. The older recovery point and the new one must not erase
+    // the independently verified interval between two cache outages.
+    func testRepeatedCacheOutagesPreserveMiddleOrdinaryInterval() async throws {
+        for stopBeforeRepair in [true, false] {
+            for repair in CacheRepair.allCases {
+                let scenario = "\(repair), first stop before repair \(stopBeforeRepair)"
+                let fixture = try exportFixture()
+                let id = fixture.profile.id
+                let damaged = Data("[".utf8)
+                try damaged.write(to: fixture.cache)
+                let first = fixture.open()
+                try await fixture.poll(first, 12, at: -5)
+                if stopBeforeRepair { first.stop() }
+                try FileManager.default.removeItem(at: fixture.cache)
+                if !stopBeforeRepair { first.stop() }
+
+                // Advance the fixture by one interval without making the
+                // initial poll stale when the clock is near a bucket boundary.
+                let disk = fixture.disk
+                var earliest = try XCTUnwrap(disk.readHistory()[id]?.first)
+                XCTAssertEqual(earliest.primaryUsedPercent, 12)
+                XCTAssertNotNil(earliest.recoveryOwner)
+                earliest.timestamp.addTimeInterval(-1200)
+                XCTAssertTrue(disk.saveHistory([id: [earliest]]))
+                if var cached = try disk.readCachedSnapshots()[id] {
+                    cached.fetchedAt = earliest.timestamp
+                    XCTAssertTrue(disk.saveCachedSnapshots([id: cached]))
+                }
+                let middle = fixture.open()
+                try await fixture.poll(middle, 53, at: -1)
+                try fixture.verify(middle, expected: [12, 53], scenario)
+                middle.stop()
+                let cache = try Data(contentsOf: fixture.cache)
+                try damaged.write(to: fixture.cache)
+                let last = fixture.open()
+                try await fixture.poll(last, 92, at: 5)
+                XCTAssertEqual(try disk.readHistory()[id]?.map(\.primaryUsedPercent), [12, 53, 92], scenario)
+                switch repair {
+                case .missing: try FileManager.default.removeItem(at: fixture.cache)
+                case .empty: XCTAssertTrue(disk.saveCachedSnapshots([:]))
+                case .original: try cache.write(to: fixture.cache)
+                }
+                last.retryCleanup()
+                try fixture.verify(last, expected: [12, 53, 92], scenario)
+                last.stop()
+                try await fixture.checkRestarts([12, 53, 92], then: [12, 53, 95], scenario)
+            }
+        }
+    }
+
+    private struct Cockpit: ProviderProbe {
+        let kind = ProviderKind.antigravity
+        let email: String
+        func fetchUsage(for profile: AccountProfile) async -> UsageSnapshot {
+            var item = UsageSnapshot(accountID: profile.id, provider: kind, accountEmail: email,
+                                     windows: [QuotaWindow(id: "day", title: "Day", usedPercent: 91)])
+            item.accountSelector = "Org"
+            return item
+        }
+    }
+
+    // CX26 / REL-30. The 0579243 writer could still store only "Org" in
+    // the profile and series even after caching the selected account's email.
+    func testSelectorOnlyUpgradeNeverTransfersWorkHistoryToPersonal() async throws {
+        enum Cache: CaseIterable { case missing, selectorOnly, workEmail }
+        for cache in Cache.allCases {
+            for sameOwner in [true, false] {
+                let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+                let profiles = ProfileStore(baseDirectory: root)
+                let disk = UsageHistoryStore(baseDirectory: root)
+                let row = AccountProfile(provider: .antigravity, label: "Work", accountIdentifier: "Org",
+                                         authSource: .multiAccountFile(path: "/fixture/credentials", accountKey: "Org"))
+                try profiles.saveProfiles([row])
+                addTeardownBlock { try FileManager.default.removeItem(at: root) }
+                let old = Date().addingTimeInterval(-3600)
+                var sample = UsageSample(timestamp: old, primaryUsedPercent: 11, paceZone: .healthy)
+                sample.seriesSource = row.authSource.readingFingerprint
+                sample.seriesIdentity = row.readingIdentity
+                XCTAssertTrue(disk.saveHistory([row.id: [sample]]))
+                let work = "work@example.test"
+                let fresh = sameOwner ? work : "personal@example.test"
+                if cache != .missing {
+                    var item = UsageSnapshot(accountID: row.id, provider: row.provider,
+                                             accountEmail: cache == .workEmail ? work : "Org",
+                                             windows: [QuotaWindow(id: "day", title: "Day", usedPercent: 11)],
+                                             fetchedAt: old)
+                    item.sourceFingerprint = row.authSource.readingFingerprint
+                    item.accountSelector = "Org"
+                    XCTAssertTrue(disk.saveCachedSnapshots([row.id: item]))
+                }
+                func open() -> UsageMonitorEngine {
+                    UsageMonitorEngine(profileStore: profiles, historyStore: disk,
+                                       probes: [.antigravity: Cockpit(email: fresh)],
+                                       deleteToken: { _ in XCTFail("Unexpected credential operation"); return false })
+                }
+                let current = open()
+                await current.refreshAll()
+                current.stop()
+                let rejected = cache == .workEmail && !sameOwner
+                let expected: [Double] = cache == .workEmail ? (sameOwner ? [11, 91] : [11]) : [91]
+                let scenario = "\(cache), same owner \(sameOwner)"
+                for _ in 0..<2 {
+                    let next = open()
+                    XCTAssertEqual(next.history[row.id]?.map(\.primaryUsedPercent), expected, scenario)
+                    XCTAssertEqual(try disk.readHistory()[row.id]?.map(\.primaryUsedPercent), expected, scenario)
+                    XCTAssertEqual(next.menuBarSummary.label, rejected ? nil : "9%", scenario)
+                    XCTAssertEqual(try profiles.readProfiles().first?.accountIdentifier, rejected ? work : fresh, scenario)
+                    next.stop()
+                }
+            }
+        }
+    }
+}

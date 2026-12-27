@@ -250,9 +250,8 @@ public final class UsageMonitorEngine: ObservableObject {
                 let prefix = samples.last { $0.recoveryOwner == nil }
                 let localSource = sourceFingerprint(for: profile)
                 let provenSeries: Bool
-                if let localSource {
-                    provenSeries = prefix?.seriesSource == localSource
-                        && prefix?.seriesIdentity == identityFingerprint(for: profile)
+                if localSource != nil {
+                    provenSeries = ownsSeries(prefix, for: profile)
                 } else {
                     provenSeries = prefix?.seriesSource == nil && matchedCacheIDs.contains(id)
                 }
@@ -284,10 +283,29 @@ public final class UsageMonitorEngine: ObservableObject {
                     let unknown = samples.filter { $0.recoveryOwner == nil }
                     if !unknown.isEmpty { withheldHistory[id] = unknown }
                 }
-                guard !verified.isEmpty else { continue }
-                recoveredHistory[id] = Self.mergeHistory(verified, recoveredHistory[id] ?? [])
+                // A restored file can be newer than an export checked during
+                // the outage. Discard only provisional replays. Keep recovery
+                // points that were already on disk before this outage.
+                var latest = verified.last
+                if cacheNeedsReload, allowSeries, let prefix, prefix.timestamp > (latest?.timestamp ?? .distantPast) {
+                    latest = prefix
+                }
+                if let latest, let pending = recoveredHistory[id] {
+                    recoveredHistory[id] = pending.filter { $0.timestamp > latest.timestamp }
+                }
+                if !verified.isEmpty {
+                    recoveredHistory[id] = Self.mergeHistory(verified, recoveredHistory[id] ?? [])
+                }
             }
             historyNeedsReload = false
+        }
+        // Either file may return first. Reconcile the headline again when
+        // the second arrives, even if the first was already written back.
+        for (id, item) in recoveredSnapshots {
+            guard let profile = accounts[id],
+                  let conflict = inconsistentReading(item, for: profile, latest: recoveredHistory[id]?.last) else { continue }
+            recoveredSnapshots[id] = conflict
+            pendingCacheWrite = true
         }
         if liveData != nil {
             liveData?.snapshots = recoveredSnapshots
@@ -349,19 +367,52 @@ public final class UsageMonitorEngine: ObservableObject {
         return withheldHistory.merging(visible, uniquingKeysWith: Self.mergeHistory)
     }
 
+    // The two lists can interleave after successive repairs. A recovery
+    // point replaces just its interval and cannot certify earlier samples.
     private static func mergeHistory(_ older: [UsageSample], _ newer: [UsageSample]) -> [UsageSample] {
-        guard let first = newer.first?.bucket else { return Array(older.suffix(144)) }
-        var prefix = older.filter { $0.bucket < first }
-        // Replacing an interval can drop the only marker for the preceding
-        // series. Move its own evidence back one ordinary point. A recovery
-        // point authenticates only itself, never the older series.
-        if prefix.count < older.count,
-           let marker = older.last(where: { $0.recoveryOwner == nil }), marker.bucket >= first,
-           let last = prefix.lastIndex(where: { $0.recoveryOwner == nil }) {
-            prefix[last].seriesSource = marker.seriesSource
-            prefix[last].seriesIdentity = marker.seriesIdentity
+        guard !newer.isEmpty else { return older }
+        guard !older.isEmpty else { return newer }
+        var intervals = [Double: UsageSample]()
+        for sample in older { intervals[sample.bucket] = sample }
+        for sample in newer { intervals[sample.bucket] = sample }
+        var merged = intervals.values.sorted { $0.timestamp < $1.timestamp }
+        if let marker = older.last(where: { $0.recoveryOwner == nil }),
+           intervals[marker.bucket]?.recoveryOwner != nil,
+           let last = merged.lastIndex(where: { $0.recoveryOwner == nil && $0.bucket < marker.bucket }) {
+            merged[last].seriesSource = marker.seriesSource
+            merged[last].seriesIdentity = marker.seriesIdentity
         }
-        return Array((prefix + newer).suffix(144))
+        return Array(merged.suffix(144))
+    }
+
+    private func ownsSeries(_ sample: UsageSample?, for profile: AccountProfile) -> Bool {
+        guard let source = sourceFingerprint(for: profile), sample?.seriesSource == source else { return false }
+        return sample?.seriesIdentity == identityFingerprint(for: profile)
+    }
+
+    // Failed probes replace the snapshot but do not invalidate the last
+    // confirmed observation. Compare at capture time so expiry of one of
+    // several quota windows does not reject the others.
+    private func inconsistentReading(_ item: UsageSnapshot, for profile: AccountProfile,
+                                     latest: UsageSample?) -> UsageSnapshot? {
+        guard item.state == .ok else { return nil }
+        var known = latest
+        let id = profile.id
+        if cacheNeedsReload, let held = withheldHistory[id]?.last,
+           !replacedSources.contains(id), !excludedHistory.contains(id),
+           held.timestamp > (known?.timestamp ?? .distantPast), ownsSeries(held, for: profile) {
+            known = held
+        }
+        guard let known, known.timestamp >= item.fetchedAt,
+              let window = item.currentWindow(now: item.fetchedAt),
+              // Legacy caches rounded captures to whole seconds.
+              known.timestamp.timeIntervalSince(item.fetchedAt) >= 1 ||
+                known.primaryUsedPercent != window.usedPercent else { return nil }
+        var waiting = item
+        waiting.state = .localOnly(reason: "Waiting for a newer usage reading. Refresh after the next update.")
+        waiting.windows = []
+        waiting.credits = nil
+        return waiting
     }
 
     private var snapshotsForDisk: [UUID: UsageSnapshot] {
@@ -539,10 +590,14 @@ public final class UsageMonitorEngine: ObservableObject {
             var result = self.checkedReading(raw, for: current)
             // A status line can export twice in one second. A conflicting
             // value at the same capture time cannot advance the trend.
-            if result.state == .ok, let saved = self.snapshots[current.id],
+            if self.startsSeparateSeries(result, for: current) {
+                self.history[current.id] = nil
+                self.pendingHistoryWrite = true
+            } else if result.state == .ok, let saved = self.snapshots[current.id],
                saved.fetchedAt >= result.fetchedAt, saved.hasCurrentUsage() {
                 result = saved
             }
+            result = self.inconsistentReading(result, for: current, latest: self.history[current.id]?.last) ?? result
             self.record(result, for: current, checkedAt: Date())
             return result
         }
@@ -565,6 +620,15 @@ public final class UsageMonitorEngine: ObservableObject {
         isRefreshing = !requests.isEmpty
     }
 
+    // A legacy selector (or unnamed local folder) identifies a source,
+    // not the person using it. Bind the first email without transferring
+    // measurements unless a checked cache establishes continuity.
+    private func startsSeparateSeries(_ item: UsageSnapshot, for profile: AccountProfile) -> Bool {
+        guard let email = item.accountEmail, canBind(email, to: profile), email.contains("@"),
+              sourceFingerprint(for: profile) != nil, item.hasCurrentUsage() else { return false }
+        return snapshots[profile.id]?.accountEmail?.caseInsensitiveCompare(email) != .orderedSame
+    }
+
     private func checkedReading(_ raw: UsageSnapshot, for profile: AccountProfile) -> UsageSnapshot {
         guard raw.accountID == profile.id, raw.provider == profile.provider else {
             return UsageSnapshot(accountID: profile.id, provider: profile.provider,
@@ -574,8 +638,8 @@ public final class UsageMonitorEngine: ObservableObject {
         // Keep their first reported identity across retries, sign-out, and relaunch.
         var expected = includingPendingOwner(profile)
         if expected.accountIdentifier?.contains("@") != true,
-           (expected.provider != .antigravity || (expected.accountIdentifier ?? "").isEmpty),
-           let email = snapshots[profile.id]?.accountEmail, email.contains("@") {
+           let email = snapshots[profile.id]?.accountEmail, email.contains("@"),
+           expected.provider != .antigravity || canBind(email, to: expected) {
             expected.accountIdentifier = email
         }
         var checked = UsageRequest.checkingIdentity(raw, for: expected)
@@ -600,11 +664,22 @@ public final class UsageMonitorEngine: ObservableObject {
         if let checkedAt { snapshot.checkedAt = checkedAt }
         checkedSources[id] = sourceFingerprint(for: current)
         if snapshot.hasCurrentUsage(), !replacedSources.contains(id) { legacySnapshots[id] = nil }
-        if checkedSources[id] != nil, snapshot.hasCurrentUsage(),
-           let observed = snapshot.accountEmail ?? snapshot.accountSelector, canBind(observed, to: current) {
-            var resolved = current
-            resolved.accountIdentifier = observed
-            pendingOwners[id] = recoveryOwner(for: resolved)
+        if checkedSources[id] != nil {
+            let cachedEmail = snapshots[id]?.accountEmail
+            let observed = snapshot.hasCurrentUsage() ? snapshot.accountEmail ?? snapshot.accountSelector : nil
+            // A failed or mismatched first check must not lose a validated
+            // email from an older cache that only stored the key in accounts.
+            if let identity = observed ?? cachedEmail, canBind(identity, to: current),
+               observed != nil || (matchedCacheIDs.contains(id) && identity.contains("@")) {
+                var resolved = current
+                resolved.accountIdentifier = identity
+                pendingOwners[id] = recoveryOwner(for: resolved)
+                if identity.contains("@"), cachedEmail?.caseInsensitiveCompare(identity) == .orderedSame,
+                   let index = history[id]?.lastIndex(where: { $0.recoveryOwner == nil }) {
+                    history[id]?[index].seriesIdentity = identityFingerprint(for: resolved)
+                    pendingHistoryWrite = true
+                }
+            }
         }
         if deferredDrafts[id] != nil { deferredDrafts[id] = nil }
         snapshots[id] = snapshot
