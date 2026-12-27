@@ -164,6 +164,14 @@ public struct UsageSample: Codable, Hashable, Sendable {
         let identifier: String
         // Cockpit may have several organizations under a single email.
         var selector: String? = nil
+
+        func matches(_ other: RecoveryOwner?) -> Bool {
+            guard let other, provider == other.provider, selector == other.selector else { return false }
+            if identifier.contains("@") {
+                return identifier.caseInsensitiveCompare(other.identifier) == .orderedSame
+            }
+            return identifier == other.identifier
+        }
     }
     var recoveryOwner: RecoveryOwner?
 

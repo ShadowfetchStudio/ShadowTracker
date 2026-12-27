@@ -88,6 +88,13 @@ public struct AccountProfile: Identifiable, Codable, Hashable, Sendable {
 }
 
 extension AccountProfile {
+    /// Moving an account changes its row, never the fields an editor can save.
+    public func matchesEditor(_ original: AccountProfile?) -> Bool {
+        guard var original else { return false }
+        original.sortOrder = sortOrder
+        return original == self
+    }
+
     // A legacy multi-account Muse file does not identify a CLI home.
     // Its historical readings must stay hidden just like an unbound token.
     var acceptsSavedReadings: Bool {

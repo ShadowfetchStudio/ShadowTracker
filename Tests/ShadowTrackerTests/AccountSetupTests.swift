@@ -300,3 +300,30 @@ final class AccountSetupConnectionTests: XCTestCase {
         XCTAssertEqual(secrets.writes, secrets.removals)
     }
 }
+
+extension AccountSetupConnectionTests {
+    func testRenameAfterReorderPreservesNewOrderAndStillRejectsConflictingChanges() async throws {
+        let (engine, _, secrets, root) = try fixture()
+        let first = AccountProfile(provider: .codex, label: "Original", isEnabled: false)
+        let other = AccountProfile(provider: .codex, label: "Other", isEnabled: false, sortOrder: 1)
+        XCTAssertTrue(engine.addProfile(first))
+        XCTAssertTrue(engine.addProfile(other))
+        var draft = AccountSetupDraft(existing: first, profiles: engine.profiles)
+        draft.label = "Renamed"
+        engine.moveProfiles(from: IndexSet(integer: 1), to: 0)
+        XCTAssertTrue(engine.profiles.last?.matchesEditor(first) == true)
+        let connection = AccountConnection(engine: engine, storage: secrets.storage)
+        let saved = try await connection.save(draft.profile(), replacing: first)
+        XCTAssertEqual(saved.label, draft.label)
+        XCTAssertEqual(saved.sortOrder, 1)
+        XCTAssertFalse(saved.matchesEditor(first))
+        XCTAssertEqual(engine.profiles.map(\.id), [other.id, first.id])
+        do {
+            _ = try await connection.save(first, replacing: first)
+            XCTFail("Stale label edit was saved")
+        } catch is AccountConnection.Failure {}
+        XCTAssertEqual(try ProfileStore(baseDirectory: root).readProfiles(), engine.profiles)
+        XCTAssertEqual(engine.profiles.last, saved)
+        XCTAssertTrue(secrets.writes.isEmpty)
+    }
+}

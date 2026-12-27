@@ -1,6 +1,29 @@
 import ShadowTrackerCore
 import SwiftUI
 
+/// Both account surfaces need the same one-shot wakeup when a provider wait ends.
+struct RetryAvailability<Content: View>: View {
+    let deadline: Date?
+    let now: Date
+    @ViewBuilder let content: (Date?) -> Content
+    @State private var elapsedDeadline: Date?
+
+    var body: some View {
+        let waiting = deadline.flatMap { $0 > now && $0 != elapsedDeadline ? $0 : nil }
+        content(waiting)
+            .task(id: deadline) {
+                guard let deadline else { return }
+                // Re-enable immediately when the view reappears after the deadline.
+                // Only a waiting view needs an extra wakeup between dashboard ticks.
+                while deadline > Date() {
+                    let delay = min(86_400, max(0, deadline.timeIntervalSinceNow))
+                    do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+                }
+                if !Task.isCancelled { elapsedDeadline = deadline }
+            }
+    }
+}
+
 struct AccountCardView: View {
     let row: DashboardAccount
     let samples: [UsageSample]
@@ -15,7 +38,6 @@ struct AccountCardView: View {
     let onEdit: () -> Void
 
     @State private var refreshing = false
-    @State private var elapsedDeadline: Date?
     private var profile: AccountProfile { row.profile }
     private var snapshot: UsageSnapshot? { row.snapshot }
     private var accent: Color { ProviderTheme.accentColor(for: profile.provider) }
@@ -30,19 +52,9 @@ struct AccountCardView: View {
     private var reconnectTitle: String { profile.provider.usesLocalUsage ? "Edit Connection" : "Sign In" }
 
     var body: some View {
-        let deadline = snapshot?.retryAfter
-        let waiting = deadline.flatMap { $0 > now && $0 != elapsedDeadline ? $0 : nil }
-        card(waitUntil: waiting)
-            .task(id: deadline) {
-                guard let deadline else { return }
-                // Re-enable immediately when a card reappears after the deadline.
-                // Only a waiting card needs an extra wakeup between dashboard ticks.
-                while deadline > Date() {
-                    let delay = min(86_400, max(0, deadline.timeIntervalSinceNow))
-                    do { try await Task.sleep(for: .seconds(delay)) } catch { return }
-                }
-                if !Task.isCancelled { elapsedDeadline = deadline }
-            }
+        RetryAvailability(deadline: snapshot?.retryAfter, now: now) { deadline in
+            card(waitUntil: deadline)
+        }
     }
 
     private func card(waitUntil: Date?) -> some View {
@@ -220,7 +232,7 @@ struct AccountCardView: View {
                     Text(profile.authSource.summary)
                         .lineLimit(2).truncationMode(.middle)
                 }
-                if let snapshot {
+                if let snapshot, !snapshot.windows.isEmpty || snapshot.hasCurrentUsage(now: snapshot.fetchedAt) {
                     Text("Reading from \(snapshot.fetchedAt.formatted(date: .abbreviated, time: .shortened))")
                 }
                 HStack {

@@ -10,9 +10,11 @@ final class ReadingRecoveryTests: XCTestCase {
         private let offline: Bool
         private let observedEmail: String?
         private var hold: Bool
+        private let heldID: UUID?
         private var resume: CheckedContinuation<Void, Never>?
 
-        init(held: Bool = false, offline: Bool = false, observedEmail: String? = nil) {
+        init(held: Bool = false, offline: Bool = false, observedEmail: String? = nil, heldID: UUID? = nil) {
+            self.heldID = heldID
             self.observedEmail = observedEmail
             hold = held
             self.offline = offline
@@ -20,7 +22,7 @@ final class ReadingRecoveryTests: XCTestCase {
 
         func fetchUsage(for profile: AccountProfile) async -> UsageSnapshot {
             calls.append(profile.id)
-            if hold { await withCheckedContinuation { resume = $0 } }
+            if hold, heldID == nil || heldID == profile.id { await withCheckedContinuation { resume = $0 } }
             if offline {
                 return UsageSnapshot(accountID: profile.id, provider: profile.provider, state: .error(message: "Offline"))
             }
@@ -507,5 +509,230 @@ extension ReadingRecoveryTests {
                 engine.stop()
             }
         }
+    }
+}
+
+extension ReadingRecoveryTests {
+    func testEmailCaseChangeKeepsTaggedHistoryOnLegacyReconnectAndReload() async throws {
+        for browser in [true, false] {
+            var original = a
+            let prefix = browser ? "websession-" : "account-"
+            let key = prefix + a.id.uuidString
+            original.authSource = browser ? .webSession(keychainAccount: key) : .manualToken(keychainAccount: key)
+            let folder = try seed([original, b])
+            let store = UsageHistoryStore(baseDirectory: folder)
+            var samples = try store.readHistory()
+            samples[a.id]?[0].recoveryOwner = .init(provider: a.provider, identifier: "work@example.test")
+            XCTAssertTrue(store.saveHistory(samples))
+            let engine = UsageMonitorEngine(profileStore: ProfileStore(baseDirectory: folder), historyStore: store,
+                                            probes: [:], deleteToken: { $0 == key })
+            var updated = original
+            let fresh = prefix + "codex-" + UUID().uuidString
+            updated.authSource = browser ? .webSession(keychainAccount: fresh) : .manualToken(keychainAccount: fresh)
+            updated.accountIdentifier = "work@EXAMPLE.test"
+            let snapshot = UsageSnapshot(accountID: a.id, provider: a.provider, accountEmail: updated.accountIdentifier,
+                                         windows: [QuotaWindow(id: "day", title: "Day", usedPercent: 42)])
+            XCTAssertTrue(engine.updateProfile(updated, verifiedSnapshot: snapshot))
+            XCTAssertEqual(engine.history[a.id]?.map(\.primaryUsedPercent), [11, 42])
+            engine.stop()
+            XCTAssertEqual(try store.readHistory()[a.id]?.map(\.primaryUsedPercent), [11, 42])
+            for _ in 0..<2 {
+                let reopened = open(folder)
+                XCTAssertEqual(reopened.history[a.id]?.map(\.primaryUsedPercent), [11, 42])
+                checkPaused(reopened.snapshots, reopened.history, "email capitalization")
+                reopened.stop()
+            }
+        }
+    }
+
+    func testOwnerMatchingPreservesEmailCaseVariantsButRequiresExactOpaqueIDAndSelector() async throws {
+        for (observed, expected, selector, keep) in [
+            ("work@example.test", "work@EXAMPLE.test", "Org", true),
+            ("work@example.test", "other@example.test", "Org", false),
+            ("work@example.test", "work@example.test", "ORG", false),
+            ("Org", "org", "Org", false),
+            ("Org", "Org", "Org", true)
+        ] {
+            var pinned = a
+            pinned.provider = .antigravity
+            pinned.accountIdentifier = expected
+            pinned.authSource = .multiAccountFile(path: "/fixture/accounts", accountKey: "Org")
+            let folder = try seed([pinned, b])
+            let store = UsageHistoryStore(baseDirectory: folder)
+            var cache = try store.readCachedSnapshots()
+            cache[pinned.id]?.accountSelector = "Org"
+            XCTAssertTrue(store.saveCachedSnapshots(cache))
+            var samples = try store.readHistory()
+            samples[pinned.id]?[0].recoveryOwner = .init(provider: .antigravity, identifier: observed, selector: selector)
+            XCTAssertTrue(store.saveHistory(samples))
+            let engine = open(folder)
+            XCTAssertEqual(engine.history[a.id]?.map(\.primaryUsedPercent) ?? [], keep ? [11] : [])
+            engine.stop()
+        }
+    }
+}
+
+extension ReadingRecoveryTests {
+    private struct Balance: ProviderProbe {
+        let kind = ProviderKind.codex
+        func fetchUsage(for profile: AccountProfile) async -> UsageSnapshot {
+            UsageSnapshot(accountID: profile.id, provider: kind, accountEmail: "work@example.test",
+                          credits: CreditsInfo(remainingUSD: 8))
+        }
+    }
+
+    func testBalanceAndPercentageOwnershipSurviveDeniedSaveAndRepairAcrossShutdown() async throws {
+        for creditsOnly in [false, true] {
+            for failure in ["accounts.json", "pending_cleanup.json"] {
+                for repairBeforeShutdown in [true, false] {
+                    let folder = try mismatchedRestore()
+                    var imported = a
+                    imported.accountIdentifier = nil
+                    imported.authSource = .customDirectory(path: "/fixture/work")
+                    let store = ProfileStore(baseDirectory: folder)
+                    try store.saveProfiles([imported, b])
+                    let cache = folder.appendingPathComponent("snapshot_cache.json")
+                    let conflicting = try Data(contentsOf: cache)
+                    try Data("unreadable".utf8).write(to: cache)
+                    let failedFile = folder.appendingPathComponent(failure)
+                    let original = try? Data(contentsOf: failedFile)
+                    let probe: any ProviderProbe = creditsOnly ? Balance() : Probe(observedEmail: a.accountIdentifier)
+                    let engine = UsageMonitorEngine(profileStore: store, historyStore: UsageHistoryStore(baseDirectory: folder),
+                                                    probes: [.codex: probe], deleteToken: { _ in false })
+                    try Data("blocked".utf8).write(to: failedFile)
+                    await engine.refreshAll()
+                    XCTAssertTrue(engine.snapshots[a.id]?.hasCurrentUsage() == true)
+                    XCTAssertEqual(try Data(contentsOf: failedFile), Data("blocked".utf8))
+                    XCTAssertEqual(try store.readPendingOwners()[a.id]?.identifier, a.accountIdentifier)
+                    if !repairBeforeShutdown { engine.stop() }
+                    if let original { try original.write(to: failedFile) }
+                    else { try FileManager.default.removeItem(at: failedFile) }
+                    try conflicting.write(to: cache)
+                    if repairBeforeShutdown { engine.stop() }
+                    for _ in 0..<2 {
+                        let reopened = open(folder, probe: Probe(observedEmail: a.accountIdentifier))
+                        XCTAssertNil(reopened.persistenceError)
+                        XCTAssertEqual(try store.readProfiles().first?.accountIdentifier, a.accountIdentifier)
+                        XCTAssertTrue(try store.readPendingOwners().isEmpty)
+                        XCTAssertNotEqual(reopened.snapshots[a.id]?.accountEmail, "personal@example.test")
+                        XCTAssertNotEqual(reopened.menuBarSummary.label, "9%")
+                        XCTAssertFalse(reopened.history[a.id]?.contains { $0.primaryUsedPercent == 11 } == true)
+                        await reopened.refreshAll()
+                        XCTAssertEqual(reopened.history[a.id]?.map(\.primaryUsedPercent), [42])
+                        XCTAssertEqual(reopened.snapshots[a.id]?.accountEmail, a.accountIdentifier)
+                        checkPaused(reopened.snapshots, reopened.history, "independent identity after retry")
+                        reopened.stop()
+                    }
+                }
+            }
+        }
+    }
+
+    func testPreviewCleanupReconcilesBothStoresIndependentlyEvenWhenEveryAccountIsPaused() async throws {
+        for order in [["snapshot_cache.json", "history_48h.json"], ["history_48h.json", "snapshot_cache.json"]] {
+            let folder = try seed([a, b, c])
+            var paused = a
+            paused.isEnabled = false
+            try ProfileStore(baseDirectory: folder).saveProfiles([paused, b], retiring: c)
+            let urls = order.map { folder.appendingPathComponent($0) }
+            let originals = try urls.map { try Data(contentsOf: $0) }
+            for url in urls { try Data("bad".utf8).write(to: url) }
+            let engine = open(folder)
+            engine.settings.forceDemoMode = true
+            let preview = engine.snapshots
+            XCTAssertTrue(engine.hasPendingCleanup)
+            for i in urls.indices {
+                try originals[i].write(to: urls[i])
+                engine.retryCleanup()
+                XCTAssertFalse(engine.persistenceError?.contains(order[i]) == true)
+                XCTAssertEqual(engine.snapshots, preview)
+                XCTAssertNil(engine.history[b.id])
+                XCTAssertEqual(engine.hasPendingCleanup, i == 0)
+            }
+            XCTAssertNil(engine.persistenceError)
+            engine.settings.forceDemoMode = false
+            await engine.refreshAll()
+            checkPaused(engine.snapshots, engine.history, "after preview cleanup")
+            XCTAssertNil(engine.snapshots[c.id])
+            XCTAssertNil(engine.history[c.id])
+            XCTAssertEqual(engine.snapshots.count, 2)
+            engine.stop()
+            XCTAssertNil(open(folder).persistenceError)
+        }
+    }
+
+    func testRepairWhileSiblingIsHeldDoesNotReportUnsavedBatchAsFailed() async throws {
+        let folder = try seed([a, b])
+        var active = b
+        active.isEnabled = true
+        try ProfileStore(baseDirectory: folder).saveProfiles([a, active])
+        let file = folder.appendingPathComponent("history_48h.json")
+        let original = try Data(contentsOf: file)
+        try Data("bad".utf8).write(to: file)
+        let probe = Probe(held: true, heldID: b.id)
+        let engine = open(folder, probe: probe)
+        let work = Task { await engine.refreshAll() }
+        let deadline = ContinuousClock.now + .seconds(2)
+        while engine.snapshots[a.id]?.primaryWindow?.usedPercent != 42, ContinuousClock.now < deadline {
+            await Task.yield()
+        }
+        XCTAssertTrue(engine.isRefreshing)
+        XCTAssertEqual(engine.snapshots[a.id]?.primaryWindow?.usedPercent, 42)
+        try original.write(to: file)
+        engine.retryCleanup()
+        XCTAssertNil(engine.persistenceError)
+        XCTAssertEqual(try Data(contentsOf: file), original)
+        await probe.release()
+        await work.value
+        XCTAssertNil(engine.persistenceError)
+        XCTAssertEqual(try UsageHistoryStore(baseDirectory: folder).readHistory()[b.id]?.map(\.primaryUsedPercent), [73, 42])
+    }
+}
+
+extension ReadingRecoveryTests {
+    func testRecoveredOwnerDoesNotUndoAnIndependentRenameOrRetainFallbackAfterRemoval() async throws {
+        let folder = try mismatchedRestore()
+        var imported = a
+        imported.accountIdentifier = nil
+        let store = ProfileStore(baseDirectory: folder)
+        try store.saveProfiles([imported, b])
+        try Data("broken".utf8).write(to: folder.appendingPathComponent("snapshot_cache.json"))
+        let engine = open(folder, probe: Probe(observedEmail: a.accountIdentifier))
+        imported.label = "New name"
+        try store.saveProfiles([imported, b])
+        await engine.refreshAll()
+        XCTAssertEqual(try store.readProfiles().first?.label, imported.label)
+        XCTAssertEqual(try store.readProfiles().first?.accountIdentifier, a.accountIdentifier)
+        XCTAssertTrue(try store.readPendingOwners().isEmpty)
+        engine.stop()
+
+        try store.saveProfiles([imported, b])
+        let retry = open(folder, probe: Probe(observedEmail: a.accountIdentifier))
+        let journal = folder.appendingPathComponent("pending_cleanup.json")
+        try Data("unreadable".utf8).write(to: journal)
+        await retry.refreshAll()
+        XCTAssertEqual(try store.readPendingOwners().count, 1)
+        try FileManager.default.removeItem(at: journal)
+        XCTAssertTrue(retry.deleteProfile(id: a.id))
+        XCTAssertTrue(try store.readPendingOwners().isEmpty)
+        XCTAssertNil(try store.readProfiles().first { $0.id == a.id })
+    }
+
+    func testCorruptIdentityFallbackDoesNotOverwriteOrExposeRestoredReadings() async throws {
+        let folder = try mismatchedRestore()
+        let path = folder.appendingPathComponent("pending_owners.json")
+        let corrupt = Data("{".utf8)
+        try corrupt.write(to: path)
+        let store = UsageHistoryStore(baseDirectory: folder)
+        let previous = try store.readCachedSnapshots()
+        let engine = open(folder, probe: Probe(observedEmail: a.accountIdentifier))
+        XCTAssertTrue(engine.snapshots.isEmpty)
+        XCTAssertTrue(engine.history.isEmpty)
+        XCTAssertTrue(engine.persistenceError?.contains("pending_owners.json") == true)
+        await engine.refreshAll()
+        engine.stop()
+        XCTAssertEqual(try Data(contentsOf: path), corrupt)
+        XCTAssertEqual(try store.readCachedSnapshots(), previous)
+        XCTAssertTrue(engine.persistenceError?.contains("pending_owners.json") == true)
     }
 }

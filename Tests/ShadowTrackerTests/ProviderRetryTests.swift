@@ -423,3 +423,54 @@ extension ProviderRetryTests {
         XCTAssertEqual(UsageRequest.checkingIdentity(cached, for: other), cached)
     }
 }
+
+extension ProviderRetryTests {
+    func testSecondDraftWaitKeepsFirstExpiredCardActionableUntilRealRefresh() async throws {
+        struct BriefPause: ProviderProbe {
+            let kind = ProviderKind.codex
+            func fetchUsage(for profile: AccountProfile) async -> UsageSnapshot {
+                UsageRequest.rateLimited(profile: profile, source: "Fixture", until: Date().addingTimeInterval(0.1))
+            }
+        }
+        let folder = try folder()
+        let one = AccountProfile(provider: .codex, label: "First")
+        let two = AccountProfile(provider: .codex, label: "Second", sortOrder: 1)
+        try ProfileStore(baseDirectory: folder).saveProfiles([one, two])
+        let engine = open(folder, probe: BriefPause())
+        let first = await engine.verifyDraft(one)
+        let deadline = try XCTUnwrap(first.snapshot.retryAfter)
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertLessThanOrEqual(deadline, Date())
+        let second = await engine.verifyDraft(two)
+        XCTAssertEqual(engine.dashboardReadings[one.id]?.retryAfter, deadline)
+        XCTAssertEqual(engine.dashboardReadings[two.id]?.retryAfter, second.snapshot.retryAfter)
+        XCTAssertTrue(engine.snapshots.isEmpty)
+        XCTAssertFalse(engine.isRefreshing)
+        await engine.refreshAccount(one)
+        XCTAssertEqual(engine.dashboardReadings[one.id]?.retryAfter, engine.snapshots[one.id]?.retryAfter)
+        XCTAssertNotEqual(engine.snapshots[one.id]?.retryAfter, deadline)
+    }
+
+    func testRecheckingAServiceOutageDoesNotInventRateLimiting() async throws {
+        let folder = try folder()
+        let account = AccountProfile(provider: .muse, label: "Work")
+        try ProfileStore(baseDirectory: folder).saveProfiles([account])
+        let probe = LimitedProbe(host: "wait.invalid")
+        let engine = open(folder, probe: probe)
+        let transport = session()
+        defer { transport.invalidateAndCancel() }
+        await ProbeUtilities.$scopedSession.withValue(transport) {
+            let first = await engine.verifyDraft(account)
+            XCTAssertTrue(first.summary.contains("temporarily unavailable"))
+            let second = await engine.verifyAccount(account)
+            let again = await engine.verifyDraft(account)
+            for result in [second, again] {
+                XCTAssertFalse(result.summary.contains("limiting requests"))
+                XCTAssertTrue(result.summary.contains("Try again after"))
+                XCTAssertEqual(result.snapshot.retryAfter, first.snapshot.retryAfter)
+            }
+        }
+        let calls = await probe.calls
+        XCTAssertEqual(calls, [account.id])
+    }
+}

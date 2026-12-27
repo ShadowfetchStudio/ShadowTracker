@@ -224,6 +224,45 @@ public final class ProfileStore: @unchecked Sendable {
         return next.removed.isEmpty && next.keys == active
     }
 
+    // Use only if a recovered reading could not bind its owner in accounts.json.
+    // This fallback contains no credentials. Remove entries on repair or removal.
+    private var ownersURL: URL { baseDirectory.appendingPathComponent("pending_owners.json") }
+
+    // A retry must never undo a rename, reordering or credential replacement
+    // that reached disk while the profile list was unavailable.
+    func bindOwners(_ resolved: [AccountProfile], replacing original: [AccountProfile]) throws {
+        lock.lock()
+        defer { lock.unlock() }
+        var disk = try existingProfiles(requireFile: true)
+        let previous = Dictionary(uniqueKeysWithValues: original.map { ($0.id, $0) })
+        for account in resolved where previous[account.id]?.accountIdentifier != account.accountIdentifier {
+            guard let index = disk.firstIndex(where: { $0.id == account.id }),
+                  disk[index].provider == account.provider, disk[index].authSource == account.authSource,
+                  disk[index].accountIdentifier == previous[account.id]?.accountIdentifier else {
+                throw CocoaError(.fileWriteUnknown)
+            }
+            disk[index].accountIdentifier = account.accountIdentifier
+        }
+        try saveProfiles(disk)
+    }
+
+    func readPendingOwners() throws -> [UUID: UsageSample.RecoveryOwner] {
+        lock.lock()
+        defer { lock.unlock() }
+        return try read([UUID: UsageSample.RecoveryOwner].self, at: ownersURL) ?? [:]
+    }
+
+    func savePendingOwners(_ owners: [UUID: UsageSample.RecoveryOwner]) throws {
+        lock.lock()
+        defer { lock.unlock() }
+        if !owners.isEmpty {
+            try write(owners, at: ownersURL)
+        } else {
+            do { try FileManager.default.removeItem(at: ownersURL) }
+            catch CocoaError.fileNoSuchFile {}
+        }
+    }
+
     public func loadSettings() -> AppSettings {
         (try? readSettings()) ?? AppSettings()
     }

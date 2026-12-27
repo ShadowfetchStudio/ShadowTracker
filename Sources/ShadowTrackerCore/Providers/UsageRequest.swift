@@ -49,6 +49,15 @@ enum UsageRequest {
         return Date(timeIntervalSince1970: ceil(now.timeIntervalSince1970 + 120))
     }
 
+    static func waiting(profile: AccountProfile, until deadline: Date) -> UsageSnapshot {
+        let time = deadline.formatted(date: .abbreviated, time: .standard)
+        var snapshot = UsageSnapshot(accountID: profile.id, provider: profile.provider,
+                                     state: .error(message: "Checks paused. Try again after \(time)."),
+                                     sourceLabel: "Waiting")
+        snapshot.retryAfter = deadline
+        return snapshot
+    }
+
     static func rateLimited(profile: AccountProfile, source: String, until deadline: Date,
                             unavailable: Bool = false) -> UsageSnapshot {
         let time = deadline.formatted(date: .abbreviated, time: .standard)

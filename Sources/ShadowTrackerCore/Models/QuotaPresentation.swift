@@ -88,7 +88,7 @@ public struct DashboardAccount: Identifiable {
     public let identifier: String?
     public let snapshot: UsageSnapshot?
 
-    static func titles(_ profiles: [AccountProfile], privateMode: Bool) -> [UUID: String] {
+    public static func titles(_ profiles: [AccountProfile], privateMode: Bool) -> [UUID: String] {
         let active = profiles.filter(\.isEnabled)
         let byName = Dictionary(grouping: active, by: { $0.label.lowercased() })
         var counts = [ProviderKind: Int]()

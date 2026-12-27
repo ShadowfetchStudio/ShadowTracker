@@ -31,8 +31,9 @@ struct AddEditAccountSheet: View {
 
     private var validationError: String? {
         if engine.isDemoMode { return "Exit preview to finish editing this account." }
-        guard engine.profiles.first(where: { $0.id == draft.id }) == draft.original else {
-            return "This account changed. Reopen the editor to review the latest settings."
+        let current = engine.profiles.first { $0.id == draft.id }
+        guard current?.matchesEditor(draft.original) ?? (draft.original == nil) else {
+            return "This account changed. Close this window and reopen the editor to review the latest settings."
         }
         return draft.validationError(among: engine.profiles, token: token)
     }

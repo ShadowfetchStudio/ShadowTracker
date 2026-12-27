@@ -10,9 +10,10 @@ public final class UsageMonitorEngine: ObservableObject {
     @Published public private(set) var history: [UUID: [UsageSample]] = [:]
     @Published private var accountError: String?
     @Published private var readingError: String?
+    @Published private var ownerError: String?
     @Published private var cleanupError: String?
     public var persistenceError: String? {
-        let messages = [accountError, readingError, cleanupError].compactMap { $0 }
+        let messages = [accountError, readingError, cleanupError, ownerError].compactMap { $0 }
         return messages.isEmpty ? nil : messages.joined(separator: " ")
     }
     @Published public private(set) var hasPendingCleanup = false
@@ -53,6 +54,11 @@ public final class UsageMonitorEngine: ObservableObject {
     @Published private var deferredDrafts: [UUID: UsageSnapshot] = [:]
     private let probeQueue = AccountProbeQueue()
     private var pendingCacheWrite = false
+    private var cacheWriteFailed = false
+    private var historyWriteFailed = false
+    private var pendingOwners: [UUID: UsageSample.RecoveryOwner] = [:]
+    private var savedOwners: [UUID: UsageSample.RecoveryOwner] = [:]
+    private var ownerStoreUnreadable = false
     private var pendingHistoryWrite = false
     private var canSaveProfiles = true
     private var liveData: (snapshots: [UUID: UsageSnapshot], history: [UUID: [UsageSample]], checked: Date?)?
@@ -103,6 +109,13 @@ public final class UsageMonitorEngine: ObservableObject {
             errors.append(Self.accountReadError)
         }
 
+        do {
+            savedOwners = try profileStore.readPendingOwners()
+            pendingOwners = savedOwners
+        } catch {
+            ownerStoreUnreadable = true
+            errors.append("Couldn’t read pending_owners.json. Restore it and reopen ShadowTracker.")
+        }
         cacheNeedsReload = true
         historyNeedsReload = true
         recoverReadingStores()
@@ -113,11 +126,45 @@ public final class UsageMonitorEngine: ObservableObject {
         if isDemoMode { changeDemoMode() }
     }
 
+    private func includingPendingOwner(_ profile: AccountProfile) -> AccountProfile {
+        guard (profile.accountIdentifier ?? "").isEmpty, let owner = pendingOwners[profile.id],
+              owner.provider == profile.provider else { return profile }
+        var resolved = profile
+        resolved.accountIdentifier = owner.identifier
+        return owner.matches(recoveryOwner(for: resolved)) ? resolved : profile
+    }
+
+    // A balance can verify identity without producing a chart point. Retry the
+    // profile commit before merging a repaired cache, including on shutdown.
+    private func commitPendingOwners() {
+        guard canSaveProfiles, !ownerStoreUnreadable, !pendingOwners.isEmpty || !savedOwners.isEmpty else { return }
+        let resolved = profiles.map(includingPendingOwner)
+        do {
+            if resolved != profiles {
+                try profileStore.bindOwners(resolved, replacing: profiles)
+                profiles = resolved
+            }
+            pendingOwners.removeAll()
+            ownerError = nil
+        } catch {
+            ownerError = "Couldn’t update accounts.json. Check storage and account changes, then refresh."
+        }
+        guard savedOwners != pendingOwners else { return }
+        do {
+            try profileStore.savePendingOwners(pendingOwners)
+            savedOwners = pendingOwners
+        } catch {
+            ownerError = "Couldn’t save recovered account identities. Restore storage access and retry before quitting."
+        }
+    }
+
     // An unreadable map is not an empty map. Reconcile restored files with any
     // successful checks made while storage was unavailable before the next save.
     private func recoverReadingStores() {
-        guard liveData == nil, cacheNeedsReload || historyNeedsReload else { return }
-        let accounts = Dictionary(uniqueKeysWithValues: profiles.map { ($0.id, $0) })
+        guard !ownerStoreUnreadable, cacheNeedsReload || historyNeedsReload else { return }
+        let accounts = Dictionary(uniqueKeysWithValues: profiles.map { ($0.id, includingPendingOwner($0)) })
+        var recoveredSnapshots = liveData?.snapshots ?? snapshots
+        var recoveredHistory = liveData?.history ?? history
         if cacheNeedsReload, let saved = try? historyStore.readCachedSnapshots() {
             for (id, item) in saved {
                 guard let profile = accounts[id], item.sourceLabel != "Demo" else { continue }
@@ -131,7 +178,7 @@ public final class UsageMonitorEngine: ObservableObject {
                     pendingHistoryWrite = true
                     continue
                 }
-                if snapshots[id] == nil { snapshots[id] = item }
+                if recoveredSnapshots[id] == nil { recoveredSnapshots[id] = item }
             }
             cacheNeedsReload = false
             // Reconcile any older series held back during the read failure.
@@ -147,7 +194,7 @@ public final class UsageMonitorEngine: ObservableObject {
                 }
                 let owner = recoveryOwner(for: profile)
                 let verified = samples.filter { sample in
-                    if let tag = sample.recoveryOwner { return tag == owner }
+                    if let tag = sample.recoveryOwner { return tag.matches(owner) }
                     return !cacheNeedsReload && !excludedHistory.contains(id)
                 }
                 if cacheNeedsReload {
@@ -155,11 +202,18 @@ public final class UsageMonitorEngine: ObservableObject {
                     if !unknown.isEmpty { withheldHistory[id] = unknown }
                 }
                 guard !verified.isEmpty else { continue }
-                let newer = history[id] ?? []
+                let newer = recoveredHistory[id] ?? []
                 let first = newer.first?.bucket ?? .infinity
-                history[id] = Array((verified.filter { $0.bucket < first } + newer).suffix(144))
+                recoveredHistory[id] = Array((verified.filter { $0.bucket < first } + newer).suffix(144))
             }
             historyNeedsReload = false
+        }
+        if liveData != nil {
+            liveData?.snapshots = recoveredSnapshots
+            liveData?.history = recoveredHistory
+        } else {
+            snapshots = recoveredSnapshots
+            history = recoveredHistory
         }
         updateReadingError()
     }
@@ -177,7 +231,8 @@ public final class UsageMonitorEngine: ObservableObject {
         var messages = [String]()
         if cacheNeedsReload { messages.append("Couldn’t read snapshot_cache.json. Restore it to resume saving readings.") }
         if historyNeedsReload { messages.append("Couldn’t read history_48h.json. Restore it to resume saving trends.") }
-        if messages.isEmpty && (pendingHistoryWrite || pendingCacheWrite) {
+        if ownerStoreUnreadable { return }
+        if messages.isEmpty && (historyWriteFailed || cacheWriteFailed) {
             messages.append("Some readings couldn’t be saved. Check available storage and refresh.")
         }
         let message = messages.isEmpty ? nil : messages.joined(separator: " ")
@@ -270,6 +325,7 @@ public final class UsageMonitorEngine: ObservableObject {
             if liveData != nil { liveData?.history = pruned } else { history = pruned }
             if historyNeedsReload || !historyStore.saveHistory(historyForDisk(pruned)) {
                 pendingHistoryWrite = true
+                historyWriteFailed = !historyNeedsReload
                 updateReadingError()
             }
         }
@@ -387,7 +443,7 @@ public final class UsageMonitorEngine: ObservableObject {
         }
         // Local CLI folders don't necessarily have a known email at import.
         // Keep their first reported identity across retries, sign-out, and relaunch.
-        var expected = profile
+        var expected = includingPendingOwner(profile)
         if expected.accountIdentifier?.contains("@") != true,
            (expected.provider != .antigravity || (expected.accountIdentifier ?? "").isEmpty),
            let email = snapshots[profile.id]?.accountEmail, email.contains("@") {
@@ -413,6 +469,15 @@ public final class UsageMonitorEngine: ObservableObject {
         }
         snapshot.retryAfter = result.retryAfter
         if let checkedAt { snapshot.checkedAt = checkedAt }
+        if cacheNeedsReload, snapshot.hasCurrentUsage(),
+           let current = profiles.first(where: { $0.id == id }),
+           (current.accountIdentifier ?? "").isEmpty,
+           let observed = snapshot.accountSelector ?? snapshot.accountEmail, !observed.isEmpty {
+            var resolved = current
+            resolved.accountIdentifier = observed
+            pendingOwners[id] = recoveryOwner(for: resolved)
+        }
+        deferredDrafts[id] = nil
         snapshots[id] = snapshot
         lastRefreshAt = snapshot.checkedAt ?? Date()
         pendingCacheWrite = true
@@ -427,19 +492,9 @@ public final class UsageMonitorEngine: ObservableObject {
                 into: &history,
                 persist: false
             )
-            if cacheNeedsReload, let row = profiles.firstIndex(where: { $0.id == id }),
+            if cacheNeedsReload, let current = profiles.first(where: { $0.id == id }),
                let index = history[id]?.indices.last {
-                // An imported folder can have no saved email. Bind the confirmed
-                // observation before accepting any later restored cache for it.
-                var profile = profiles[row]
-                if (profile.accountIdentifier ?? "").isEmpty,
-                   let observed = snapshot.accountSelector ?? snapshot.accountEmail, !observed.isEmpty {
-                    profile.accountIdentifier = observed
-                    var updated = profiles
-                    updated[row] = profile
-                    persist(updated)
-                }
-                history[id]?[index].recoveryOwner = recoveryOwner(for: profile)
+                history[id]?[index].recoveryOwner = recoveryOwner(for: includingPendingOwner(current))
             }
             pendingHistoryWrite = true
         }
@@ -447,17 +502,20 @@ public final class UsageMonitorEngine: ObservableObject {
 
     /// Save the full account dictionaries once per batch, not once per response.
     private func flushReadings() {
-        guard liveData == nil else { return }
+        commitPendingOwners()
         recoverReadingStores()
+        guard liveData == nil else { return }
         if pendingHistoryWrite {
-            pendingHistoryWrite = historyNeedsReload || !historyStore.saveHistory(historyForDisk(history))
+            historyWriteFailed = !historyNeedsReload && !historyStore.saveHistory(historyForDisk(history))
+            pendingHistoryWrite = historyNeedsReload || historyWriteFailed
             scheduleExpiry()
         }
         // Keep evidence of a mismatched identity until its old trend has been
         // durably removed. Otherwise a failed poll + relaunch could reattach it.
         if !pendingHistoryWrite { excludedHistory.removeAll() }
         if pendingCacheWrite && excludedHistory.isEmpty {
-            pendingCacheWrite = cacheNeedsReload || !historyStore.saveCachedSnapshots(snapshotsForDisk)
+            cacheWriteFailed = !cacheNeedsReload && !historyStore.saveCachedSnapshots(snapshotsForDisk)
+            pendingCacheWrite = cacheNeedsReload || cacheWriteFailed
         }
         updateReadingError()
     }
@@ -469,10 +527,7 @@ public final class UsageMonitorEngine: ObservableObject {
         if let saved = snapshots[profile.id], saved.provider == profile.provider,
            let retry = saved.retryAfter, retry > now { return saved }
         guard let draft = deferredDrafts[profile.id] else { return nil }
-        guard let deadline = draft.retryAfter, deadline > now else {
-            deferredDrafts[profile.id] = nil
-            return nil
-        }
+        guard let deadline = draft.retryAfter, deadline > now else { return nil }
         return draft.provider == profile.provider ? draft : nil
     }
 
@@ -489,21 +544,26 @@ public final class UsageMonitorEngine: ObservableObject {
         draftGenerations[profile.id] = generation
         await probeQueue.acquire(profile.id)
         defer { probeQueue.release(profile.id) }
+        let current = profiles.first { $0.id == profile.id }
         guard !isDemoMode, !Task.isCancelled, draftGenerations[profile.id] == generation,
-              profiles.first(where: { $0.id == profile.id }) == original
+              current?.matchesEditor(original) ?? (original == nil)
         else { return unavailable(profile) }
         if let deadline = deferredReading(for: profile)?.retryAfter {
-            return verification(for: profile, snapshot: UsageRequest.rateLimited(
-                profile: profile, source: "Waiting", until: deadline))
+            return verification(for: profile, snapshot: UsageRequest.waiting(profile: profile, until: deadline))
         }
         let snapshot = await probe.fetchUsage(for: profile)
         guard !isDemoMode, !Task.isCancelled, draftGenerations[profile.id] == generation,
               snapshot.accountID == profile.id,
               snapshot.provider == profile.provider else { return unavailable(profile) }
         if let deadline = snapshot.retryAfter, deadline > Date() {
-            deferredDrafts = deferredDrafts.filter { ($0.value.retryAfter ?? .distantPast) > Date() }
+            // Keep expired no-reading cards actionable until a real poll replaces
+            // them. Limit unrelated, unsaved drafts to their active wait.
+            deferredDrafts = deferredDrafts.filter { id, wait in
+                (wait.retryAfter ?? .distantPast) > Date() ||
+                    (snapshots[id] == nil && profiles.contains { $0.id == id })
+            }
             // Keep only the provider wait instruction, never the draft identity or usage.
-            deferredDrafts[profile.id] = UsageRequest.rateLimited(profile: profile, source: "Waiting", until: deadline)
+            deferredDrafts[profile.id] = UsageRequest.waiting(profile: profile, until: deadline)
         }
         return verification(for: profile, snapshot: snapshot)
     }
@@ -511,14 +571,15 @@ public final class UsageMonitorEngine: ObservableObject {
     public func verifyAccount(_ profile: AccountProfile) async -> AccountVerificationResult {
         guard profiles.contains(profile) else { return await verifyDraft(profile) }
         if let deadline = deferredReading(for: profile)?.retryAfter {
-            return verification(for: profile, snapshot: UsageRequest.rateLimited(
-                profile: profile, source: "Waiting", until: deadline))
+            return verification(for: profile, snapshot: UsageRequest.waiting(profile: profile, until: deadline))
         }
         guard !Task.isCancelled, let snapshot = await enqueue(profile)?.value,
-              !Task.isCancelled, let idx = profiles.firstIndex(of: profile) else { return unavailable(profile) }
+              !Task.isCancelled, let idx = profiles.firstIndex(where: { $0.id == profile.id }),
+              profiles[idx].authSource == profile.authSource, profiles[idx].provider == profile.provider,
+              profiles[idx].isEnabled else { return unavailable(profile) }
         let result = verification(for: profile, snapshot: snapshot)
         if result.isVerified, let email = snapshot.accountEmail, !email.isEmpty,
-           (profile.accountIdentifier ?? "").isEmpty {
+           (profiles[idx].accountIdentifier ?? "").isEmpty {
             var updated = profiles
             updated[idx].accountIdentifier = email
             persist(updated)
@@ -607,7 +668,7 @@ public final class UsageMonitorEngine: ObservableObject {
                verifiedSnapshot.accountEmail?.caseInsensitiveCompare(email) == .orderedSame {
                 let owner = recoveryOwner(for: profile)
                 recoveredTrend = withheldHistory[profile.id]?.filter {
-                    $0.recoveryOwner == nil || $0.recoveryOwner == owner
+                    $0.recoveryOwner?.matches(owner) ?? true
                 }
             }
             var retained = historyForDisk(history)
@@ -635,6 +696,7 @@ public final class UsageMonitorEngine: ObservableObject {
             legacySnapshots[profile.id] = nil
             withheldHistory[profile.id] = nil
             deferredDrafts[profile.id] = nil
+            pendingOwners[profile.id] = nil
             retryCleanup()
         }
         if changed || !previous.isEnabled || verifiedSnapshot != nil { connect(profile, snapshot: verifiedSnapshot) }
@@ -662,6 +724,7 @@ public final class UsageMonitorEngine: ObservableObject {
         legacySnapshots[id] = nil
         withheldHistory[id] = nil
         deferredDrafts[id] = nil
+        pendingOwners[id] = nil
         // Flush unrelated in-flight readings, then prune only this ID from
         // the durable cache and history through the restartable journal.
         flushReadings()
@@ -835,6 +898,7 @@ public final class UsageMonitorEngine: ObservableObject {
             lastRefreshAt = saved.checked
             demoProfiles = []
             liveData = nil
+            flushReadings()
             if isRunning { refreshEnabledProfiles() }
         }
         restartTimer()

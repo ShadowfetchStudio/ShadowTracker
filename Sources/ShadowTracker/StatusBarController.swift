@@ -325,24 +325,36 @@ final class StatusBarController: NSObject, NSPopoverDelegate, NSWindowDelegate {
         present(window)
     }
 
-    private func editorTitle(_ account: AccountProfile) -> String {
-        let name = engine.dashboardTitle(for: account)
-        if account.isEnabled { return "Edit Account · " + name }
-        return "Edit Account · \(name) · Paused · Row \(account.sortOrder + 1)"
-    }
-
     private func refreshEditorTitles() {
-        for (key, editor) in editors {
-            guard let key else { continue }
-            editor.title = engine.profiles.first { $0.id == key }.map(editorTitle) ?? "Edit Account · Removed"
+        guard !editors.isEmpty else { return }
+        // Drafts belong to saved accounts even while the dashboard shows samples.
+        // Keep state before the label so a literal name cannot mimic a paused row.
+        let hidden = engine.settings.privateDashboard
+        let names = DashboardAccount.titles(engine.profiles, privateMode: hidden)
+        var remaining = editors
+        for account in engine.profiles {
+            guard let editor = remaining.removeValue(forKey: account.id) else { continue }
+            if let name = names[account.id] {
+                editor.title = "Edit Account · " + name
+            } else {
+                let name = hidden ? account.provider.displayName : account.label
+                editor.title = "Edit Paused Account · Row \(account.sortOrder + 1) · \(name)"
+            }
+        }
+        let removed = remaining.keys.compactMap { $0 }.sorted { $0.uuidString < $1.uuidString }
+        for (index, id) in removed.enumerated() {
+            remaining[id]?.title = "Removed Account · Draft \(index + 1)"
         }
     }
 
     func openAccountEditor(profile: AccountProfile?) {
         guard !engine.isDemoMode else { return }
-        refreshEditorTitles()
         let key = profile?.id
-        if let existing = editors[key] { present(existing); return }
+        if let existing = editors[key] {
+            refreshEditorTitles()
+            present(existing)
+            return
+        }
         let view = AddEditAccountSheet(
             engine: engine, existingProfile: profile,
             onSave: { [weak self] _ in
@@ -352,9 +364,9 @@ final class StatusBarController: NSObject, NSPopoverDelegate, NSWindowDelegate {
             onSignIn: { [weak self] draft in self?.openSignInWindow(for: draft, editor: self?.editors[key]) },
             onCancel: { [weak self] in self?.editors[key]?.close() }
         )
-        let title = profile.map(editorTitle) ?? "Add Account"
-        let window = makeWindow(title, view: view)
+        let window = makeWindow(profile == nil ? "Add Account" : "Edit Account", view: view)
         editors[key] = window
+        refreshEditorTitles()
         present(window)
     }
 

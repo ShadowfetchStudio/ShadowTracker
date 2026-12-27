@@ -45,7 +45,8 @@ public struct AccountConnection {
         func checkCurrent() throws {
             try Task.checkCancellation()
             guard !engine.isDemoMode else { throw Failure("Exit the preview to connect an account.") }
-            guard engine.profiles.first(where: { $0.id == proposed.id }) == original,
+            let current = engine.profiles.first { $0.id == proposed.id }
+            guard current?.matchesEditor(original) ?? (original == nil),
                   original == nil || original?.provider == proposed.provider else {
                 throw Failure("This account changed while you were editing. Reopen it and try again.")
             }
@@ -125,7 +126,7 @@ public struct AccountConnection {
                 throw Failure(engine.persistenceError ?? "Couldn’t save the account. Check storage and try again.")
             }
             if let stage { engine.finishCredential(stage) }
-            return profile
+            return engine.profiles.first { $0.id == profile.id } ?? profile
         } catch {
             if let stage { engine.finishCredential(stage, rollback: storage.remove) }
             throw error

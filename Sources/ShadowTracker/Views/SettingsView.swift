@@ -134,9 +134,10 @@ struct SettingsView: View {
                     ContentUnavailableView("No accounts yet", systemImage: "person.crop.circle.badge.plus",
                                            description: Text("Add an account or select profiles already on your Mac."))
                 } else {
+                    let readings = engine.dashboardReadings
                     List {
                         ForEach(engine.profiles) { profile in
-                            accountRow(profile)
+                            accountRow(profile, loaded: readings[profile.id])
                         }
                         .onMove { engine.moveProfiles(from: $0, to: $1) }
                     }
@@ -148,9 +149,8 @@ struct SettingsView: View {
         }
     }
 
-    private func accountRow(_ profile: AccountProfile) -> some View {
+    private func accountRow(_ profile: AccountProfile, loaded: UsageSnapshot?) -> some View {
         let id = profile.id
-        let loaded = engine.snapshots[id]
         let identifier = loaded?.accountEmail ?? profile.accountIdentifier ?? profile.authSource.summary
         let spoken = "\(profile.provider.displayName), \(profile.label), \(identifier), row \(profile.sortOrder + 1)"
         let pinned = profile.isPinnedToMenuBar
@@ -169,9 +169,20 @@ struct SettingsView: View {
             .accessibilityElement(children: .ignore).accessibilityAddTraits(.isStaticText)
             .accessibilityLabel(spoken)
             Spacer()
-            Text(accountStatus(profile, loaded))
-                .font(.callout).fixedSize()
-                .help(loaded?.state.statusMessage ?? profile.authSource.summary)
+            RetryAvailability(deadline: profile.isEnabled ? loaded?.retryAfter : nil, now: Date()) { deadline in
+                if let deadline {
+                    let time = deadline.formatted(date: .abbreviated, time: .standard)
+                    Text("Retry after \(deadline.formatted(date: .abbreviated, time: .omitted))\n\(deadline.formatted(date: .omitted, time: .standard))")
+                        .multilineTextAlignment(.trailing)
+                        .accessibilityLabel("Retry after \(time)")
+                        .help("Retry after \(time)")
+                } else {
+                    let status = accountStatus(profile, loaded)
+                    Text(status)
+                        .help(loaded?.retryAfter != nil ? status : loaded?.state.statusMessage ?? profile.authSource.summary)
+                }
+            }
+            .font(.callout).fixedSize()
             Button(profile.isEnabled ? "Pause" : "Resume") {
                 var changed = profile
                 changed.isEnabled.toggle()
@@ -205,14 +216,14 @@ struct SettingsView: View {
 
     private func accountStatus(_ profile: AccountProfile, _ reading: UsageSnapshot?) -> String {
         guard profile.isEnabled else { return "Paused" }
-        guard let reading else { return "Checking…" }
+        guard let reading else { return "No reading yet" }
         switch reading.state {
         case .ok:
             guard reading.hasCurrentUsage() else { return "Out of date" }
             return profile.isPinnedToMenuBar ? "Pinned" : "Tracking"
         case .localOnly: return profile.provider == .muse ? "Inactive plan" : "Local only"
         case .authRequired: return profile.provider.usesLocalUsage ? "Check setup" : "Sign in"
-        case .error: return "Check failed"
+        case .error: return reading.retryAfter != nil ? "Retry now" : "Check failed"
         }
     }
 
