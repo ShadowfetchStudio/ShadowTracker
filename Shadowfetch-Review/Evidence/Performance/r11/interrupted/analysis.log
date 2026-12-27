@@ -1,0 +1,9 @@
+Validated 288 stores with 6912 accounts, initial depth 144
+| 12 | baseline | 96 | 3.812 | 61.819 | 3.772 | 8.79 | 4.80 | 9.24 |
+| 12 | candidate | 96 | 6.650 | 6.562 | 6.088 | 2.63 | 1.59 | 11.24 |
+| 48 | baseline | 48 | 27.025 | 1576.781 | 27.532 | 83.43 | 30.97 | 15.03 |
+| 48 | candidate | 48 | 28.936 | 33.798 | 27.321 | 5.68 | 2.88 | 18.95 |
+287 stores passed full validation, 1 failed timestamp equality
+FAIL 48-3-baseline/store-4 with 48 mismatches. Snapshot 2026-12-27T18:01:01Z, history 2026-12-27T18:01:02Z.
+Additional cost 24 processes, 100.53 s wall, 40.24 s CPU
+Matching nonzero R11 fractions in 3456 of 3456 account instances

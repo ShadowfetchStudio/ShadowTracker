@@ -1,0 +1,22 @@
+Eight executable and sixteen input hashes match
+original/24 Validated 288 stores with 6912 accounts, initial depth 24
+paired/24 Validated 288 stores with 6912 accounts, initial depth 24
+paired/144 Validated 288 stores with 6912 accounts, initial depth 144
+previous/24 Validated 288 stores with 6912 accounts, initial depth 24
+previous/144 Validated 288 stores with 6912 accounts, initial depth 144
+repeat/0579243/1 Validated 288 stores with 6912 accounts, initial depth 24
+repeat/4c8e2c8/1 Validated 288 stores with 6912 accounts, initial depth 24
+repeat/4c8e2c8/2 Validated 288 stores with 6912 accounts, initial depth 24
+repeat/0579243/2 Validated 288 stores with 6912 accounts, initial depth 24
+repeat/0579243/3 Validated 288 stores with 6912 accounts, initial depth 24
+repeat/4c8e2c8/3 Validated 288 stores with 6912 accounts, initial depth 24
+repeat/4c8e2c8/4 Validated 288 stores with 6912 accounts, initial depth 24
+repeat/0579243/4 Validated 288 stores with 6912 accounts, initial depth 24
+repeat/0579243/5 Validated 288 stores with 6912 accounts, initial depth 24
+repeat/4c8e2c8/5 Validated 288 stores with 6912 accounts, initial depth 24
+repeat/4c8e2c8/6 Validated 288 stores with 6912 accounts, initial depth 24
+repeat/0579243/6 Validated 288 stores with 6912 accounts, initial depth 24
+followup/144 Validated 288 stores with 6912 accounts, initial depth 144
+Verified 5184 stores, 124416 account instances and all expected tags
+R10 matched fractional timestamps in 27648 of 27648 rows
+R11 matched fractional timestamps in 62208 of 62208 rows
