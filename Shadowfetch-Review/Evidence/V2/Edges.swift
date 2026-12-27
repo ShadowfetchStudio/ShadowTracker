@@ -11,7 +11,7 @@ import Foundation
     for pinned in [false, true] {
       for reversed in [false, true] {
         for action in [
-          "first-expired", "first-expired-without-cache", "became-expired", "unrelated-expired",
+          "first-expired", "first-expired-without-cache", "became-expired", "reset-moved", "unrelated-expired",
           "expired-all", "earlier-still-live", "earlier-expired-same", "tied-conflict",
           "genuine-later", "exact-same", "earlier-identical", "no-window",
         ] {
@@ -41,7 +41,9 @@ import Foundation
               deleteToken: { _ in fatalError() })
           }
           let firstExpired = action.hasPrefix("first-expired")
-          try emit(captured, 91, firstExpired ? now - 60 : now + 600, 24, now + 86400)
+          let naturalReset = now + 3
+          let startReset = action == "became-expired" ? naturalReset : now + 600
+          try emit(captured, 91, firstExpired ? now - 60 : startReset, 24, now + 86400)
           let a = open()
           a.settings.menuBarStyle = pinned ? .iconAndPinned : .iconAndLowest
           await a.refreshAll()
@@ -54,8 +56,14 @@ import Foundation
           }
           switch action {
           case "became-expired":
-            try emit(captured, 91, now - 60, 24, now + 86400)
+            // Observe an actual clock crossing with identical file bytes.
+            precondition(a.menuBarSummary.label == "9%")
+            while Date().timeIntervalSince1970 <= Double(naturalReset) {
+              try await Task.sleep(nanoseconds: 50_000_000)
+            }
             expected = "76%"
+          case "reset-moved":
+            try emit(captured, 91, now - 60, 24, now + 86400)
           case "unrelated-expired": try emit(captured, 90, now - 60, 24, now + 86400)
           case "expired-all": try emit(captured, 91, now - 60, 24, now - 30)
           case "earlier-still-live": try emit(captured - 1, 11, now + 600, nil, 0)
@@ -96,6 +104,6 @@ import Foundation
         }
       }
     }
-    print("48 cases", checks, "observations", failures, "failed")
+    print("52 cases", checks, "observations", failures, "failed")
   }
 }

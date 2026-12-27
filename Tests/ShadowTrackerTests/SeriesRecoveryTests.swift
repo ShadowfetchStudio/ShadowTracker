@@ -561,7 +561,7 @@ extension SeriesRecoveryTests {
                 try profiles.saveProfiles([row])
                 let disk = UsageHistoryStore(baseDirectory: root)
                 let time = Date().addingTimeInterval(-10)
-                let inactive = UsageSnapshot(accountID: row.id, provider: .muse,
+                let inactive = UsageSnapshot(accountID: row.id, provider: .muse, planName: "Starter",
                                              state: .localOnly(reason: "No active subscription"),
                                              fetchedAt: time.addingTimeInterval(offset))
                 let active = UsageSample(timestamp: time, primaryUsedPercent: 91, paceZone: .critical)
@@ -573,8 +573,10 @@ extension SeriesRecoveryTests {
                     let snapshot = try XCTUnwrap(engine.snapshots[row.id])
                     if offset > 0 {
                         XCTAssertEqual(snapshot.state, inactive.state)
+                        XCTAssertEqual(snapshot.planName, "Starter")
                     } else if case .error(let message) = snapshot.state {
                         XCTAssertTrue(message.contains("Refresh"))
+                        XCTAssertNil(snapshot.planName)
                     } else {
                         XCTFail("Superseded inactive plan displayed after interrupted reactivation")
                     }
@@ -594,7 +596,7 @@ extension SeriesRecoveryTests {
         encoder.dateEncodingStrategy = .iso8601
         decoder.dateDecodingStrategy = .iso8601
         for zone in [PaceZone.healthy, .warning, .critical] {
-            for mask in 0..<32 {
+            for mask in 0..<64 {
                 var point = UsageSample(timestamp: Date(timeIntervalSince1970: 1_790_000_000),
                                         primaryUsedPercent: 61.5, paceZone: zone)
                 if mask & 1 != 0 { point.observationFraction = 0.125 }
@@ -605,6 +607,7 @@ extension SeriesRecoveryTests {
                                                 selector: "Org", sourceFingerprint: bytes)
                 }
                 if mask & 16 != 0 { point.windowUsage = ["session": 61.5, "weekly": 49] }
+                if mask & 32 != 0 { point.windowResets = ["session": 1234.125] }
                 let data = try encoder.encode(point)
                 let restored = try decoder.decode(UsageSample.self, from: data)
                 XCTAssertEqual(restored, point)
@@ -615,5 +618,161 @@ extension SeriesRecoveryTests {
                 }
             }
         }
+    }
+}
+
+extension SeriesRecoveryTests {
+    func testChangedResetCannotReviveOrExpireAWindowOnReplay() async throws {
+        for expired in [true, false] {
+            for lostCache in [true, false] {
+                try await verifyWindowReplay(expired: expired, lostCache: lostCache, legacy: false)
+            }
+        }
+    }
+
+    func testUpgradePreservesBothLimitsAcrossAnInterruption() async throws {
+        for expired in [true, false] {
+            for lostCache in [true, false] {
+                try await verifyWindowReplay(expired: expired, lostCache: lostCache, legacy: true)
+            }
+        }
+    }
+
+    private func verifyWindowReplay(expired: Bool, lostCache: Bool, legacy: Bool) async throws {
+        let fixture = try exportFixture()
+        let file = fixture.root.appendingPathComponent(ClaudeProbe.usageFileName)
+        let now = Int(Date().timeIntervalSince1970)
+        let fast = legacy ? 32 : 84
+        let expected = expired || legacy ? "68%" : "16%"
+        func emit(_ resetExpired: Bool, weekly: Int = 32, delta: Int = 0) throws {
+            let data: [String: Any] = [
+                "captured_at": now - 120 + delta,
+                "rate_limits": [
+                    "five_hour": ["used_percentage": fast, "resets_at": now + (resetExpired ? -60 : 3600)],
+                    "seven_day": ["used_percentage": weekly, "resets_at": now + 7200]
+                ]
+            ]
+            try JSONSerialization.data(withJSONObject: data).write(to: file, options: .atomic)
+        }
+        try emit(expired)
+        let original = fixture.open()
+        await original.refreshAll()
+        XCTAssertEqual(original.menuBarSummary.label, expected)
+        original.stop()
+        if legacy {
+            // Simulate a build that stored the peak and ownership alone.
+            var series = try fixture.disk.readHistory()
+            series[fixture.profile.id]?[0].windowUsage = nil
+            series[fixture.profile.id]?[0].windowResets = nil
+            XCTAssertTrue(fixture.disk.saveHistory(series))
+            let upgrade = fixture.open()
+            XCTAssertEqual(upgrade.menuBarSummary.label, expected)
+            await upgrade.refreshAll()
+            XCTAssertEqual(upgrade.menuBarSummary.label, expected)
+            upgrade.stop()
+        }
+        if lostCache {
+            try FileManager.default.removeItem(at: fixture.cache)
+        } else {
+            try Data("invalid".utf8).write(to: file)
+            let unavailable = fixture.open()
+            await unavailable.refreshAll()
+            unavailable.stop()
+        }
+        try emit(legacy ? expired : !expired, weekly: legacy ? 24 : 32)
+        let replay = fixture.open()
+        await replay.refreshAll()
+        XCTAssertNil(replay.menuBarSummary.label)
+        replay.stop()
+        for _ in 0..<2 {
+            let reopened = fixture.open()
+            XCTAssertNil(reopened.menuBarSummary.label)
+            XCTAssertEqual(reopened.history[fixture.profile.id]?.map(\.primaryUsedPercent), [expired ? 32 : Double(fast)])
+            reopened.stop()
+        }
+        let repaired = fixture.open()
+        try emit(expired)
+        await repaired.refreshAll()
+        XCTAssertEqual(repaired.menuBarSummary.label, expected)
+        try emit(true, weekly: 46, delta: 1)
+        await repaired.refreshAll()
+        XCTAssertEqual(repaired.menuBarSummary.label, "54%")
+        repaired.stop()
+    }
+}
+
+extension SeriesRecoveryTests {
+    func testUnpairedLegacyPointWaitsForANewerCapture() async throws {
+        let fixture = try exportFixture()
+        let initial = fixture.open()
+        try await fixture.poll(initial, 38, at: 3)
+        initial.stop()
+        var series = try fixture.disk.readHistory()
+        series[fixture.profile.id]?[0].windowUsage = nil
+        series[fixture.profile.id]?[0].windowResets = nil
+        XCTAssertTrue(fixture.disk.saveHistory(series))
+        try FileManager.default.removeItem(at: fixture.cache)
+        for _ in 0..<2 {
+            let next = fixture.open()
+            try await fixture.poll(next, 38, at: 3)
+            XCTAssertNil(next.menuBarSummary.label)
+            XCTAssertEqual(next.history[fixture.profile.id]?.last?.primaryUsedPercent, 38)
+            next.stop()
+        }
+        let recovered = fixture.open()
+        try await fixture.poll(recovered, 47, at: 4)
+        XCTAssertEqual(recovered.menuBarSummary.label, "53%")
+        recovered.stop()
+    }
+
+    func testFractionalResetRemainsExactAcrossCacheAndHistory() async throws {
+        let fixture = try exportFixture()
+        let now = floor(Date().timeIntervalSince1970)
+        func emit(_ fraction: Double) throws {
+            let data: [String: Any] = ["captured_at": now - 2, "rate_limits": [
+                "five_hour": ["used_percentage": 61, "resets_at": now + 600 + fraction]
+            ]]
+            try JSONSerialization.data(withJSONObject: data).write(
+                to: fixture.root.appendingPathComponent(ClaudeProbe.usageFileName), options: .atomic)
+        }
+        try emit(0.125)
+        let original = fixture.open()
+        await original.refreshAll()
+        original.stop()
+        let same = fixture.open()
+        XCTAssertEqual(same.menuBarSummary.label, "39%")
+        XCTAssertEqual(same.snapshots[fixture.profile.id]?.currentWindow()?.resetsAt?.timeIntervalSince1970,
+                       now + 600.125)
+        same.stop()
+        try FileManager.default.removeItem(at: fixture.cache)
+        try emit(0.625)
+        let replay = fixture.open()
+        await replay.refreshAll()
+        XCTAssertNil(replay.menuBarSummary.label)
+        try emit(0.125)
+        await replay.refreshAll()
+        XCTAssertEqual(replay.menuBarSummary.label, "39%")
+        replay.stop()
+    }
+
+    func testOlderMuseConflictCannotKeepAnUnconfirmedTier() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        addTeardownBlock { try FileManager.default.removeItem(at: root) }
+        let row = AccountProfile(provider: .muse, label: "Home",
+                                 authSource: .manualToken(keychainAccount: "account-muse-\(UUID())"))
+        let profiles = ProfileStore(baseDirectory: root)
+        try profiles.saveProfiles([row])
+        let disk = UsageHistoryStore(baseDirectory: root)
+        let disputed = UsageSnapshot(accountID: row.id, provider: .muse, planName: "Starter",
+                                     state: .error(message: "Usage readings disagree. Refresh to check again."))
+        XCTAssertTrue(disk.saveCachedSnapshots([row.id: disputed]))
+        for _ in 0..<2 {
+            let engine = UsageMonitorEngine(profileStore: profiles, historyStore: disk, probes: [:],
+                                            deleteToken: { _ in XCTFail("Unexpected credential operation"); return false })
+            XCTAssertEqual(engine.snapshots[row.id]?.state, disputed.state)
+            XCTAssertNil(engine.snapshots[row.id]?.planName)
+            engine.stop()
+        }
+        XCTAssertNil(try disk.readCachedSnapshots()[row.id]?.planName)
     }
 }

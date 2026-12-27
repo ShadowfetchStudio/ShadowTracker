@@ -66,6 +66,11 @@ public final class UsageHistoryStore: @unchecked Sendable {
             self.readings = readings.map { reading in
                 var stored = reading
                 stored.observationFraction = reading.fetchedAt.observationFraction
+                for (index, window) in reading.windows.enumerated() {
+                    if let fraction = window.resetsAt?.observationFraction {
+                        stored.windows[index].resetFraction = fraction
+                    }
+                }
                 return stored
             }
         }
@@ -92,6 +97,12 @@ public final class UsageHistoryStore: @unchecked Sendable {
         for var reading in safe {
             reading.fetchedAt = reading.fetchedAt.restoringFraction(reading.observationFraction)
             reading.observationFraction = nil
+            for (index, window) in reading.windows.enumerated() {
+                if let fraction = window.resetFraction {
+                    reading.windows[index].resetsAt = window.resetsAt?.restoringFraction(fraction)
+                    reading.windows[index].resetFraction = nil
+                }
+            }
             let id = reading.accountID
             if let previous = unique[id] {
                 if reading.fetchedAt < previous.fetchedAt { continue }
@@ -236,7 +247,8 @@ public final class UsageHistoryStore: @unchecked Sendable {
         persist: Bool = true,
         seriesSource: Data? = nil,
         seriesIdentity: Data? = nil,
-        windowUsage: [String: Double]? = nil
+        windowUsage: [String: Double]? = nil,
+        windowResets: [String: TimeInterval]? = nil
     ) {
         let cutoff = now.addingTimeInterval(-48 * 3600)
         var series = history[accountID] ?? []
@@ -245,10 +257,12 @@ public final class UsageHistoryStore: @unchecked Sendable {
         sample.seriesSource = seriesSource
         sample.seriesIdentity = seriesIdentity
         sample.windowUsage = windowUsage
+        sample.windowResets = windowResets
         if let last = series.indices.last {
             series[last].seriesSource = nil
             series[last].seriesIdentity = nil
             series[last].windowUsage = nil
+            series[last].windowResets = nil
         }
         // Keep the newest reading in each 20-minute interval. Rolling the last
         // timestamp forward every minute used to erase long stretches of steady use.

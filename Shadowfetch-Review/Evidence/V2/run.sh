@@ -29,4 +29,4 @@ echo 'PASS 16 reset cases, 12 ordering cases, 24 offscreen checks and two interr
 
 swiftc -parse-as-library -I build/debug -L build/debug -lShadowTrackerCore Edges.swift -o edges
 ./edges | tee edges.log
-grep -q '^48 cases 240 observations 0 failed$' edges.log
+grep -q '^52 cases 260 observations 0 failed$' edges.log

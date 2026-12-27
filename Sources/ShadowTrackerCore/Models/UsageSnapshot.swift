@@ -29,6 +29,8 @@ public struct QuotaWindow: Identifiable, Codable, Hashable, Sendable {
     public var windowDurationSeconds: TimeInterval?
     /// Exact reset timestamp if reported by the provider.
     public var resetsAt: Date?
+    // Stored only when the cache's ISO date would lose reset precision.
+    var resetFraction: TimeInterval?
     /// Optional human-readable detail (e.g., "$18.40 / $50.00" or "Sonnet pool").
     public var detail: String?
 
@@ -189,6 +191,7 @@ public struct UsageSample: Codable, Hashable, Sendable {
     // The latest observation can outlive its snapshot. Two windows can
     // share a percentage, so the peak alone cannot identify a replay.
     var windowUsage: [String: Double]?
+    var windowResets: [String: TimeInterval]?
 
     // Encode common fields directly. The string value is the existing
     // Codable representation of PaceZone, including in older files.
@@ -202,8 +205,8 @@ public struct UsageSample: Codable, Hashable, Sendable {
         if let seriesIdentity { try container.encode(seriesIdentity, forKey: .seriesIdentity) }
         if let recoveryOwner { try container.encode(recoveryOwner, forKey: .recoveryOwner) }
         if let windowUsage { try container.encode(windowUsage, forKey: .windowUsage) }
+        if let windowResets { try container.encode(windowResets, forKey: .windowResets) }
     }
-
 
     public init(timestamp: Date, primaryUsedPercent: Double, paceZone: PaceZone) {
         self.timestamp = timestamp
