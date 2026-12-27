@@ -11,7 +11,7 @@ public enum OAuthLoginStep: Sendable, Equatable {
 public enum OAuthFlowError: LocalizedError, Sendable {
     case unsupported(String)
     case invalidResponse(String)
-    case requestFailed(Int, String?)
+    case requestFailed(Int)
     case denied(String)
     case expired
     case cancelled
@@ -20,11 +20,8 @@ public enum OAuthFlowError: LocalizedError, Sendable {
         switch self {
         case .unsupported(let msg): return msg
         case .invalidResponse(let msg): return msg
-        case .requestFailed(let code, let body):
-            if let body, !body.isEmpty {
-                return "OAuth request failed (HTTP \(code)): \(body.prefix(200))"
-            }
-            return "OAuth request failed (HTTP \(code))."
+        case .requestFailed(429): return "Too many sign-in attempts. Wait a few minutes before trying again."
+        case .requestFailed(let code): return "The provider could not complete sign-in (HTTP \(code)). Please try again."
         case .denied(let msg): return msg
         case .expired: return "Sign-in code expired before approval. Please try again."
         case .cancelled: return "Sign-in was cancelled."
@@ -70,18 +67,23 @@ public enum OAuthManager {
         provider: ProviderKind,
         onStep: @escaping @Sendable (OAuthLoginStep) async -> Void
     ) async throws -> WebSessionPayload {
+        try Task.checkCancellation()
+        var payload: WebSessionPayload
         switch provider {
         case .codex:
-            return try await signInCodex(onStep: onStep)
+            payload = try await signInCodex(onStep: onStep)
         case .claude:
-            return try await signInClaude(onStep: onStep)
+            payload = try await signInClaude(onStep: onStep)
         case .grok:
-            return try await signInGrok(onStep: onStep)
+            payload = try await signInGrok(onStep: onStep)
         case .muse:
-            return try await signInMuse(onStep: onStep)
+            payload = try await signInMuse(onStep: onStep)
         case .antigravity:
-            throw OAuthFlowError.unsupported("Antigravity uses `agy login` or your Antigravity Cockpit credentials.json. Click CLI Browser OAuth or Scan Local Accounts.")
+            throw OAuthFlowError.unsupported("Antigravity uses `agy login` or your Antigravity Cockpit credentials.json. Choose a local account or scan for profiles.")
         }
+        try Task.checkCancellation()
+        payload.provider = provider
+        return payload
     }
 
     // MARK: - Codex (OpenAI PKCE Loopback + Device Code Fallback)
@@ -93,6 +95,8 @@ public enum OAuthManager {
         let state = UUID().uuidString
 
         if let server = try? await LoopbackCallbackServer.start(expectedState: state, preferredPort: 1455, path: "/auth/callback") {
+            defer { server.cancel() }
+            try Task.checkCancellation()
             var comps = URLComponents(url: Client.codexAuthorizeURL, resolvingAgainstBaseURL: false)!
             comps.queryItems = [
                 URLQueryItem(name: "response_type", value: "code"),
@@ -117,6 +121,7 @@ public enum OAuthManager {
         }
 
         // Fallback if port 1455 is busy: OpenAI Device Code flow
+        try Task.checkCancellation()
         return try await signInCodexDeviceFlow(onStep: onStep)
     }
 
@@ -129,7 +134,7 @@ public enum OAuthManager {
               let userCode = startJSON["user_code"] as? String else {
             throw OAuthFlowError.invalidResponse("Unexpected response starting OpenAI device sign-in.")
         }
-        let interval = max(3.0, ProbeUtilities.doubleValue(startJSON["interval"]) ?? 5.0)
+        let interval = try pollingInterval(startJSON["interval"])
         await onStep(.waitingForDeviceApproval(
             userCode: userCode,
             verificationURL: Client.codexDeviceVerifyURL,
@@ -139,7 +144,9 @@ public enum OAuthManager {
         let deadline = Date().addingTimeInterval(600)
         while Date() < deadline {
             try Task.checkCancellation()
+            guard deadline.timeIntervalSinceNow >= interval else { throw OAuthFlowError.expired }
             try await Task.sleep(nanoseconds: UInt64(interval * 1_000_000_000))
+            guard Date() < deadline else { throw OAuthFlowError.expired }
 
             var req = URLRequest(url: Client.codexDeviceTokenURL)
             req.httpMethod = "POST"
@@ -150,7 +157,7 @@ public enum OAuthManager {
             ])
 
             let (data, resp) = try await ProbeUtilities.session.data(for: req)
-            guard let http = resp as? HTTPURLResponse else { continue }
+            guard let http = resp as? HTTPURLResponse else { throw OAuthFlowError.invalidResponse("Invalid HTTP response.") }
             if (200...299).contains(http.statusCode),
                let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                let authCode = json["authorization_code"] as? String,
@@ -165,6 +172,7 @@ public enum OAuthManager {
             if http.statusCode == 403 || http.statusCode == 404 {
                 continue // still waiting for user approval
             }
+            throw OAuthFlowError.requestFailed(http.statusCode)
         }
         throw OAuthFlowError.expired
     }
@@ -189,6 +197,8 @@ public enum OAuthManager {
         let state = UUID().uuidString
         let server = try await LoopbackCallbackServer.start(expectedState: state, preferredPort: nil, path: "/callback")
 
+        defer { server.cancel() }
+        try Task.checkCancellation()
         var comps = URLComponents(url: Client.claudeAuthorizeURL, resolvingAgainstBaseURL: false)!
         comps.queryItems = [
             URLQueryItem(name: "code", value: "true"),
@@ -286,14 +296,19 @@ public enum OAuthManager {
               let deviceCode = startJSON["device_code"] as? String,
               let userCode = startJSON["user_code"] as? String,
               let verifyString = (startJSON["verification_uri"] as? String) ?? (startJSON["verification_url"] as? String),
-              let verifyURL = URL(string: verifyString) else {
+              let verifyURL = browserURL(verifyString) else {
             throw OAuthFlowError.invalidResponse("Unexpected response starting device sign-in.")
         }
 
         let completeString = (startJSON["verification_uri_complete"] as? String)
             ?? (startJSON["verification_url_complete"] as? String)
-        let openURL = completeString.flatMap(URL.init(string:)) ?? verifyURL
-        var interval = max(3.0, ProbeUtilities.doubleValue(startJSON["interval"]) ?? 5.0)
+        let openURL: URL
+        if let complete = completeString.flatMap(browserURL), complete.host == verifyURL.host {
+            openURL = complete
+        } else {
+            openURL = verifyURL
+        }
+        var interval = try pollingInterval(startJSON["interval"])
         let expiresIn = ProbeUtilities.doubleValue(startJSON["expires_in"]) ?? 600.0
         let deadline = Date().addingTimeInterval(min(expiresIn, 600.0))
 
@@ -305,7 +320,9 @@ public enum OAuthManager {
 
         while Date() < deadline {
             try Task.checkCancellation()
+            guard deadline.timeIntervalSinceNow >= interval else { throw OAuthFlowError.expired }
             try await Task.sleep(nanoseconds: UInt64(interval * 1_000_000_000))
+            guard Date() < deadline else { throw OAuthFlowError.expired }
 
             let (data, httpStatus) = try await postFormRaw(url: tokenURL, fields: [
                 ("grant_type", "urn:ietf:params:oauth:grant-type:device_code"),
@@ -324,20 +341,32 @@ public enum OAuthManager {
                 case "authorization_pending":
                     continue
                 case "slow_down":
-                    interval += 3.0
+                    interval += 5.0
                     continue
                 case "expired_token":
                     throw OAuthFlowError.expired
                 case "access_denied":
                     throw OAuthFlowError.denied("Sign-in was denied in the browser.")
                 default:
-                    let desc = (json["error_description"] as? String) ?? err
-                    throw OAuthFlowError.denied(desc)
+                    throw OAuthFlowError.requestFailed(httpStatus)
                 }
             }
+            throw OAuthFlowError.requestFailed(httpStatus)
         }
 
         throw OAuthFlowError.expired
+    }
+
+    static func browserURL(_ raw: String) -> URL? {
+        guard let url = URL(string: raw), url.scheme?.lowercased() == "https",
+              let host = url.host, !host.isEmpty, url.user == nil, url.password == nil else { return nil }
+        return url
+    }
+
+    private static func pollingInterval(_ value: Any?) throws -> TimeInterval {
+        let interval = max(3.0, ProbeUtilities.doubleValue(value) ?? 5.0)
+        guard interval <= 600 else { throw OAuthFlowError.expired }
+        return interval
     }
 
     // MARK: - Automatic OAuth Token Refresh
@@ -348,6 +377,16 @@ public enum OAuthManager {
         payload: WebSessionPayload,
         profileID: UUID
     ) async -> WebSessionPayload {
+        await refreshIfNeeded(provider: provider, payload: payload, keychainAccount: WebSessionPayload.keychainAccount(for: profileID))
+    }
+
+    static func refreshIfNeeded(
+        provider: ProviderKind,
+        payload: WebSessionPayload,
+        keychainAccount: String
+    ) async -> WebSessionPayload {
+        guard !Task.isCancelled, ProbeCredentials.draft == nil, !keychainAccount.isEmpty,
+              payload.provider == nil || payload.provider == provider else { return payload }
         // Only refresh if expiring within 2 minutes and a refresh token is present.
         guard let refreshToken = payload.refreshToken, !refreshToken.isEmpty else {
             return payload
@@ -393,7 +432,11 @@ public enum OAuthManager {
             refreshed.email = refreshed.email ?? payload.email
             refreshed.organizationID = refreshed.organizationID ?? payload.organizationID
             refreshed.planName = refreshed.planName ?? payload.planName
-            refreshed.save(for: profileID)
+            refreshed.provider = provider
+            try Task.checkCancellation()
+            guard let json = refreshed.encoded(),
+                  KeychainHelper.updateSession(json, accountKey: keychainAccount, replacing: payload)
+            else { return payload }
             return refreshed
         } catch {
             return payload
@@ -402,11 +445,10 @@ public enum OAuthManager {
 
     // MARK: - HTTP & Token Helpers
 
-    private static func decodeTokenPayload(data: Data) throws -> WebSessionPayload {
+    static func decodeTokenPayload(data: Data) throws -> WebSessionPayload {
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let accessToken = json["access_token"] as? String, !accessToken.isEmpty else {
-            let snippet = String(data: data, encoding: .utf8) ?? ""
-            throw OAuthFlowError.invalidResponse("Token endpoint did not return an access token: \(snippet.prefix(160))")
+            throw OAuthFlowError.invalidResponse("The provider returned an incomplete session. Try signing in again.")
         }
 
         let refreshToken = json["refresh_token"] as? String
@@ -440,7 +482,7 @@ public enum OAuthManager {
             throw OAuthFlowError.invalidResponse("Invalid HTTP response.")
         }
         guard (200...299).contains(http.statusCode) else {
-            throw OAuthFlowError.requestFailed(http.statusCode, String(data: data, encoding: .utf8))
+            throw OAuthFlowError.requestFailed(http.statusCode)
         }
         return data
     }
@@ -448,7 +490,7 @@ public enum OAuthManager {
     private static func postForm(url: URL, fields: [(String, String)]) async throws -> Data {
         let (data, status) = try await postFormRaw(url: url, fields: fields)
         guard (200...299).contains(status) else {
-            throw OAuthFlowError.requestFailed(status, String(data: data, encoding: .utf8))
+            throw OAuthFlowError.requestFailed(status)
         }
         return data
     }

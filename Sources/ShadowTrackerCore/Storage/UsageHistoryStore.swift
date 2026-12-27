@@ -30,36 +30,38 @@ public final class UsageHistoryStore: @unchecked Sendable {
     }
 
     public func loadCachedSnapshots() -> [UUID: UsageSnapshot] {
-        lock.lock()
-        defer { lock.unlock() }
-        guard let data = try? Data(contentsOf: cacheURL),
-              let array = try? decoder.decode([UsageSnapshot].self, from: data) else {
-            return [:]
-        }
-        return Dictionary(uniqueKeysWithValues: array.map { ($0.accountID, $0) })
+        (try? readCachedSnapshots()) ?? [:]
     }
 
-    public func saveCachedSnapshots(_ snapshots: [UUID: UsageSnapshot]) {
+    func readCachedSnapshots() throws -> [UUID: UsageSnapshot] {
         lock.lock()
         defer { lock.unlock() }
-        try? FileManager.default.createDirectory(at: baseDirectory, withIntermediateDirectories: true)
-        let array = Array(snapshots.values)
-        if let data = try? encoder.encode(array) {
-            try? data.write(to: cacheURL, options: .atomic)
-        }
+        let array = try read([UsageSnapshot].self, at: cacheURL) ?? []
+        // An interrupted migration or duplicate entry must not crash launch.
+        return Dictionary(array.map { ($0.accountID, $0) }, uniquingKeysWith: {
+            $0.fetchedAt >= $1.fetchedAt ? $0 : $1
+        })
+    }
+
+    @discardableResult
+    public func saveCachedSnapshots(_ snapshots: [UUID: UsageSnapshot]) -> Bool {
+        write(Array(snapshots.values), at: cacheURL)
     }
 
     public func loadHistory() -> [UUID: [UsageSample]] {
+        (try? readHistory()) ?? [:]
+    }
+
+    func readHistory() throws -> [UUID: [UsageSample]] {
         lock.lock()
         defer { lock.unlock() }
-        guard let data = try? Data(contentsOf: historyURL),
-              let raw = try? decoder.decode([String: [UsageSample]].self, from: data) else {
-            return [:]
-        }
+        let raw = try read([String: [UsageSample]].self, at: historyURL) ?? [:]
+        let cutoff = Date().addingTimeInterval(-48 * 3600)
         var result: [UUID: [UsageSample]] = [:]
         for (key, samples) in raw {
             if let id = UUID(uuidString: key) {
-                result[id] = samples
+                let recent = samples.filter { $0.timestamp >= cutoff }
+                if !recent.isEmpty { result[id] = Array(recent.suffix(144)) }
             }
         }
         return result
@@ -70,38 +72,48 @@ public final class UsageHistoryStore: @unchecked Sendable {
         usedPercent: Double,
         paceZone: PaceZone,
         now: Date = Date(),
-        into history: inout [UUID: [UsageSample]]
+        into history: inout [UUID: [UsageSample]],
+        persist: Bool = true
     ) {
         let cutoff = now.addingTimeInterval(-48 * 3600)
         var series = (history[accountID] ?? []).filter { $0.timestamp >= cutoff }
-
-        // Avoid flooding history if last sample is < 5 minutes old and nearly identical.
-        if let last = series.last,
-           now.timeIntervalSince(last.timestamp) < 300,
-           abs(last.primaryUsedPercent - usedPercent) < 0.5 {
-            series[series.count - 1] = UsageSample(timestamp: now, primaryUsedPercent: usedPercent, paceZone: paceZone)
+        let sample = UsageSample(timestamp: now, primaryUsedPercent: usedPercent, paceZone: paceZone)
+        // Keep the newest reading in each 20-minute interval. Rolling the last
+        // timestamp forward every minute used to erase long stretches of steady use.
+        let bucket: (Date) -> Double = { floor($0.timeIntervalSince1970 / 1200) }
+        if let last = series.last, bucket(last.timestamp) == bucket(now) {
+            series[series.count - 1] = sample
         } else {
-            series.append(UsageSample(timestamp: now, primaryUsedPercent: usedPercent, paceZone: paceZone))
+            series.append(sample)
         }
-
-        // Cap at 144 samples (~every 20m over 48h).
-        if series.count > 144 {
-            series = Array(series.suffix(144))
-        }
-        history[accountID] = series
-        saveHistory(history)
+        history[accountID] = Array(series.suffix(144))
+        if persist { saveHistory(history) }
     }
 
-    public func saveHistory(_ history: [UUID: [UsageSample]]) {
+    @discardableResult
+    public func saveHistory(_ history: [UUID: [UsageSample]]) -> Bool {
+        let keyed = Dictionary(uniqueKeysWithValues: history.map { ($0.key.uuidString, $0.value) })
+        return write(keyed, at: historyURL)
+    }
+
+    private func read<T: Decodable>(_ type: T.Type, at url: URL) throws -> T? {
+        do {
+            return try decoder.decode(type, from: Data(contentsOf: url))
+        } catch CocoaError.fileReadNoSuchFile {
+            return nil
+        }
+    }
+
+    private func write<T: Encodable>(_ value: T, at url: URL) -> Bool {
         lock.lock()
         defer { lock.unlock() }
-        try? FileManager.default.createDirectory(at: baseDirectory, withIntermediateDirectories: true)
-        var keyed: [String: [UsageSample]] = [:]
-        for (id, samples) in history {
-            keyed[id.uuidString] = samples
-        }
-        if let data = try? encoder.encode(keyed) {
-            try? data.write(to: historyURL, options: .atomic)
+        do {
+            try FileManager.default.createDirectory(at: baseDirectory, withIntermediateDirectories: true,
+                                                    attributes: [.posixPermissions: 0o700])
+            try encoder.encode(value).write(to: url, options: .atomic)
+            return true
+        } catch {
+            return false
         }
     }
 }

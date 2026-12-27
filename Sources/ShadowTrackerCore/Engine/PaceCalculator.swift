@@ -57,13 +57,16 @@ public enum PaceCalculator {
 
     public static func formatResetCountdown(to resetsAt: Date?, now: Date = Date()) -> String? {
         guard let resetsAt else { return nil }
-        let seconds = Int(resetsAt.timeIntervalSince(now))
+        let interval = resetsAt.timeIntervalSince(now)
+        guard interval.isFinite, abs(interval) < Double(Int.max) else { return nil }
+        let seconds = Int(interval.rounded(.up))
         if seconds <= 0 {
-            return "Resets soon"
+            return "Awaiting update"
         }
         let days = seconds / 86_400
         let hours = (seconds % 86_400) / 3_600
         let minutes = (seconds % 3_600) / 60
+        if seconds < 60 { return "<1m" }
 
         if days > 0 {
             return "\(days)d \(hours)h"

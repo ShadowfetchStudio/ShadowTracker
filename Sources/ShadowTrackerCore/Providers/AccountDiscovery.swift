@@ -4,16 +4,29 @@ import Foundation
 /// including multiple sibling profiles (e.g., `~/.codex`, `~/.codex-work`, `~/.codex-personal`)
 /// and multi-account credential files (e.g., `~/.antigravity_cockpit/credentials.json`).
 public enum AccountDiscovery {
-    public static func discoverLocalAccounts(homeDirectory: String = NSHomeDirectory()) -> [AccountProfile] {
+    public static func discoverLocalAccounts() -> [AccountProfile] {
+        scan(homeDirectory: NSHomeDirectory(), includeSystemSources: true)
+    }
+
+    /// A directory-only scan never falls through to the signed-in user's Keychain or CLI.
+    public static func discoverLocalAccounts(homeDirectory: String) -> [AccountProfile] {
+        scan(homeDirectory: homeDirectory, includeSystemSources: false)
+    }
+
+    private static func scan(homeDirectory: String, includeSystemSources: Bool) -> [AccountProfile] {
         var found: [AccountProfile] = []
         let fm = FileManager.default
 
+        guard let entries = try? fm.contentsOfDirectory(
+            at: URL(fileURLWithPath: homeDirectory), includingPropertiesForKeys: nil
+        ) else { return [] }
+
         // 1. Codex: ~/.codex and any ~/.codex-* / ~/.codex_* directories containing auth.json
-        let codexDirs = matchingDotDirectories(in: homeDirectory, prefix: ".codex", requiredFile: "auth.json", fm: fm)
+        let codexDirs = matchingDotDirectories(in: entries, prefix: ".codex", requiredFile: "auth.json", fm: fm)
         for dir in codexDirs {
             let suffix = profileSuffix(fromDirName: dir.lastPathComponent, base: ".codex")
             let label = suffix.isEmpty ? "Codex · Default" : "Codex · \(suffix)"
-            let authSource: AuthSource = suffix.isEmpty ? .autoDetect : .customDirectory(path: dir.path)
+            let authSource: AuthSource = suffix.isEmpty && includeSystemSources ? .autoDetect : .customDirectory(path: dir.path)
             found.append(AccountProfile(
                 provider: .codex,
                 label: label,
@@ -23,11 +36,11 @@ public enum AccountDiscovery {
         }
 
         // 2. Claude: ~/.claude and sibling ~/.claude-* directories, plus macOS Keychain
-        let claudeDirs = matchingDotDirectories(in: homeDirectory, prefix: ".claude", requiredFile: ".credentials.json", fm: fm)
+        let claudeDirs = matchingDotDirectories(in: entries, prefix: ".claude", requiredFile: ".credentials.json", fm: fm)
         for dir in claudeDirs {
             let suffix = profileSuffix(fromDirName: dir.lastPathComponent, base: ".claude")
             let label = suffix.isEmpty ? "Claude · Default" : "Claude · \(suffix)"
-            let authSource: AuthSource = suffix.isEmpty ? .autoDetect : .customDirectory(path: dir.path)
+            let authSource: AuthSource = suffix.isEmpty && includeSystemSources ? .autoDetect : .customDirectory(path: dir.path)
             found.append(AccountProfile(
                 provider: .claude,
                 label: label,
@@ -35,7 +48,7 @@ public enum AccountDiscovery {
                 sortOrder: found.count
             ))
         }
-        if claudeDirs.isEmpty, KeychainHelper.readSecret(service: "Claude Code-credentials") != nil {
+        if includeSystemSources, claudeDirs.isEmpty, KeychainHelper.containsSecret(service: "Claude Code-credentials") {
             found.append(AccountProfile(
                 provider: .claude,
                 label: "Claude · Keychain",
@@ -56,7 +69,7 @@ public enum AccountDiscovery {
                 sortOrder: found.count
             ))
         }
-        if agyAccounts.isEmpty, KeychainHelper.readSecret(service: "gemini", account: "antigravity") != nil {
+        if includeSystemSources, agyAccounts.isEmpty, KeychainHelper.containsSecret(service: "gemini", account: "antigravity") {
             found.append(AccountProfile(
                 provider: .antigravity,
                 label: "Antigravity · CLI",
@@ -66,11 +79,11 @@ public enum AccountDiscovery {
         }
 
         // 4. Grok: ~/.grok and sibling ~/.grok-* directories containing auth.json
-        let grokDirs = matchingDotDirectories(in: homeDirectory, prefix: ".grok", requiredFile: "auth.json", fm: fm)
+        let grokDirs = matchingDotDirectories(in: entries, prefix: ".grok", requiredFile: "auth.json", fm: fm)
         for dir in grokDirs {
             let suffix = profileSuffix(fromDirName: dir.lastPathComponent, base: ".grok")
             let label = suffix.isEmpty ? "Grok · Default" : "Grok · \(suffix)"
-            let authSource: AuthSource = suffix.isEmpty ? .autoDetect : .customDirectory(path: dir.path)
+            let authSource: AuthSource = suffix.isEmpty && includeSystemSources ? .autoDetect : .customDirectory(path: dir.path)
             found.append(AccountProfile(
                 provider: .grok,
                 label: label,
@@ -80,12 +93,12 @@ public enum AccountDiscovery {
         }
 
         // 5. Muse: CLI binary + sibling ~/.muse-* profiles
-        let museDirs = matchingDotDirectories(in: homeDirectory, prefix: ".muse", requiredFile: nil, fm: fm)
+        let museDirs = matchingDotDirectories(in: entries, prefix: ".muse", requiredFile: nil, fm: fm)
         if !museDirs.isEmpty {
             for dir in museDirs {
                 let suffix = profileSuffix(fromDirName: dir.lastPathComponent, base: ".muse")
                 let label = suffix.isEmpty ? "Muse · Default" : "Muse · \(suffix)"
-                let authSource: AuthSource = suffix.isEmpty ? .autoDetect : .customDirectory(path: dir.path)
+                let authSource: AuthSource = suffix.isEmpty && includeSystemSources ? .autoDetect : .customDirectory(path: dir.path)
                 found.append(AccountProfile(
                     provider: .muse,
                     label: label,
@@ -93,7 +106,7 @@ public enum AccountDiscovery {
                     sortOrder: found.count
                 ))
             }
-        } else if ProbeUtilities.findExecutable(named: "muse") != nil {
+        } else if includeSystemSources, ProbeUtilities.findExecutable(named: "muse") != nil {
             found.append(AccountProfile(
                 provider: .muse,
                 label: "Muse · Default",
@@ -102,7 +115,7 @@ public enum AccountDiscovery {
             ))
         }
 
-        return found
+        return merge(discovered: found, into: [])
     }
 
     /// Merge newly discovered accounts into existing profiles without creating duplicates.
@@ -110,9 +123,8 @@ public enum AccountDiscovery {
         var result = existing
         for candidate in discovered {
             let alreadyExists = result.contains { current in
-                current.provider == candidate.provider &&
-                (current.authSource == candidate.authSource ||
-                 (current.accountIdentifier != nil && current.accountIdentifier == candidate.accountIdentifier))
+                current.id == candidate.id || (current.provider == candidate.provider &&
+                    sourceIdentity(current) == sourceIdentity(candidate))
             }
             if !alreadyExists {
                 var copy = candidate
@@ -123,21 +135,30 @@ public enum AccountDiscovery {
         return result
     }
 
+    // A display email can be shared by two organizations. Identify the actual source.
+    static func sourceIdentity(_ profile: AccountProfile) -> AuthSource {
+        func normalized(_ path: String) -> String {
+            URL(fileURLWithPath: ProbeUtilities.expandPath(path)).standardizedFileURL.path
+        }
+        switch profile.authSource {
+        case .customDirectory(let path):
+            let resolved = normalized(path)
+            if resolved == profile.provider.defaultConfigDirectory, profile.provider != .antigravity {
+                return .autoDetect
+            }
+            return .customDirectory(path: resolved)
+        case .multiAccountFile(let path, let key):
+            return .multiAccountFile(path: normalized(path), accountKey: key)
+        default: return profile.authSource
+        }
+    }
+
     private static func matchingDotDirectories(
-        in homeDirectory: String,
+        in entries: [URL],
         prefix: String,
         requiredFile: String?,
         fm: FileManager
     ) -> [URL] {
-        let homeURL = URL(fileURLWithPath: homeDirectory)
-        guard let entries = try? fm.contentsOfDirectory(
-            at: homeURL,
-            includingPropertiesForKeys: [.isDirectoryKey],
-            options: []
-        ) else {
-            return []
-        }
-
         return entries.filter { url in
             let name = url.lastPathComponent
             guard name == prefix || name.hasPrefix("\(prefix)-") || name.hasPrefix("\(prefix)_") else {
@@ -148,7 +169,7 @@ public enum AccountDiscovery {
                 return false
             }
             if let requiredFile {
-                return fm.fileExists(atPath: url.appendingPathComponent(requiredFile).path)
+                return fm.fileExists(atPath: url.appendingPathComponent(requiredFile).path, isDirectory: &isDir) && !isDir.boolValue
             }
             return true
         }.sorted { $0.lastPathComponent < $1.lastPathComponent }
@@ -167,13 +188,22 @@ public enum AccountDiscovery {
               let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             return []
         }
+        func hasToken(_ entry: [String: Any]) -> Bool {
+            let nested = entry["token"] as? [String: Any]
+            return [entry["access_token"], entry["accessToken"], nested?["access_token"], nested?["accessToken"]]
+                .contains { ($0 as? String)?.isEmpty == false }
+        }
+        func identifier(_ entry: [String: Any]) -> String? {
+            [entry["email"], entry["id"]].compactMap { $0 as? String }.first { !$0.isEmpty }
+        }
         if let accounts = root["accounts"] as? [[String: Any]] {
-            return accounts.compactMap { ($0["email"] as? String) ?? ($0["id"] as? String) }
+            return accounts.filter(hasToken).compactMap(identifier)
         }
-        if root["access_token"] != nil || root["accessToken"] != nil {
-            return [(root["email"] as? String) ?? "Default"]
-        }
-        return root.keys.sorted()
+        if hasToken(root) { return [identifier(root) ?? "Default"] }
+        return root.compactMap { key, value in
+            guard let entry = value as? [String: Any], hasToken(entry), !key.isEmpty else { return nil }
+            return key
+        }.sorted()
     }
 
     private static func shortDisplayIdentifier(_ identifier: String) -> String {

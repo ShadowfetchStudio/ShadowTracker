@@ -34,7 +34,7 @@ public enum ProviderKind: String, CaseIterable, Codable, Sendable, Identifiable 
         switch self {
         case .codex: return "chevron.left.forwardslash.chevron.right"
         case .claude: return "sparkles"
-        case .antigravity: return "orbit"
+        case .antigravity: return "atom"
         case .grok: return "bolt.fill"
         case .muse: return "wand.and.stars"
         }

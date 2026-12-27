@@ -2,38 +2,17 @@ import AppKit
 import ShadowTrackerCore
 import SwiftUI
 
-/// Native macOS sheet to add or edit an individual AI account profile,
-/// with built-in Sign In & live Account Verification.
+@MainActor
 struct AddEditAccountSheet: View {
     @ObservedObject var engine: UsageMonitorEngine
-    let existingProfile: AccountProfile?
     let onSave: (AccountProfile) -> Void
     let onSignIn: (AccountProfile) -> Void
     let onCancel: () -> Void
 
-    private enum SourceChoice: String, CaseIterable, Identifiable {
-        case webSignIn = "Default Browser Sign-In"
-        case autoDetect = "Auto-Detect Default"
-        case customDirectory = "Custom Folder (Multi-Account)"
-        case multiAccountFile = "Multi-Account File Entry"
-        case manualToken = "Manual Token (Keychain)"
-        case cliProfile = "CLI Profile"
-        var id: String { rawValue }
-    }
-
-    @State private var draftID: UUID
-    @State private var provider: ProviderKind
-    @State private var label: String
-    @State private var accountIdentifier: String
-    @State private var sourceChoice: SourceChoice
-    @State private var customPath: String
-    @State private var multiAccountKey: String
-    @State private var manualTokenInput: String = ""
-    @State private var cliExecutablePath: String
-    @State private var isPinned: Bool
-    @State private var isEnabled: Bool
-    @State private var isVerifying: Bool = false
-    @State private var verificationResult: AccountVerificationResult? = nil
+    @State private var draft: AccountSetupDraft
+    @State private var token = ""
+    @State private var errorMessage: String?
+    @State private var saveTask: Task<Void, Never>?
 
     init(
         engine: UsageMonitorEngine,
@@ -43,274 +22,255 @@ struct AddEditAccountSheet: View {
         onCancel: @escaping () -> Void
     ) {
         self.engine = engine
-        self.existingProfile = existingProfile
         self.onSave = onSave
         self.onSignIn = onSignIn
         self.onCancel = onCancel
+        _draft = State(initialValue: AccountSetupDraft(existing: existingProfile, profiles: engine.profiles))
+    }
 
-        let initialProvider = existingProfile?.provider ?? .codex
-        _draftID = State(initialValue: existingProfile?.id ?? UUID())
-        _provider = State(initialValue: initialProvider)
-        _label = State(initialValue: existingProfile?.label ?? "\(initialProvider.displayName) · Account")
-        _accountIdentifier = State(initialValue: existingProfile?.accountIdentifier ?? "")
-        _isPinned = State(initialValue: existingProfile?.isPinnedToMenuBar ?? false)
-        _isEnabled = State(initialValue: existingProfile?.isEnabled ?? true)
-
-        switch existingProfile?.authSource ?? .webSession(keychainAccount: "") {
-        case .webSession:
-            _sourceChoice = State(initialValue: .webSignIn)
-            _customPath = State(initialValue: initialProvider.defaultConfigDirectory)
-            _multiAccountKey = State(initialValue: "")
-            _cliExecutablePath = State(initialValue: "")
-        case .autoDetect, .keychain:
-            _sourceChoice = State(initialValue: .autoDetect)
-            _customPath = State(initialValue: initialProvider.defaultConfigDirectory)
-            _multiAccountKey = State(initialValue: "")
-            _cliExecutablePath = State(initialValue: "")
-        case .customDirectory(let path):
-            _sourceChoice = State(initialValue: .customDirectory)
-            _customPath = State(initialValue: path)
-            _multiAccountKey = State(initialValue: "")
-            _cliExecutablePath = State(initialValue: "")
-        case .multiAccountFile(let path, let key):
-            _sourceChoice = State(initialValue: .multiAccountFile)
-            _customPath = State(initialValue: path)
-            _multiAccountKey = State(initialValue: key)
-            _cliExecutablePath = State(initialValue: "")
-        case .manualToken:
-            _sourceChoice = State(initialValue: .manualToken)
-            _customPath = State(initialValue: "")
-            _multiAccountKey = State(initialValue: "")
-            _cliExecutablePath = State(initialValue: "")
-        case .cliProfile(let executable, let env):
-            _sourceChoice = State(initialValue: .cliProfile)
-            _customPath = State(initialValue: env["MUSE_HOME"] ?? env["CODEX_HOME"] ?? env["CLAUDE_CONFIG_DIR"] ?? env["GROK_HOME"] ?? "")
-            _multiAccountKey = State(initialValue: "")
-            _cliExecutablePath = State(initialValue: executable ?? "")
+    private var validationError: String? {
+        guard engine.profiles.first(where: { $0.id == draft.id }) == draft.original else {
+            return "This account changed. Reopen the editor to review the latest settings."
         }
+        return draft.validationError(among: engine.profiles, token: token)
+    }
+
+    private var primaryAction: String {
+        if draft.requiresBrowser { return "Continue in Browser" }
+        if draft.original == nil { return "Verify & Add Account" }
+        if draft.original?.authSource != draft.profile().authSource || !token.isEmpty {
+            return "Verify & Save"
+        }
+        return "Save Changes"
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Text(existingProfile == nil ? "Add AI Account" : "Edit Account")
-                    .font(.headline)
+            HStack(spacing: 12) {
+                Image(systemName: draft.provider.symbolName)
+                    .font(.title2)
+                    .foregroundStyle(ProviderTheme.accentColor(for: draft.provider))
+                    .frame(width: 36, height: 36)
+                    .background(ProviderTheme.accentColor(for: draft.provider).opacity(0.12),
+                                in: RoundedRectangle(cornerRadius: 10))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(draft.original == nil ? "Connect an account" : "Account details")
+                        .font(.headline)
+                    Text(draft.original?.accountIdentifier ?? "Give each account a name you’ll recognize in the menu bar.")
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
                 Spacer()
             }
             .padding(.horizontal, 20)
             .padding(.top, 18)
-            .padding(.bottom, 10)
+            .padding(.bottom, 6)
 
             Form {
-                Section("Account") {
-                    Picker("Provider", selection: $provider) {
-                        ForEach(ProviderKind.allCases) { kind in
-                            Label(kind.displayName, systemImage: kind.symbolName).tag(kind)
+                Section {
+                    if draft.original == nil {
+                        Picker("Provider", selection: Binding(
+                            get: { draft.provider },
+                            set: { provider in
+                                token = ""
+                                errorMessage = nil
+                                draft.select(provider, profiles: engine.profiles)
+                            }
+                        )) {
+                            ForEach(ProviderKind.allCases) { provider in
+                                Text(provider.displayName).tag(provider)
+                            }
                         }
+                    } else {
+                        LabeledContent("Provider", value: draft.provider.displayName)
                     }
-                    .onChange(of: provider) { _, newKind in
-                        if existingProfile == nil {
-                            label = "\(newKind.displayName) · Account"
-                            customPath = newKind.defaultConfigDirectory
-                        }
-                    }
-
-                    TextField("Display Label", text: $label, prompt: Text("e.g. Codex · Work or Codex · Personal"))
-                    TextField("Email / Account ID (Optional)", text: $accountIdentifier, prompt: Text("alex@studio.dev"))
-                    Toggle("Enabled", isOn: $isEnabled)
-                    Toggle("Pin to Menu Bar", isOn: $isPinned)
+                    TextField("Account name", text: $draft.label, prompt: Text("Work or Personal"))
                 }
 
                 Section {
-                    Picker("Credential Source", selection: $sourceChoice) {
-                        ForEach(SourceChoice.allCases) { choice in
-                            Text(choice.rawValue).tag(choice)
+                    Picker("Connect using", selection: $draft.source) {
+                        ForEach(draft.sources) { source in
+                            Text(source.rawValue).tag(source)
                         }
                     }
-
-                    switch sourceChoice {
-                    case .webSignIn:
-                        HStack {
-                            Text("Sign in with your default macOS browser and verify this account.")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                            Spacer()
-                            Button {
-                                let draft = buildDraftProfile()
-                                onSignIn(draft)
-                            } label: {
-                                Label("Sign In in Browser…", systemImage: "safari")
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .controlSize(.small)
-                        }
-
-                    case .autoDetect:
-                        Text(provider.authSourceHint)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-
-                    case .customDirectory:
-                        HStack {
-                            TextField("Profile Folder", text: $customPath, prompt: Text("~/.codex-work"))
-                            Button("Browse…") { pickFolder(allowFiles: false) }
-                        }
-                        Text("Ideal for multiple accounts (e.g., ~/.codex-work, ~/.codex-personal, ~/.claude-2).")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-
-                    case .multiAccountFile:
-                        HStack {
-                            TextField("Credentials File", text: $customPath, prompt: Text("~/.antigravity_cockpit/credentials.json"))
-                            Button("Browse…") { pickFolder(allowFiles: true) }
-                        }
-                        TextField("Account Key / Email", text: $multiAccountKey, prompt: Text("you@gmail.com"))
-
-                    case .manualToken:
-                        SecureField("OAuth / Bearer Token", text: $manualTokenInput, prompt: Text("Stored securely in macOS Keychain"))
-                        Text("Tokens are stored only in your local macOS Keychain, never in plain text.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-
-                    case .cliProfile:
-                        TextField("CLI Binary (Optional)", text: $cliExecutablePath, prompt: Text("/opt/homebrew/bin/muse"))
-                        HStack {
-                            TextField("Profile Home Folder", text: $customPath, prompt: Text("~/.muse-work"))
-                            Button("Browse…") { pickFolder(allowFiles: false) }
-                        }
+                    .onChange(of: draft.source) {
+                        token = ""
+                        errorMessage = nil
                     }
-                } header: {
-                    Text("Credentials")
+                    sourceOptions
+                } footer: {
+                    Text(sourceHelp)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Section {
+                    if draft.original != nil {
+                        Toggle("Track this account", isOn: $draft.isEnabled)
+                    }
+                    Toggle("Pin usage to the menu bar", isOn: $draft.isPinned)
+                        .disabled(!draft.isEnabled)
                 }
             }
             .formStyle(.grouped)
+            .disabled(saveTask != nil)
+            .onChange(of: draft.profile()) { errorMessage = nil }
+            .onChange(of: token) { errorMessage = nil }
+
+            if let message = validationError ?? errorMessage {
+                Label(message, systemImage: "exclamationmark.circle")
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 10)
+            }
 
             Divider()
-
-            if let verificationResult {
-                HStack(spacing: 6) {
-                    Image(systemName: verificationResult.isVerified ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
-                        .foregroundStyle(verificationResult.isVerified ? Color(nsColor: .systemGreen) : Color(nsColor: .systemOrange))
-                    Text(verificationResult.summary)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                    Spacer()
-                }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 8)
-                .background(
-                    (verificationResult.isVerified ? Color(nsColor: .systemGreen) : Color(nsColor: .systemOrange))
-                        .opacity(0.1)
-                )
-                Divider()
-            }
-
             HStack {
-                Button {
-                    let draft = buildDraftProfile()
-                    onSignIn(draft)
-                } label: {
-                    Label("Sign In…", systemImage: "person.badge.key")
+                if saveTask != nil {
+                    ProgressView().controlSize(.small)
+                    Text("Checking account…").foregroundStyle(.secondary)
                 }
-
-                Button {
-                    Task { await verifyCurrentDraft() }
-                } label: {
-                    if isVerifying {
-                        HStack(spacing: 4) {
-                            ProgressView().controlSize(.mini)
-                            Text("Verifying…")
-                        }
-                    } else {
-                        Label("Verify", systemImage: "checkmark.shield")
-                    }
-                }
-                .disabled(isVerifying)
-
                 Spacer()
-                Button("Cancel", action: onCancel)
-                    .keyboardShortcut(.cancelAction)
-                Button(existingProfile == nil ? "Add Account" : "Save Changes") {
-                    onSave(buildDraftProfile())
+                Button("Cancel") {
+                    cancel()
+                    onCancel()
                 }
-                .buttonStyle(.borderedProminent)
-                .disabled(label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                .keyboardShortcut(.defaultAction)
+                .keyboardShortcut(.cancelAction)
+
+                Button(primaryAction, action: submit)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(saveTask != nil || validationError != nil)
             }
             .padding(.horizontal, 20)
-            .padding(.vertical, 12)
+            .padding(.vertical, 14)
         }
-        .frame(width: 500, height: 520)
+        .frame(width: 500, height: draft.original == nil ? 430 : 490)
+        .background(Color(nsColor: .windowBackgroundColor))
+        .onDisappear(perform: cancel)
     }
 
-    private func pickFolder(allowFiles: Bool) {
+    @ViewBuilder
+    private var sourceOptions: some View {
+        switch draft.source {
+        case .browser:
+            if !draft.requiresBrowser {
+                Button("Sign In Again…") { onSignIn(draft.profile()) }
+                    .disabled(validationError != nil)
+            }
+        case .folder:
+            folderField
+        case .cockpit:
+            HStack {
+                TextField("Credentials file", text: $draft.cockpitFile)
+                Button("Choose…") { choose(.cockpit) }
+                    .accessibilityLabel("Choose Cockpit credentials file")
+            }
+            TextField("Account key", text: $draft.accountKey, prompt: Text("Email or account ID"))
+        case .token:
+            SecureField("Access token", text: $token,
+                        prompt: Text(draft.hasStoredToken ? "Leave blank to keep the saved token" : "Paste token"))
+        case .cli:
+            HStack {
+                LabeledContent("Muse executable", value: draft.executable.isEmpty ? "Find automatically" : draft.executable)
+                    .lineLimit(1).truncationMode(.middle)
+                if !draft.executable.isEmpty {
+                    Button("Clear") { draft.executable = "" }
+                        .accessibilityLabel("Find Muse automatically")
+                }
+                Button("Choose…") { choose(.cli) }
+                    .accessibilityLabel("Choose Muse executable")
+            }
+            folderField
+        case .existing:
+            if let original = draft.original {
+                Text(original.authSource.summary)
+            }
+        case .local: EmptyView()
+        }
+    }
+
+    private var folderField: some View {
+        HStack {
+            TextField("Profile folder", text: $draft.folder,
+                      prompt: Text(draft.source == .cli ? "Optional" : draft.provider.defaultConfigDirectory))
+            Button("Choose…") { choose(.folder) }
+                .accessibilityLabel("Choose profile folder")
+        }
+    }
+
+    private var sourceHelp: String {
+        switch draft.source {
+        case .browser:
+            return draft.requiresBrowser
+                ? "Approve access in your default browser. ShadowTracker checks your usage before saving the session in Keychain."
+                : "Your browser session is stored in Keychain. Sign in again if your session has expired."
+        case .local:
+            switch draft.provider {
+            case .antigravity:
+                return "Use your existing Antigravity sign-in on this Mac. For multiple accounts, choose Antigravity Cockpit and enter the account key."
+            case .muse: return "Reads usage from the Muse CLI on this Mac. Sign in to Muse first."
+            case .claude: return "Use the default Claude Code credentials file or its entry in Keychain."
+            case .codex, .grok:
+                return "Read auth.json from the default \(draft.provider.displayName) folder. Choose Profile folder for another account."
+            }
+        case .folder: return draft.provider.authSourceHint
+        case .cockpit: return "Enter the exact account key from credentials.json to track only that account."
+        case .token: return "The token goes to \(draft.provider.displayName) for verification. Only verified tokens are saved in Keychain."
+        case .cli: return "Choose a trusted Muse executable. ShadowTracker runs it with usage --json to read this profile."
+        case .existing: return "Your current connection will be kept when you save changes."
+        }
+    }
+
+    private func choose(_ source: AccountSetupDraft.Source) {
         let panel = NSOpenPanel()
-        panel.canChooseDirectories = !allowFiles
-        panel.canChooseFiles = allowFiles
+        panel.canChooseDirectories = source == .folder
+        panel.canChooseFiles = source != .folder
         panel.showsHiddenFiles = true
         panel.allowsMultipleSelection = false
-        if panel.runModal() == .OK, let url = panel.url {
-            customPath = url.path
-        }
-    }
-
-    private func verifyCurrentDraft() async {
-        isVerifying = true
-        defer { isVerifying = false }
-        let draft = buildDraftProfile()
-        let result = await engine.verifyAccount(draft)
-        verificationResult = result
-        if let email = result.email, !email.isEmpty, accountIdentifier.isEmpty {
-            accountIdentifier = email
-        }
-    }
-
-    private func buildDraftProfile() -> AccountProfile {
-        let id = draftID
-        let trimmedLabel = label.trimmingCharacters(in: .whitespacesAndNewlines)
-        let trimmedIdentifier = accountIdentifier.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        let authSource: AuthSource
-        switch sourceChoice {
-        case .webSignIn:
-            authSource = .webSession(keychainAccount: WebSessionPayload.keychainAccount(for: id))
-        case .autoDetect:
-            authSource = .autoDetect
-        case .customDirectory:
-            authSource = .customDirectory(path: customPath.trimmingCharacters(in: .whitespacesAndNewlines))
-        case .multiAccountFile:
-            let key = multiAccountKey.trimmingCharacters(in: .whitespacesAndNewlines)
-            authSource = .multiAccountFile(
-                path: customPath.trimmingCharacters(in: .whitespacesAndNewlines),
-                accountKey: key.isEmpty ? trimmedIdentifier : key
-            )
-        case .manualToken:
-            let keychainKey = "account-\(id.uuidString)"
-            let trimmedToken = manualTokenInput.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmedToken.isEmpty {
-                KeychainHelper.saveToken(trimmedToken, forAccountKey: keychainKey)
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        switch source {
+        case .folder: draft.folder = url.path
+        case .cockpit: draft.cockpitFile = url.path
+        case .cli:
+            guard FileManager.default.isExecutableFile(atPath: url.path) else {
+                errorMessage = "Choose an executable Muse command."
+                return
             }
-            authSource = .manualToken(keychainAccount: keychainKey)
-        case .cliProfile:
-            let envKey = provider.cliHomeEnvVar
-            let dir = customPath.trimmingCharacters(in: .whitespacesAndNewlines)
-            let exec = cliExecutablePath.trimmingCharacters(in: .whitespacesAndNewlines)
-            authSource = .cliProfile(
-                executablePath: exec.isEmpty ? nil : exec,
-                environment: dir.isEmpty ? [:] : [envKey: dir]
-            )
+            draft.executable = url.path
+        default: break
+        }
+    }
+
+    private func submit() {
+        guard validationError == nil, saveTask == nil else { return }
+        let profile = draft.profile()
+        if draft.requiresBrowser {
+            onSignIn(profile)
+            return
         }
 
-        return AccountProfile(
-            id: id,
-            provider: provider,
-            label: trimmedLabel,
-            accountIdentifier: trimmedIdentifier.isEmpty ? nil : trimmedIdentifier,
-            authSource: authSource,
-            isEnabled: isEnabled,
-            isPinnedToMenuBar: isPinned,
-            sortOrder: existingProfile?.sortOrder ?? 0
-        )
+        errorMessage = nil
+        let credential: ProbeCredentials? = draft.source == .token && !token.isEmpty
+            ? .manualToken(id: profile.id, provider: profile.provider, token: token)
+            : nil
+        saveTask = Task {
+            defer { saveTask = nil }
+            do {
+                let saved = try await AccountConnection(engine: engine).save(
+                    profile, replacing: draft.original, credential: credential
+                )
+                token = ""
+                onSave(saved)
+            } catch {
+                if !Task.isCancelled { errorMessage = error.localizedDescription }
+            }
+        }
+    }
+
+    private func cancel() {
+        saveTask?.cancel()
+        token = ""
     }
 }

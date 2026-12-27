@@ -1,37 +1,57 @@
 import Combine
 import Foundation
 
-/// Central @MainActor engine managing multi-account profiles, frequent concurrent polling,
-/// stale-while-revalidate caching, 48-hour sparkline history, and optional demo data.
+/// Main-actor coordinator. Each saved account has at most one outstanding probe.
+/// The first run is inert until the user signs in or explicitly imports accounts.
 @MainActor
 public final class UsageMonitorEngine: ObservableObject {
     @Published public private(set) var profiles: [AccountProfile]
-    @Published public private(set) var snapshots: [UUID: UsageSnapshot]
-    @Published public private(set) var history: [UUID: [UsageSample]]
+    @Published public private(set) var snapshots: [UUID: UsageSnapshot] = [:]
+    @Published public private(set) var history: [UUID: [UsageSample]] = [:]
+    @Published public private(set) var persistenceError: String?
+    @Published public private(set) var isRefreshing: Bool = false
+    @Published public private(set) var lastRefreshAt: Date?
     @Published public var settings: AppSettings {
         didSet {
-            try? profileStore.saveSettings(settings)
-            restartTimer()
-            if settings.forceDemoMode != oldValue.forceDemoMode {
-                Task { await refreshAll(force: true) }
+            guard settings != oldValue else { return }
+            do {
+                try profileStore.saveSettings(settings)
+            } catch {
+                persistenceError = "Settings couldn’t be saved. Changes will apply only until you quit."
+            }
+            let wasDemo = oldValue.forceDemoMode || (profiles.isEmpty && oldValue.showDemoDataWhenEmpty)
+            if isDemoMode != wasDemo {
+                changeDemoMode()
+            }
+            if oldValue.refreshIntervalSeconds != settings.refreshIntervalSeconds {
+                restartTimer()
             }
         }
     }
-    @Published public private(set) var isRefreshing: Bool = false
-    @Published public private(set) var lastRefreshAt: Date?
 
     private let profileStore: ProfileStore
     private let historyStore: UsageHistoryStore
     private let probes: [ProviderKind: any ProviderProbe]
+    private let deleteToken: (String) -> Bool
     private var timerTask: Task<Void, Never>?
+    private var isRunning = false
+    private var requests: [UUID: Task<UsageSnapshot?, Never>] = [:]
+    private var lastAttempt: [UUID: Date] = [:]
+    private var pendingCacheWrite = false
+    private var pendingHistoryWrite = false
+    private var canSaveProfiles = true
+    private var liveData: (snapshots: [UUID: UsageSnapshot], history: [UUID: [UsageSample]], checked: Date?)?
+    private var demoProfiles: [AccountProfile] = []
 
     public init(
         profileStore: ProfileStore = ProfileStore(),
         historyStore: UsageHistoryStore = UsageHistoryStore(),
-        probes: [ProviderKind: any ProviderProbe]? = nil
+        probes: [ProviderKind: any ProviderProbe]? = nil,
+        deleteToken: @escaping (String) -> Bool = KeychainHelper.deleteToken(forAccountKey:)
     ) {
         self.profileStore = profileStore
         self.historyStore = historyStore
+        self.deleteToken = deleteToken
         self.probes = probes ?? [
             .codex: CodexProbe(),
             .claude: ClaudeProbe(),
@@ -39,187 +59,242 @@ public final class UsageMonitorEngine: ObservableObject {
             .grok: GrokProbe(),
             .muse: MuseProbe(),
         ]
-
-        let savedSettings = profileStore.loadSettings()
-        self.settings = savedSettings
-
-        var loadedProfiles = profileStore.loadProfiles()
-        if loadedProfiles.isEmpty {
-            loadedProfiles = AccountDiscovery.discoverLocalAccounts()
-            if !loadedProfiles.isEmpty {
-                try? profileStore.saveProfiles(loadedProfiles)
-            }
+        var errors: [String] = []
+        do {
+            settings = try profileStore.readSettings()
+        } catch {
+            settings = AppSettings()
+            errors.append("Couldn’t read settings.json. Using defaults.")
         }
-        self.profiles = loadedProfiles
-        self.snapshots = historyStore.loadCachedSnapshots()
-        self.history = historyStore.loadHistory()
-        self.lastRefreshAt = self.snapshots.values.map(\.fetchedAt).max()
+        do {
+            profiles = Self.normalized(try profileStore.readProfiles())
+        } catch {
+            profiles = []
+            canSaveProfiles = false
+            errors.append(Self.accountReadError)
+        }
+
+        let accounts = Dictionary(uniqueKeysWithValues: profiles.map { ($0.id, $0.provider) })
+        do {
+            snapshots = try historyStore.readCachedSnapshots().filter { id, snapshot in
+                accounts[id] == snapshot.provider && snapshot.sourceLabel != "Demo"
+            }
+        } catch {
+            errors.append("Cached readings couldn’t be loaded. Refresh to get current usage.")
+        }
+        do {
+            history = try historyStore.readHistory().filter { accounts[$0.key] != nil }
+        } catch {
+            errors.append("Usage history couldn’t be loaded.")
+        }
+        lastRefreshAt = snapshots.values.map(\.fetchedAt).max()
+        persistenceError = errors.isEmpty ? nil : errors.joined(separator: " ")
+        if isDemoMode { changeDemoMode() }
     }
+
+    private static let accountReadError = "Couldn’t read accounts.json. Your file is untouched. Restore it and reopen ShadowTracker before editing accounts."
 
     deinit {
         timerTask?.cancel()
+        for task in requests.values { task.cancel() }
     }
 
-    // MARK: - Lifecycle & Scheduling
+    public func dismissPersistenceError() { persistenceError = nil }
+
+    // MARK: - Lifecycle and scheduling
 
     public func start() {
+        isRunning = true
         restartTimer()
-        Task { await refreshAll(force: true) }
+        refreshEnabledProfiles()
     }
 
     public func stop() {
+        isRunning = false
         timerTask?.cancel()
         timerTask = nil
+        cancelRequests()
     }
 
     public func refreshIfStale(maxAge: TimeInterval = 20) {
-        if let last = lastRefreshAt, Date().timeIntervalSince(last) < maxAge {
-            return
+        let now = Date()
+        for profile in profiles where profile.isEnabled {
+            // A failed request can leave an old reading. Avoid retrying on every click.
+            if let checked = lastAttempt[profile.id] ?? snapshots[profile.id]?.fetchedAt,
+               now.timeIntervalSince(checked) < maxAge { continue }
+            enqueue(profile)
         }
-        Task { await refreshAll(force: false) }
     }
 
     private func restartTimer() {
         timerTask?.cancel()
-        let interval = max(15, settings.refreshIntervalSeconds)
+        timerTask = nil
+        guard isRunning, !isDemoMode, profiles.contains(where: \.isEnabled) else { return }
+        let interval = min(86_400, max(15, settings.refreshIntervalSeconds))
         timerTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: UInt64(interval * 1_000_000_000))
                 guard !Task.isCancelled else { break }
-                await self?.refreshAll(force: false)
+                await self?.refreshAll()
             }
         }
     }
 
     // MARK: - Refreshing
 
+    private func refreshEnabledProfiles() {
+        for profile in profiles { enqueue(profile) }
+    }
+
     public func refreshAll(force: Bool = false) async {
-        if isRefreshing && !force { return }
-        isRefreshing = true
-        defer {
-            isRefreshing = false
-            lastRefreshAt = Date()
-        }
-
-        if settings.forceDemoMode || (profiles.isEmpty && settings.showDemoDataWhenEmpty) {
-            loadDemoData()
-            return
-        }
-
-        let activeProfiles = profiles.filter(\.isEnabled)
-        let probeMap = self.probes
-
-        let results: [(UUID, UsageSnapshot)] = await withTaskGroup(of: (UUID, UsageSnapshot)?.self) { group in
-            for profile in activeProfiles {
-                guard let probe = probeMap[profile.provider] else { continue }
-                group.addTask {
-                    let snapshot = await probe.fetchUsage(for: profile)
-                    return (profile.id, snapshot)
-                }
-            }
-            var collected: [(UUID, UsageSnapshot)] = []
-            for await item in group {
-                if let item { collected.append(item) }
-            }
-            return collected
-        }
-
-        let now = Date()
-        for (id, snapshot) in results {
-            snapshots[id] = snapshot
-            if let primary = snapshot.primaryWindow, snapshot.state.isUsable {
-                let zone = PaceCalculator.worstZone(for: snapshot, now: now)
-                historyStore.recordSample(
-                    accountID: id,
-                    usedPercent: primary.usedPercent,
-                    paceZone: zone,
-                    now: now,
-                    into: &history
-                )
-            }
-        }
-        historyStore.saveCachedSnapshots(snapshots)
+        guard !Task.isCancelled else { return }
+        // Wake, open, manual and scheduled refreshes all share in-flight work.
+        // Start every probe before waiting, so fast accounts can publish immediately.
+        let work = profiles.compactMap { enqueue($0) }
+        for task in work { _ = await task.value }
     }
 
     public func refreshAccount(_ profile: AccountProfile) async {
-        guard let probe = probes[profile.provider] else { return }
-        let snapshot = await probe.fetchUsage(for: profile)
-        let now = Date()
-        snapshots[profile.id] = snapshot
-        if let primary = snapshot.primaryWindow, snapshot.state.isUsable {
-            let zone = PaceCalculator.worstZone(for: snapshot, now: now)
-            historyStore.recordSample(
-                accountID: profile.id,
-                usedPercent: primary.usedPercent,
-                paceZone: zone,
-                now: now,
-                into: &history
-            )
+        guard !Task.isCancelled, profile.isEnabled,
+              let current = profiles.first(where: { $0.id == profile.id }),
+              current.provider == profile.provider, current.authSource == profile.authSource else { return }
+        _ = await enqueue(current)?.value
+    }
+
+    @discardableResult
+    private func enqueue(_ current: AccountProfile) -> Task<UsageSnapshot?, Never>? {
+        guard !isDemoMode, current.isEnabled, let probe = probes[current.provider] else { return nil }
+        if let existing = requests[current.id] { return existing }
+        let task = Task<UsageSnapshot?, Never> { [weak self] in
+            guard !Task.isCancelled else { return nil }
+            let raw = await probe.fetchUsage(for: current)
+            // Removing or replacing a profile cancels its task. Some providers
+            // still return after cancellation, even after reuse of the same ID.
+            guard !Task.isCancelled, let self else { return nil }
+            self.requests.removeValue(forKey: current.id)
+            defer {
+                if self.requests.isEmpty {
+                    self.isRefreshing = false
+                    self.flushReadings()
+                }
+            }
+            let result = self.checkedReading(raw, for: current)
+            self.record(result)
+            return result
         }
-        historyStore.saveCachedSnapshots(snapshots)
+        requests[current.id] = task
+        if !isRefreshing { isRefreshing = true }
+        return task
+    }
+
+    private func cancelRequests() {
+        for task in requests.values { task.cancel() }
+        requests.removeAll()
+        isRefreshing = false
+        flushReadings()
+    }
+
+    private func invalidateRequest(for id: UUID) {
+        requests.removeValue(forKey: id)?.cancel()
+        isRefreshing = !requests.isEmpty
+    }
+
+    private func checkedReading(_ raw: UsageSnapshot, for profile: AccountProfile) -> UsageSnapshot {
+        guard raw.accountID == profile.id, raw.provider == profile.provider else {
+            return UsageSnapshot(accountID: profile.id, provider: profile.provider,
+                                 state: .error(message: "Couldn’t match this reading to the account. Try refreshing."))
+        }
+        // Local CLI folders don't necessarily have a known email at import.
+        // Keep their first reported identity across retries, sign-out, and relaunch.
+        var expected = profile
+        if expected.accountIdentifier?.contains("@") != true,
+           let email = snapshots[profile.id]?.accountEmail, email.contains("@") {
+            expected.accountIdentifier = email
+        }
+        var checked = UsageRequest.checkingIdentity(raw, for: expected)
+        if let email = expected.accountIdentifier, email.contains("@") {
+            checked.accountEmail = email
+        }
+        return checked
+    }
+
+    private func record(_ result: UsageSnapshot) {
+        let id = result.accountID
+        var snapshot = result
+        if case .error(let message) = result.state,
+           let old = snapshots[id], old.provider == result.provider, !old.windows.isEmpty,
+           old.state == .ok || old.sourceLabel == "Last known" {
+            // Retain the time of the reading, not the time of the failed check.
+            snapshot = old
+            snapshot.sourceLabel = "Last known"
+            snapshot.state = .error(message: message)
+        }
+        snapshots[id] = snapshot
+        let now = Date()
         lastRefreshAt = now
+        lastAttempt[id] = now
+        pendingCacheWrite = true
+        if let primary = snapshot.currentWindow() {
+            historyStore.recordSample(
+                accountID: id,
+                usedPercent: primary.usedPercent,
+                paceZone: PaceCalculator.assess(window: primary).zone,
+                into: &history,
+                persist: false
+            )
+            pendingHistoryWrite = true
+        }
     }
 
-    // MARK: - Account Management (Multi-Account)
-
-    public func addProfile(_ profile: AccountProfile) {
-        var newProfile = profile
-        newProfile.sortOrder = profiles.count
-        profiles.append(newProfile)
-        persistProfiles()
-        Task { await refreshAccount(newProfile) }
+    /// Save the full account dictionaries once per batch, not once per response.
+    private func flushReadings() {
+        guard liveData == nil else { return }
+        if pendingCacheWrite { pendingCacheWrite = !historyStore.saveCachedSnapshots(snapshots) }
+        if pendingHistoryWrite { pendingHistoryWrite = !historyStore.saveHistory(history) }
+        if pendingCacheWrite || pendingHistoryWrite {
+            persistenceError = "Some readings couldn’t be saved. Check available storage and refresh."
+        }
     }
 
-    public func updateProfile(_ profile: AccountProfile) {
-        guard let idx = profiles.firstIndex(where: { $0.id == profile.id }) else { return }
-        profiles[idx] = profile
-        persistProfiles()
-        Task { await refreshAccount(profile) }
+    // MARK: - Verification
+
+    /// A draft must never replace a saved account's readings or history, even
+    /// during an edit with the same ID. Carry task-local credentials to the probe.
+    public func verifyDraft(_ profile: AccountProfile) async -> AccountVerificationResult {
+        guard !isDemoMode, !Task.isCancelled, let probe = probes[profile.provider] else {
+            return unavailable(profile)
+        }
+        let snapshot = await probe.fetchUsage(for: profile)
+        guard !isDemoMode, !Task.isCancelled, snapshot.accountID == profile.id,
+              snapshot.provider == profile.provider else { return unavailable(profile) }
+        return verification(for: profile, snapshot: snapshot)
     }
 
     public func verifyAccount(_ profile: AccountProfile) async -> AccountVerificationResult {
-        guard let probe = probes[profile.provider] else {
-            let empty = UsageSnapshot(
-                accountID: profile.id,
-                provider: profile.provider,
-                state: .error(message: "No probe registered for \(profile.provider.displayName).")
-            )
-            return AccountVerificationResult(
-                isVerified: false,
-                email: profile.accountIdentifier,
-                planName: nil,
-                summary: "Unsupported provider.",
-                snapshot: empty
-            )
+        guard profiles.contains(profile) else { return await verifyDraft(profile) }
+        guard !Task.isCancelled, let snapshot = await enqueue(profile)?.value,
+              !Task.isCancelled, let idx = profiles.firstIndex(of: profile) else { return unavailable(profile) }
+        let result = verification(for: profile, snapshot: snapshot)
+        if result.isVerified, let email = snapshot.accountEmail, !email.isEmpty,
+           (profile.accountIdentifier ?? "").isEmpty {
+            var updated = profiles
+            updated[idx].accountIdentifier = email
+            persist(updated)
         }
+        return result
+    }
 
-        let snapshot = await probe.fetchUsage(for: profile)
-        let now = Date()
-        snapshots[profile.id] = snapshot
-        if let primary = snapshot.primaryWindow, snapshot.state.isUsable {
-            let zone = PaceCalculator.worstZone(for: snapshot, now: now)
-            historyStore.recordSample(
-                accountID: profile.id,
-                usedPercent: primary.usedPercent,
-                paceZone: zone,
-                now: now,
-                into: &history
-            )
-        }
-        historyStore.saveCachedSnapshots(snapshots)
-        lastRefreshAt = now
+    private func unavailable(_ profile: AccountProfile) -> AccountVerificationResult {
+        let message = isDemoMode ? "Exit the preview to verify accounts." : "Verification unavailable. Check the account and try again."
+        return verification(for: profile, snapshot: UsageSnapshot(
+            accountID: profile.id, provider: profile.provider, state: .error(message: message)
+        ))
+    }
 
-        // Auto-fill detected email onto the saved profile if empty
-        if let detectedEmail = snapshot.accountEmail, !detectedEmail.isEmpty,
-           let idx = profiles.firstIndex(where: { $0.id == profile.id }),
-           (profiles[idx].accountIdentifier ?? "").isEmpty {
-            profiles[idx].accountIdentifier = detectedEmail
-            persistProfiles()
-        }
-
-        let isVerified = snapshot.state.isUsable
+    private func verification(for profile: AccountProfile, snapshot: UsageSnapshot) -> AccountVerificationResult {
+        let verified = snapshot.state == .ok && !snapshot.isStale()
         let summary: String
-        if isVerified {
+        if verified {
             let parts = [
                 snapshot.accountEmail ?? profile.accountIdentifier,
                 snapshot.planName,
@@ -227,11 +302,10 @@ public final class UsageMonitorEngine: ObservableObject {
             ].compactMap { $0 }.filter { !$0.isEmpty }
             summary = parts.isEmpty ? "Account verified." : "Verified · \(parts.joined(separator: " · "))"
         } else {
-            summary = snapshot.state.statusMessage ?? "Sign-in required to verify this account."
+            summary = snapshot.state.statusMessage ?? "Couldn’t verify current usage. Try again."
         }
-
         return AccountVerificationResult(
-            isVerified: isVerified,
+            isVerified: verified,
             email: snapshot.accountEmail ?? profile.accountIdentifier,
             planName: snapshot.planName,
             summary: summary,
@@ -239,119 +313,230 @@ public final class UsageMonitorEngine: ObservableObject {
         )
     }
 
-    public func deleteProfile(id: UUID) {
-        if let removed = profiles.first(where: { $0.id == id }) {
-            switch removed.authSource {
-            case .manualToken(let key), .webSession(let key):
-                KeychainHelper.deleteToken(forAccountKey: key)
-            default:
-                break
+    // MARK: - Account management
+
+    @discardableResult
+    public func addProfile(_ profile: AccountProfile, verifiedSnapshot: UsageSnapshot? = nil) -> Bool {
+        guard !profiles.contains(where: { $0.id == profile.id }),
+              persist(profiles + [profile], preferring: profile) else { return false }
+        connect(profile, snapshot: verifiedSnapshot)
+        return true
+    }
+
+    @discardableResult
+    public func updateProfile(_ profile: AccountProfile, verifiedSnapshot: UsageSnapshot? = nil) -> Bool {
+        guard !isDemoMode, let index = profiles.firstIndex(where: { $0.id == profile.id }) else { return false }
+        var updated = profiles
+        let previous = updated[index]
+        updated[index] = profile
+        let changed = previous.authSource != profile.authSource || previous.provider != profile.provider
+            || previous.accountIdentifier != profile.accountIdentifier
+        if changed {
+            // Clear the prior identity's disk readings before making the new
+            // credentials authoritative. A failed save must not mix accounts.
+            guard historyStore.saveCachedSnapshots(snapshots.filter { $0.key != profile.id }),
+                  historyStore.saveHistory(history.filter { $0.key != profile.id }) else {
+                historyStore.saveCachedSnapshots(snapshots)
+                persistenceError = "Couldn’t clear the previous readings. The account hasn’t changed."
+                return false
             }
         }
-        profiles.removeAll { $0.id == id }
+        guard persist(updated, preferring: profile) else {
+            if changed {
+                historyStore.saveCachedSnapshots(snapshots)
+                historyStore.saveHistory(history)
+            }
+            return false
+        }
+        if changed || !profile.isEnabled || verifiedSnapshot != nil {
+            invalidateRequest(for: profile.id)
+        }
+        if changed {
+            snapshots.removeValue(forKey: profile.id)
+            lastAttempt.removeValue(forKey: profile.id)
+            history.removeValue(forKey: profile.id)
+            removeUnusedSecret(for: previous)
+        }
+        if changed || !previous.isEnabled || verifiedSnapshot != nil { connect(profile, snapshot: verifiedSnapshot) }
+        if !isRefreshing { flushReadings() }
+        return true
+    }
+
+    private func connect(_ profile: AccountProfile, snapshot: UsageSnapshot?) {
+        guard profile.isEnabled else { return }
+        if let snapshot, snapshot.accountID == profile.id, snapshot.provider == profile.provider, snapshot.state == .ok {
+            record(snapshot)
+            flushReadings()
+        } else {
+            enqueue(profile)
+        }
+    }
+
+    @discardableResult
+    public func deleteProfile(id: UUID) -> Bool {
+        guard let removed = profiles.first(where: { $0.id == id }),
+              persist(profiles.filter { $0.id != id }) else { return false }
+        invalidateRequest(for: id)
         snapshots.removeValue(forKey: id)
+        lastAttempt.removeValue(forKey: id)
         history.removeValue(forKey: id)
-        persistProfiles()
-        historyStore.saveCachedSnapshots(snapshots)
-        historyStore.saveHistory(history)
+        pendingCacheWrite = true
+        pendingHistoryWrite = true
+        flushReadings()
+        removeUnusedSecret(for: removed)
+        if profiles.isEmpty { lastRefreshAt = nil }
+        if isDemoMode { changeDemoMode() }
+        return true
+    }
+
+    private func removeUnusedSecret(for profile: AccountProfile) {
+        func key(_ source: AuthSource) -> String? {
+            switch source {
+            case .manualToken(let key), .webSession(let key): return key
+            default: return nil
+            }
+        }
+        guard let old = key(profile.authSource), !old.isEmpty,
+              !profiles.contains(where: { key($0.authSource) == old }) else { return }
+        if !deleteToken(old) {
+            persistenceError = "The previous credential couldn’t be removed from Keychain. Check Keychain Access."
+        }
     }
 
     public func togglePin(for id: UUID) {
-        for idx in profiles.indices {
-            if profiles[idx].id == id {
-                profiles[idx].isPinnedToMenuBar.toggle()
-            } else {
-                profiles[idx].isPinnedToMenuBar = false
-            }
-        }
-        persistProfiles()
+        guard let index = profiles.firstIndex(where: { $0.id == id && $0.isEnabled }) else { return }
+        var updated = profiles
+        updated[index].isPinnedToMenuBar.toggle()
+        persist(updated, preferring: updated[index])
     }
 
     public func moveProfiles(from source: IndexSet, to destination: Int) {
-        // Simple manual array reorder without SwiftUI dependency in Core
-        var moving: [AccountProfile] = []
-        for idx in source.sorted(by: >) {
-            moving.insert(profiles.remove(at: idx), at: 0)
-        }
-        let adjustedDest = min(destination - source.filter { $0 < destination }.count, profiles.count)
-        profiles.insert(contentsOf: moving, at: max(0, adjustedDest))
-        for idx in profiles.indices {
-            profiles[idx].sortOrder = idx
-        }
-        persistProfiles()
+        guard !source.isEmpty, source.allSatisfy(profiles.indices.contains),
+              (0...profiles.count).contains(destination) else { return }
+        let moving = source.map { profiles[$0] }
+        var updated = profiles
+        for index in source.reversed() { updated.remove(at: index) }
+        updated.insert(contentsOf: moving, at: destination - source.filter { $0 < destination }.count)
+        persist(updated)
+    }
+
+    @discardableResult
+    public func importProfiles(_ selected: [AccountProfile]) -> Int {
+        guard !isDemoMode else { return 0 }
+        let merged = AccountDiscovery.merge(discovered: selected, into: profiles)
+        let additions = merged.dropFirst(profiles.count)
+        guard !additions.isEmpty, persist(merged) else { return 0 }
+        for profile in additions { enqueue(profile) }
+        return additions.count
     }
 
     @discardableResult
     public func scanLocalAccounts() -> Int {
-        let beforeCount = profiles.count
-        let discovered = AccountDiscovery.discoverLocalAccounts()
-        profiles = AccountDiscovery.merge(discovered: discovered, into: profiles)
-        persistProfiles()
-        Task { await refreshAll(force: true) }
-        return profiles.count - beforeCount
+        guard !isDemoMode else { return 0 }
+        return importProfiles(AccountDiscovery.discoverLocalAccounts())
     }
 
-    private func persistProfiles() {
-        try? profileStore.saveProfiles(profiles)
+    private static func normalized(_ proposed: [AccountProfile], preferring preferred: AccountProfile? = nil) -> [AccountProfile] {
+        let pin: UUID?
+        if let preferred, preferred.isPinnedToMenuBar && preferred.isEnabled {
+            pin = preferred.id
+        } else {
+            pin = proposed.first(where: { $0.isEnabled && $0.isPinnedToMenuBar })?.id
+        }
+        return proposed.enumerated().map { index, item in
+            var profile = item
+            profile.sortOrder = index
+            profile.isPinnedToMenuBar = profile.id == pin
+            return profile
+        }
     }
 
-    // MARK: - Presentation Helpers
+    /// Commit the proposed list before modifying the visible list or removing credentials.
+    @discardableResult
+    private func persist(_ proposed: [AccountProfile], preferring preferred: AccountProfile? = nil) -> Bool {
+        guard !isDemoMode else { return false }
+        guard canSaveProfiles else {
+            persistenceError = Self.accountReadError
+            return false
+        }
+        let updated = Self.normalized(proposed, preferring: preferred)
+        do {
+            try profileStore.saveProfiles(updated)
+        } catch {
+            persistenceError = "Couldn’t save accounts.json. The account list hasn’t changed. Check storage and permissions."
+            return false
+        }
+        let oldPin = profiles.first(where: \.isPinnedToMenuBar)?.id
+        let newPin = updated.first(where: \.isPinnedToMenuBar)?.id
+        let hadEnabled = profiles.contains(where: \.isEnabled)
+        profiles = updated
+        if oldPin != newPin {
+            if newPin != nil {
+                settings.menuBarStyle = .iconAndPinned
+            } else if settings.menuBarStyle == .iconAndPinned {
+                settings.menuBarStyle = .iconAndLowest
+            }
+        }
+        if hadEnabled != profiles.contains(where: \.isEnabled) { restartTimer() }
+        return true
+    }
+
+    // MARK: - Presentation
+
+    public var isDemoMode: Bool {
+        settings.forceDemoMode || (profiles.isEmpty && settings.showDemoDataWhenEmpty)
+    }
 
     public var displayedProfiles: [AccountProfile] {
-        if settings.forceDemoMode || (profiles.isEmpty && settings.showDemoDataWhenEmpty) {
-            return demoProfiles
-        }
-        return profiles.filter(\.isEnabled)
+        isDemoMode ? demoProfiles : profiles.filter(\.isEnabled)
     }
 
-    /// Headline metric for the macOS menu bar status item.
+    private var headline: (AccountProfile, QuotaWindow)? {
+        let now = Date()
+        let pinnedOnly = settings.menuBarStyle == .iconAndPinned
+        return displayedProfiles.compactMap { profile -> (AccountProfile, QuotaWindow)? in
+            guard !pinnedOnly || profile.isPinnedToMenuBar,
+                  let window = snapshots[profile.id]?.currentWindow(now: now) else { return nil }
+            return (profile, window)
+        }.max { $0.1.usedPercent < $1.1.usedPercent }
+    }
+
+    public var menuBarProfile: AccountProfile? { headline?.0 }
+
     public var menuBarSummary: (usedPercent: Double, zone: PaceZone, label: String?) {
-        let active = displayedProfiles
-        let activeSnapshots: [(AccountProfile, UsageSnapshot)] = active.compactMap { p in
-            guard let snap = snapshots[p.id], snap.state.isUsable, snap.primaryWindow != nil else { return nil }
-            return (p, snap)
-        }
-
-        guard !activeSnapshots.isEmpty else {
-            return (0, .healthy, nil)
-        }
-
-        if settings.menuBarStyle == .iconAndPinned,
-           let pinned = activeSnapshots.first(where: { $0.0.isPinnedToMenuBar }),
-           let primary = pinned.1.primaryWindow {
-            let zone = PaceCalculator.worstZone(for: pinned.1)
-            return (primary.usedPercent, zone, formatMenuBarPercent(primary))
-        }
-
-        // Tightest quota (highest usedPercent across all enabled accounts)
-        let worst = activeSnapshots.max {
-            ($0.1.primaryWindow?.usedPercent ?? 0) < ($1.1.primaryWindow?.usedPercent ?? 0)
-        }!
-        let primary = worst.1.primaryWindow!
-        let zone = PaceCalculator.worstZone(for: worst.1)
-        return (primary.usedPercent, zone, formatMenuBarPercent(primary))
+        guard let (_, window) = headline else { return (0, .healthy, nil) }
+        let value = settings.percentageMode == .remaining ? window.remainingPercent : window.usedPercent
+        return (window.usedPercent, PaceCalculator.assess(window: window).zone, QuotaPresentation.number(value))
     }
 
-    private func formatMenuBarPercent(_ window: QuotaWindow) -> String {
-        switch settings.percentageMode {
-        case .remaining:
-            return "\(Int(round(window.remainingPercent)))%"
-        case .used:
-            return "\(Int(round(window.usedPercent)))%"
+    // MARK: - Preview
+
+    private func changeDemoMode() {
+        if isDemoMode, liveData == nil {
+            cancelRequests()
+            liveData = (snapshots, history, lastRefreshAt)
+            lastRefreshAt = nil
+            loadDemoData()
+        } else if !isDemoMode, let saved = liveData {
+            snapshots = saved.snapshots
+            history = saved.history
+            lastRefreshAt = saved.checked
+            demoProfiles = []
+            liveData = nil
+            if isRunning { refreshEnabledProfiles() }
         }
+        restartTimer()
     }
-
-    // MARK: - Demo Mode (Multi-Account Preview)
-
-    private var demoProfiles: [AccountProfile] = []
 
     private func loadDemoData() {
+        var snapshots: [UUID: UsageSnapshot] = [:]
+        var history: [UUID: [UsageSample]] = [:]
         let now = Date()
         let p1 = AccountProfile(
             id: UUID(uuidString: "11111111-1111-1111-1111-111111111101")!,
             provider: .codex,
             label: "Codex · Work",
-            accountIdentifier: "alex@studio.dev",
+            accountIdentifier: "alex@studio.example",
             authSource: .customDirectory(path: "~/.codex-work"),
             isPinnedToMenuBar: true,
             sortOrder: 0
@@ -360,7 +545,7 @@ public final class UsageMonitorEngine: ObservableObject {
             id: UUID(uuidString: "11111111-1111-1111-1111-111111111102")!,
             provider: .codex,
             label: "Codex · Personal",
-            accountIdentifier: "alex.personal@icloud.com",
+            accountIdentifier: "alex.personal@example.com",
             authSource: .customDirectory(path: "~/.codex-personal"),
             sortOrder: 1
         )
@@ -368,7 +553,7 @@ public final class UsageMonitorEngine: ObservableObject {
             id: UUID(uuidString: "11111111-1111-1111-1111-111111111103")!,
             provider: .claude,
             label: "Claude · Max",
-            accountIdentifier: "alex@studio.dev",
+            accountIdentifier: "alex@studio.example",
             authSource: .autoDetect,
             sortOrder: 2
         )
@@ -376,15 +561,15 @@ public final class UsageMonitorEngine: ObservableObject {
             id: UUID(uuidString: "11111111-1111-1111-1111-111111111104")!,
             provider: .antigravity,
             label: "Antigravity · Main",
-            accountIdentifier: "alex@gmail.com",
-            authSource: .multiAccountFile(path: "~/.antigravity_cockpit/credentials.json", accountKey: "alex@gmail.com"),
+            accountIdentifier: "alex@example.com",
+            authSource: .multiAccountFile(path: "~/.antigravity_cockpit/credentials.json", accountKey: "alex@example.com"),
             sortOrder: 3
         )
         let p5 = AccountProfile(
             id: UUID(uuidString: "11111111-1111-1111-1111-111111111105")!,
             provider: .grok,
             label: "Grok · SuperGrok",
-            accountIdentifier: "alex@x.ai",
+            accountIdentifier: "alex@code.example",
             authSource: .autoDetect,
             sortOrder: 4
         )
@@ -467,5 +652,7 @@ public final class UsageMonitorEngine: ObservableObject {
                 return UsageSample(timestamp: ts, primaryUsedPercent: val, paceZone: zone)
             }
         }
+        self.snapshots = snapshots
+        self.history = history
     }
 }

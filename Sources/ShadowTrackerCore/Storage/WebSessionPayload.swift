@@ -1,8 +1,8 @@
 import Foundation
 
-/// Structured web-session payload stored securely in macOS Keychain for accounts
-/// signed in through ShadowTracker's isolated in-app Web Sign-In sheet.
-public struct WebSessionPayload: Codable, Sendable {
+/// Per-account browser session. Older entries predate provider binding.
+public struct WebSessionPayload: Codable, Sendable, Equatable {
+    public var provider: ProviderKind?
     public var accessToken: String?
     public var refreshToken: String?
     public var expiresAt: Date?
@@ -20,7 +20,8 @@ public struct WebSessionPayload: Codable, Sendable {
         email: String? = nil,
         organizationID: String? = nil,
         planName: String? = nil,
-        signedInAt: Date = Date()
+        signedInAt: Date = Date(),
+        provider: ProviderKind? = nil
     ) {
         self.accessToken = accessToken
         self.refreshToken = refreshToken
@@ -30,6 +31,7 @@ public struct WebSessionPayload: Codable, Sendable {
         self.organizationID = organizationID
         self.planName = planName
         self.signedInAt = signedInAt
+        self.provider = provider
     }
 
     public static func keychainAccount(for profileID: UUID) -> String {
@@ -38,17 +40,24 @@ public struct WebSessionPayload: Codable, Sendable {
 
     @discardableResult
     public func save(for profileID: UUID) -> Bool {
+        save(keychainAccount: Self.keychainAccount(for: profileID))
+    }
+
+    @discardableResult
+    public func save(keychainAccount: String) -> Bool {
+        guard let json = encoded() else { return false }
+        return KeychainHelper.saveToken(json, forAccountKey: keychainAccount)
+    }
+
+    func encoded() -> String? {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-        guard let data = try? encoder.encode(self),
-              let json = String(data: data, encoding: .utf8) else {
-            return false
-        }
-        return KeychainHelper.saveToken(json, forAccountKey: Self.keychainAccount(for: profileID))
+        guard let data = try? encoder.encode(self) else { return nil }
+        return String(data: data, encoding: .utf8)
     }
 
     public static func load(keychainAccount: String) -> WebSessionPayload? {
-        guard let raw = KeychainHelper.readSecret(
+        guard !keychainAccount.isEmpty, let raw = KeychainHelper.readSecret(
             service: KeychainHelper.shadowTrackerService,
             account: keychainAccount
         ), let data = raw.data(using: .utf8) else {

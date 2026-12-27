@@ -31,6 +31,6 @@ final class PaceCalculatorTests: XCTestCase {
         XCTAssertEqual(PaceCalculator.formatResetCountdown(to: now.addingTimeInterval(3 * 86_400 + 7 * 3600), now: now), "3d 7h")
         XCTAssertEqual(PaceCalculator.formatResetCountdown(to: now.addingTimeInterval(2 * 3600 + 15 * 60), now: now), "2h 15m")
         XCTAssertEqual(PaceCalculator.formatResetCountdown(to: now.addingTimeInterval(18 * 60), now: now), "18m")
-        XCTAssertEqual(PaceCalculator.formatResetCountdown(to: now.addingTimeInterval(-10), now: now), "Resets soon")
+        XCTAssertEqual(PaceCalculator.formatResetCountdown(to: now.addingTimeInterval(-10), now: now), "Awaiting update")
     }
 }

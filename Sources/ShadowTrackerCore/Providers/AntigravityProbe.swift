@@ -7,112 +7,130 @@ public struct AntigravityProbe: ProviderProbe {
     private static let endpoint = "https://daily-cloudcode-pa.googleapis.com/v1internal:fetchAvailableModels"
     private static let userAgent = "antigravity/1.15.8 darwin/arm64"
 
-    public init() {}
+    private let defaultFile: String
+    private let readSecret: @Sendable (String, String?) -> String?
+
+    public init() {
+        self.init(defaultFile: ProviderKind.antigravity.defaultConfigDirectory + "/credentials.json") {
+            KeychainHelper.readSecret(service: $0, account: $1)
+        }
+    }
+
+    init(defaultFile: String, readSecret: @escaping @Sendable (String, String?) -> String?) {
+        self.defaultFile = defaultFile
+        self.readSecret = readSecret
+    }
 
     public func fetchUsage(for profile: AccountProfile) async -> UsageSnapshot {
-        guard let creds = resolveCredentials(for: profile) else {
+        guard let creds = await resolveCredentials(for: profile) else {
             return UsageSnapshot(
                 accountID: profile.id,
                 provider: .antigravity,
-                state: .authRequired(message: "Sign in to Antigravity (`agy`) or add credentials.json."),
+                state: .authRequired(message: "Choose an Antigravity account in your credentials file or reconnect its Keychain entry."),
                 sourceLabel: "Not Connected"
             )
         }
 
-        if let snapshot = await fetchAvailableModels(profile: profile, accessToken: creds.accessToken, email: creds.email) {
-            return snapshot
-        }
-
-        return UsageSnapshot(
-            accountID: profile.id,
-            provider: .antigravity,
-            accountEmail: creds.email,
-            state: .error(message: "Unable to query Antigravity quota pool. Token may need refresh."),
-            sourceLabel: "Antigravity"
-        )
+        return await fetchAvailableModels(profile: profile, accessToken: creds.accessToken, email: creds.email)
     }
 
-    private struct ResolvedCredentials {
+    struct ResolvedCredentials {
         let accessToken: String
         let email: String?
     }
 
-    private func resolveCredentials(for profile: AccountProfile) -> ResolvedCredentials? {
+    private func resolveCredentials(for profile: AccountProfile) async -> ResolvedCredentials? {
         switch profile.authSource {
         case .autoDetect:
-            let defaultFile = "\(NSHomeDirectory())/.antigravity_cockpit/credentials.json"
-            if let fromFile = loadFromCockpitFile(path: defaultFile, accountKey: profile.accountIdentifier) {
-                return fromFile
+            if FileManager.default.fileExists(atPath: defaultFile) {
+                return loadFromCockpitFile(path: defaultFile, accountKey: profile.accountIdentifier)
             }
-            return loadFromKeychain(service: "gemini", account: "antigravity")
+            return defaultKeychainEntry(matching: profile.accountIdentifier)
         case .multiAccountFile(let path, let accountKey):
-            return loadFromCockpitFile(path: ProbeUtilities.expandPath(path), accountKey: accountKey)
+            let key = accountKey.isEmpty ? profile.accountIdentifier : accountKey
+            return loadFromCockpitFile(path: ProbeUtilities.expandPath(path), accountKey: key)
         case .customDirectory(let path):
             let expanded = ProbeUtilities.expandPath(path)
             let filePath = expanded.hasSuffix(".json") ? expanded : "\(expanded)/credentials.json"
             return loadFromCockpitFile(path: filePath, accountKey: profile.accountIdentifier)
         case .keychain(let service, let account):
             return loadFromKeychain(service: service, account: account)
-        case .manualToken(let key):
-            guard let token = KeychainHelper.readSecret(service: KeychainHelper.shadowTrackerService, account: key),
-                  !token.isEmpty else { return nil }
+        case .manualToken:
+            guard let token = ProbeCredentials.manualToken(for: profile) else { return nil }
             return ResolvedCredentials(accessToken: token, email: profile.accountIdentifier)
-        case .webSession(let key):
-            guard let payload = WebSessionPayload.load(keychainAccount: key),
-                  let token = payload.accessToken, !token.isEmpty else { return nil }
-            return ResolvedCredentials(accessToken: token, email: payload.email ?? profile.accountIdentifier)
-        case .cliProfile:
-            return loadFromKeychain(service: "gemini", account: "antigravity")
+        case .webSession:
+            guard let payload = await ProbeCredentials.webSession(for: profile),
+                  let token = ProbeCredentials.bearer(payload.accessToken) else { return nil }
+            return ResolvedCredentials(accessToken: token, email: payload.email)
+        case .cliProfile(_, let environment):
+            guard let dir = environment["ANTIGRAVITY_HOME"], !dir.isEmpty else {
+                return defaultKeychainEntry(matching: profile.accountIdentifier)
+            }
+            return loadFromCockpitFile(path: ProbeUtilities.expandPath(dir) + "/credentials.json", accountKey: profile.accountIdentifier)
         }
     }
 
     private func loadFromCockpitFile(path: String, accountKey: String?) -> ResolvedCredentials? {
-        guard let data = try? Data(contentsOf: URL(fileURLWithPath: path)),
-              let root = try? JSONSerialization.jsonObject(with: data) else {
-            return nil
-        }
+        guard let data = try? Data(contentsOf: URL(fileURLWithPath: path)) else { return nil }
+        return parseCockpit(data: data, accountKey: accountKey)
+    }
 
-        // Supports either { "accounts": [ { email, access_token / accessToken } ] } or keyed dict { "user@email": { ... } }
-        if let dict = root as? [String: Any] {
-            if let accounts = dict["accounts"] as? [[String: Any]] {
-                let match = accountKey.flatMap { key in
-                    accounts.first { ($0["email"] as? String) == key || ($0["id"] as? String) == key }
-                } ?? accounts.first
-                if let match, let token = extractToken(from: match) {
-                    return ResolvedCredentials(accessToken: token, email: match["email"] as? String ?? accountKey)
-                }
-            } else if let accountKey, let entry = dict[accountKey] as? [String: Any], let token = extractToken(from: entry) {
-                return ResolvedCredentials(accessToken: token, email: accountKey)
-            } else if let token = extractToken(from: dict) {
-                return ResolvedCredentials(accessToken: token, email: dict["email"] as? String ?? accountKey)
-            } else if let first = dict.first, let entry = first.value as? [String: Any], let token = extractToken(from: entry) {
-                return ResolvedCredentials(accessToken: token, email: first.key)
+    /// Never substitute another account when a selected identity disappeared.
+    /// Unqualified imports are safe only when a single entry exists.
+    func parseCockpit(data: Data, accountKey: String?) -> ResolvedCredentials? {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        let entries: [(key: String?, fields: [String: Any])]
+        if let accounts = root["accounts"] as? [[String: Any]] {
+            entries = accounts.map { (nil, $0) }
+        } else if extractToken(from: root) != nil {
+            let key = (root["email"] as? String) ?? (root["id"] as? String) ?? "Default"
+            entries = [(key, root)]
+        } else {
+            entries = root.compactMap { key, value in
+                guard let fields = value as? [String: Any], extractToken(from: fields) != nil else { return nil }
+                return (key, fields)
             }
         }
-        return nil
+        let matches = entries.filter { entry in
+            guard let accountKey else { return true }
+            return [entry.key, entry.fields["id"] as? String, entry.fields["email"] as? String]
+                .contains { value in
+                    guard let value else { return false }
+                    return value == accountKey || (value.contains("@") && value.caseInsensitiveCompare(accountKey) == .orderedSame)
+                }
+        }
+        guard matches.count == 1, let match = matches.first, let token = extractToken(from: match.fields) else { return nil }
+        return ResolvedCredentials(accessToken: token, email: match.fields["email"] as? String ?? match.key)
+    }
+
+    private func defaultKeychainEntry(matching identifier: String?) -> ResolvedCredentials? {
+        guard let entry = loadFromKeychain(service: "gemini", account: "antigravity") else { return nil }
+        if let identifier, entry.email?.caseInsensitiveCompare(identifier) != .orderedSame { return nil }
+        return entry
     }
 
     private func loadFromKeychain(service: String, account: String?) -> ResolvedCredentials? {
-        guard let raw = KeychainHelper.readSecret(service: service, account: account) else { return nil }
+        guard let raw = readSecret(service, account) else { return nil }
         if let data = raw.data(using: .utf8),
            let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
            let token = extractToken(from: dict) {
             return ResolvedCredentials(accessToken: token, email: dict["email"] as? String)
         }
-        return ResolvedCredentials(accessToken: raw, email: account)
+        guard let token = ProbeCredentials.bearer(raw) else { return nil }
+        return ResolvedCredentials(accessToken: token, email: nil)
     }
 
     private func extractToken(from dict: [String: Any]) -> String? {
-        if let token = dict["access_token"] as? String, !token.isEmpty { return token }
-        if let token = dict["accessToken"] as? String, !token.isEmpty { return token }
+        if let token = ProbeCredentials.bearer(dict["access_token"] as? String) { return token }
+        if let token = ProbeCredentials.bearer(dict["accessToken"] as? String) { return token }
         if let nested = dict["token"] as? [String: Any] {
             return extractToken(from: nested)
         }
         return nil
     }
 
-    private func fetchAvailableModels(profile: AccountProfile, accessToken: String, email: String?) async -> UsageSnapshot? {
-        guard let url = URL(string: Self.endpoint) else { return nil }
+    private func fetchAvailableModels(profile: AccountProfile, accessToken: String, email: String?) async -> UsageSnapshot {
+        let url = URL(string: Self.endpoint)!
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
@@ -120,18 +138,8 @@ public struct AntigravityProbe: ProviderProbe {
         request.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")
         request.httpBody = Data("{}".utf8)
 
-        do {
-            let (data, response) = try await ProbeUtilities.session.data(for: request)
-            guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
-                return nil
-            }
-            return Self.parseFetchAvailableModelsResponse(
-                data: data,
-                accountID: profile.id,
-                email: email
-            )
-        } catch {
-            return nil
+        return await UsageRequest.fetch(request, profile: profile, source: "Antigravity Cloud") { data in
+            Self.parseFetchAvailableModelsResponse(data: data, accountID: profile.id, email: email)
         }
     }
 
@@ -177,28 +185,23 @@ public struct AntigravityProbe: ProviderProbe {
 
         var windows: [QuotaWindow] = []
         if let rem = geminiMinRemaining {
-            let duration = inferWindowDuration(resetAt: geminiReset, now: now)
             windows.append(QuotaWindow(
                 id: "agy-gemini",
                 title: "Gemini Pool",
                 usedPercent: (1.0 - min(max(rem, 0), 1)) * 100.0,
-                windowDurationSeconds: duration,
-                resetsAt: geminiReset,
-                detail: duration <= 21_600 ? "5-Hour Window" : "Weekly Window"
+                resetsAt: geminiReset
             ))
         }
         if let rem = claudeGPTMinRemaining {
-            let duration = inferWindowDuration(resetAt: claudeGPTReset, now: now)
             windows.append(QuotaWindow(
                 id: "agy-claude-gpt",
                 title: "Claude + GPT Pool",
                 usedPercent: (1.0 - min(max(rem, 0), 1)) * 100.0,
-                windowDurationSeconds: duration,
-                resetsAt: claudeGPTReset,
-                detail: duration <= 21_600 ? "5-Hour Window" : "Weekly Window"
+                resetsAt: claudeGPTReset
             ))
         }
 
+        guard !windows.isEmpty else { return nil }
         return UsageSnapshot(
             accountID: accountID,
             provider: .antigravity,
@@ -209,11 +212,5 @@ public struct AntigravityProbe: ProviderProbe {
             fetchedAt: now,
             sourceLabel: "Antigravity Cloud"
         )
-    }
-
-    private static func inferWindowDuration(resetAt: Date?, now: Date) -> TimeInterval {
-        guard let resetAt else { return 18_000 }
-        let delta = resetAt.timeIntervalSince(now)
-        return delta <= 6 * 3600 ? 18_000 : 604_800
     }
 }

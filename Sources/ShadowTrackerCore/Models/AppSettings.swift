@@ -50,6 +50,12 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var forceDemoMode: Bool
     public var showSparklines: Bool
     public var notifyOnRedZone: Bool
+    // Optional backing keeps settings written by v1.3 decodable.
+    private var hideDashboardDetails: Bool?
+    public var privateDashboard: Bool {
+        get { hideDashboardDetails ?? false }
+        set { hideDashboardDetails = newValue }
+    }
 
     public init(
         refreshIntervalSeconds: TimeInterval = 60,
@@ -78,4 +84,11 @@ public struct AppSettings: Codable, Equatable, Sendable {
         ("Every 5 minutes", 300),
         ("Every 15 minutes", 900),
     ]
+}
+
+public extension AppSettings {
+    mutating func setPreview(_ enabled: Bool) {
+        forceDemoMode = enabled
+        showDemoDataWhenEmpty = false
+    }
 }

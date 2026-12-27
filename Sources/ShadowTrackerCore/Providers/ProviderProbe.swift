@@ -1,4 +1,5 @@
 import Foundation
+import Darwin
 
 public protocol ProviderProbe: Sendable {
     var kind: ProviderKind { get }
@@ -7,12 +8,20 @@ public protocol ProviderProbe: Sendable {
 
 /// Shared utilities for provider HTTP requests, ISO-8601 parsing, JWT inspection, and CLI subprocess execution.
 public enum ProbeUtilities {
-    public static let session: URLSession = {
+    // Offline tests scope an in-memory transport to a single task and its child probes.
+    @TaskLocal static var scopedSession: URLSession?
+    public static var session: URLSession { scopedSession ?? providerSession }
+
+    private static let providerSession: URLSession = {
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = 15
         config.timeoutIntervalForResource = 20
         config.waitsForConnectivity = false
-        return URLSession(configuration: config)
+        config.httpShouldSetCookies = false
+        config.httpCookieStorage = nil
+        config.urlCredentialStorage = nil
+        config.urlCache = nil
+        return URLSession(configuration: config, delegate: NoRedirects(), delegateQueue: nil)
     }()
 
     public static func expandPath(_ path: String) -> String {
@@ -35,23 +44,20 @@ public enum ProbeUtilities {
     }
 
     public static func parseEpochOrISO(_ value: Any?) -> Date? {
-        if let number = value as? Double {
-            return number > 10_000_000_000 ? Date(timeIntervalSince1970: number / 1000.0) : Date(timeIntervalSince1970: number)
+        if let number = doubleValue(value) {
+            let seconds = number > 10_000_000_000 ? number / 1000.0 : number
+            guard (0...253_402_300_799).contains(seconds) else { return nil }
+            return Date(timeIntervalSince1970: seconds)
         }
-        if let number = value as? Int {
-            let d = Double(number)
-            return d > 10_000_000_000 ? Date(timeIntervalSince1970: d / 1000.0) : Date(timeIntervalSince1970: d)
-        }
-        if let string = value as? String {
-            return parseISO8601(string)
-        }
-        return nil
+        return parseISO8601(value as? String)
     }
 
     public static func doubleValue(_ value: Any?) -> Double? {
-        if let d = value as? Double { return d }
-        if let i = value as? Int { return Double(i) }
-        if let s = value as? String { return Double(s) }
+        if let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() {
+            let d = number.doubleValue
+            return d.isFinite ? d : nil
+        }
+        if let s = value as? String, let d = Double(s), d.isFinite { return d }
         if let dict = value as? [String: Any], let inner = dict["val"] {
             return doubleValue(inner)
         }
@@ -80,9 +86,8 @@ public enum ProbeUtilities {
     public static func findExecutable(named name: String, customPath: String? = nil) -> String? {
         if let customPath, !customPath.isEmpty {
             let expanded = expandPath(customPath)
-            if FileManager.default.isExecutableFile(atPath: expanded) {
-                return expanded
-            }
+            guard expanded.hasPrefix("/"), FileManager.default.isExecutableFile(atPath: expanded) else { return nil }
+            return expanded
         }
         let home = NSHomeDirectory()
         let candidates = [
@@ -106,49 +111,85 @@ public enum ProbeUtilities {
         environmentOverrides: [String: String] = [:],
         timeoutSeconds: TimeInterval = 12
     ) async -> (exitCode: Int32, stdout: String, stderr: String)? {
-        await withCheckedContinuation { continuation in
-            DispatchQueue.global(qos: .utility).async {
-                let process = Process()
-                process.executableURL = URL(fileURLWithPath: executablePath)
-                process.arguments = arguments
+        guard !Task.isCancelled, timeoutSeconds.isFinite, timeoutSeconds > 0 else { return nil }
+        let cancellation = DispatchSemaphore(value: 0)
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                DispatchQueue.global(qos: .utility).async {
+                    let process = Process()
+                    process.executableURL = URL(fileURLWithPath: executablePath)
+                    process.arguments = arguments
+                    process.standardInput = FileHandle.nullDevice
+                    // Do not forward other providers’ API keys or the caller’s active CLI profile.
+                    var env = ProcessInfo.processInfo.environment.filter {
+                        ["HOME", "PATH", "USER", "LOGNAME", "TMPDIR", "LANG", "LC_ALL"].contains($0.key)
+                    }
+                    let paths = "/opt/homebrew/bin:/usr/local/bin:\(NSHomeDirectory())/.local/bin"
+                    env["PATH"] = paths + ":" + (env["PATH"] ?? "/usr/bin:/bin")
+                    for (key, value) in environmentOverrides { env[key] = expandPath(value) }
+                    process.environment = env
 
-                var env = ProcessInfo.processInfo.environment
-                let extraPaths = "/opt/homebrew/bin:/usr/local/bin:\(NSHomeDirectory())/.local/bin"
-                env["PATH"] = extraPaths + ":" + (env["PATH"] ?? "/usr/bin:/bin")
-                for (k, v) in environmentOverrides {
-                    env[k] = expandPath(v)
+                    let result = run(process, deadline: .now() + timeoutSeconds, cancellation: cancellation)
+                    continuation.resume(returning: result)
                 }
-                process.environment = env
-
-                let outPipe = Pipe()
-                let errPipe = Pipe()
-                process.standardOutput = outPipe
-                process.standardError = errPipe
-
-                do {
-                    try process.run()
-                } catch {
-                    continuation.resume(returning: nil)
-                    return
-                }
-
-                let deadline = DispatchTime.now() + timeoutSeconds
-                let group = DispatchGroup()
-                group.enter()
-                process.terminationHandler = { _ in group.leave() }
-
-                if group.wait(timeout: deadline) == .timedOut {
-                    process.terminate()
-                    continuation.resume(returning: nil)
-                    return
-                }
-
-                let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
-                let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
-                let stdout = String(data: outData, encoding: .utf8) ?? ""
-                let stderr = String(data: errData, encoding: .utf8) ?? ""
-                continuation.resume(returning: (process.terminationStatus, stdout, stderr))
             }
+        } onCancel: {
+            cancellation.signal()
         }
+    }
+
+    /// Drain both pipes while the CLI runs. Waiting for exit first can block on
+    /// a full pipe, and waiting for EOF can hang if a child keeps the pipe open.
+    private static func run(
+        _ process: Process, deadline: DispatchTime, cancellation: DispatchSemaphore
+    ) -> (Int32, String, String)? {
+        let pipes = [Pipe(), Pipe()]
+        process.standardOutput = pipes[0]
+        process.standardError = pipes[1]
+        let fds = pipes.map { $0.fileHandleForReading.fileDescriptor }
+        for fd in fds {
+            guard fcntl(fd, F_SETFL, O_NONBLOCK) == 0 else { return nil }
+        }
+        guard cancellation.wait(timeout: .now()) == .timedOut else { return nil }
+        do { try process.run() } catch { return nil }
+        defer {
+            if process.isRunning { process.terminate() }
+        }
+
+        var output = [Data(), Data()]
+        var buffer = [UInt8](repeating: 0, count: 65_536)
+        while DispatchTime.now() < deadline {
+            let running = process.isRunning
+            var received = false
+            for (index, fd) in fds.enumerated() {
+                let count = read(fd, &buffer, buffer.count)
+                if count > 0 {
+                    guard output[index].count + count <= 1_048_576 else { return nil }
+                    output[index].append(contentsOf: buffer.prefix(count))
+                    received = true
+                } else if count < 0 && errno != EAGAIN && errno != EINTR {
+                    return nil
+                }
+            }
+            if !running && !received {
+                return (process.terminationStatus, String(decoding: output[0], as: UTF8.self),
+                        String(decoding: output[1], as: UTF8.self))
+            }
+            let wait = received ? DispatchTime.now() : min(deadline, .now() + .milliseconds(20))
+            guard cancellation.wait(timeout: wait) == .timedOut else { return nil }
+        }
+        return nil
+    }
+}
+
+/// Provider requests carry bearer tokens, session cookies or refresh credentials.
+/// A redirect is not a usage response. Do not replay these requests elsewhere.
+private final class NoRedirects: NSObject, URLSessionTaskDelegate {
+    func urlSession(
+        _ session: URLSession, task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        completionHandler(nil)
     }
 }

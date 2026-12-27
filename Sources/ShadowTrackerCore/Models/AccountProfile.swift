@@ -12,7 +12,7 @@ public enum AuthSource: Codable, Hashable, Sendable {
     case keychain(service: String, account: String?)
     /// Use a manually stored bearer token kept securely in macOS Keychain under this reference key.
     case manualToken(keychainAccount: String)
-    /// Authenticated via ShadowTracker's isolated in-app Web Sign-In (cookies/token stored in Keychain).
+    /// Browser authorization stored in the macOS Keychain.
     case webSession(keychainAccount: String)
     /// Invoke a provider CLI with optional custom environment variables (e.g. MUSE_HOME, CODEX_HOME).
     case cliProfile(executablePath: String?, environment: [String: String])
@@ -33,7 +33,7 @@ public enum AuthSource: Codable, Hashable, Sendable {
         case .manualToken:
             return "Stored Token (Keychain)"
         case .webSession:
-            return "Signed In (In-App Session)"
+            return "Browser sign-in · Keychain"
         case .cliProfile(let executable, let env):
             if let home = env["MUSE_HOME"] ?? env["CODEX_HOME"] ?? env["CLAUDE_CONFIG_DIR"] ?? env["GROK_HOME"] {
                 return "CLI · \(Self.abbreviateHome(home))"

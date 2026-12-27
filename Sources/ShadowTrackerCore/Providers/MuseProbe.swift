@@ -7,34 +7,55 @@ public struct MuseProbe: ProviderProbe {
     public init() {}
 
     public func fetchUsage(for profile: AccountProfile) async -> UsageSnapshot {
-        if case .webSession(let key) = profile.authSource {
-            guard let payload = WebSessionPayload.load(keychainAccount: key),
-                  let token = payload.accessToken, !token.isEmpty else {
-                return UsageSnapshot(
-                    accountID: profile.id,
-                    provider: .muse,
-                    state: .authRequired(message: "Click Sign In to authenticate Muse via Meta device OAuth."),
-                    sourceLabel: "Not Connected"
-                )
-            }
-            if let snapshot = await fetchMuseHTTPUsage(profile: profile, accessToken: token) {
-                return snapshot
-            }
+        let token: String?
+        switch profile.authSource {
+        case .webSession:
+            token = ProbeCredentials.bearer(await ProbeCredentials.webSession(for: profile)?.accessToken)
+        case .manualToken:
+            token = ProbeCredentials.manualToken(for: profile)
+        case .keychain(let service, let account):
+            token = ProbeCredentials.bearer(KeychainHelper.readSecret(service: service, account: account))
+        case .autoDetect, .customDirectory, .cliProfile, .multiAccountFile:
+            return await fetchCLIUsage(profile: profile)
+        }
+        guard let token else {
             return UsageSnapshot(
-                accountID: profile.id,
-                provider: .muse,
-                accountEmail: payload.email ?? profile.accountIdentifier,
-                state: .error(message: "Could not read Muse quota from api.meta.ai. Try signing in again."),
-                sourceLabel: "Muse OAuth"
+                accountID: profile.id, provider: .muse,
+                state: .authRequired(message: "Sign in to Muse or update this account’s token."),
+                sourceLabel: "Not Connected"
             )
         }
+        return await fetchMuseHTTPUsage(profile: profile, accessToken: token)
+    }
 
-        let (executablePath, env) = resolveCLIInvocation(for: profile)
+    private func fetchCLIUsage(profile: AccountProfile) async -> UsageSnapshot {
+        var executablePath: String?
+        var home = ProviderKind.muse.defaultConfigDirectory
+        switch profile.authSource {
+        case .customDirectory(let path):
+            home = ProbeUtilities.expandPath(path)
+        case .multiAccountFile(let path, _):
+            guard !path.isEmpty else {
+                return UsageSnapshot(accountID: profile.id, provider: .muse,
+                                     state: .authRequired(message: "Choose a Muse profile folder."), sourceLabel: "Muse CLI")
+            }
+            home = URL(fileURLWithPath: ProbeUtilities.expandPath(path)).deletingLastPathComponent().path
+        case .cliProfile(let executable, let env):
+            executablePath = executable
+            if let configured = env["MUSE_HOME"] { home = ProbeUtilities.expandPath(configured) }
+        default: break
+        }
+        guard home.hasPrefix("/") else {
+            return UsageSnapshot(
+                accountID: profile.id, provider: .muse,
+                state: .authRequired(message: "Choose a valid Muse profile folder."), sourceLabel: "Muse CLI"
+            )
+        }
         guard let executable = ProbeUtilities.findExecutable(named: "muse", customPath: executablePath) else {
             return UsageSnapshot(
                 accountID: profile.id,
                 provider: .muse,
-                state: .authRequired(message: "Install the `muse` CLI or configure its binary path in Account Settings."),
+                state: .authRequired(message: "Check the Muse CLI path or sign in with your browser."),
                 sourceLabel: "CLI Not Found"
             )
         }
@@ -42,33 +63,42 @@ public struct MuseProbe: ProviderProbe {
         guard let result = await ProbeUtilities.runProcess(
             executablePath: executable,
             arguments: ["usage", "--json"],
-            environmentOverrides: env,
+            environmentOverrides: ["MUSE_HOME": home],
             timeoutSeconds: 12
         ) else {
             return UsageSnapshot(
                 accountID: profile.id,
                 provider: .muse,
-                state: .error(message: "`muse usage --json` timed out."),
+                state: .error(message: "Muse CLI didn’t complete. Check the executable or refresh again."),
                 sourceLabel: "Muse CLI"
             )
         }
 
-        guard result.exitCode == 0, let data = result.stdout.data(using: .utf8),
-              let snapshot = Self.parseMuseUsageJSON(data: data, accountID: profile.id) else {
-            let errHint = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard result.exitCode == 0 else {
+            // CLI diagnostics can include sensitive headers or local file paths.
             return UsageSnapshot(
-                accountID: profile.id,
-                provider: .muse,
-                state: .authRequired(message: errHint.isEmpty ? "Sign in via `muse login` to view Muse quotas." : errHint),
+                accountID: profile.id, provider: .muse,
+                state: .authRequired(message: "Check the selected Muse profile and sign in again."),
                 sourceLabel: "Muse CLI"
             )
         }
-
-        return snapshot
+        guard let snapshot = Self.parseMuseUsageJSON(data: Data(result.stdout.utf8), accountID: profile.id) else {
+            return UsageSnapshot(
+                accountID: profile.id, provider: .muse,
+                state: .error(message: "Muse CLI returned no readable usage data. Check the CLI version."),
+                sourceLabel: "Muse CLI"
+            )
+        }
+        if case .multiAccountFile(_, let key) = profile.authSource,
+           !ProbeCredentials.matches(key, identifiers: snapshot.accountEmail) {
+            return UsageSnapshot(accountID: profile.id, provider: .muse,
+                                 state: .authRequired(message: "Choose a matching Muse profile folder."), sourceLabel: "Muse CLI")
+        }
+        return UsageRequest.checkingIdentity(snapshot, for: profile)
     }
 
-    private func fetchMuseHTTPUsage(profile: AccountProfile, accessToken: String) async -> UsageSnapshot? {
-        guard let url = URL(string: "https://api.meta.ai/muse-code/key") else { return nil }
+    private func fetchMuseHTTPUsage(profile: AccountProfile, accessToken: String) async -> UsageSnapshot {
+        let url = URL(string: "https://api.meta.ai/muse-code/key")!
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
@@ -77,14 +107,8 @@ public struct MuseProbe: ProviderProbe {
         req.setValue("1.0.0", forHTTPHeaderField: "x-api-version")
         req.httpBody = Data(#"{"onboard":false}"#.utf8)
 
-        do {
-            let (data, resp) = try await ProbeUtilities.session.data(for: req)
-            guard let http = resp as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
-                return nil
-            }
-            return Self.parseMuseKeyResponse(data: data, accountID: profile.id)
-        } catch {
-            return nil
+        return await UsageRequest.fetch(req, profile: profile, source: "Muse OAuth") { data in
+            Self.parseMuseKeyResponse(data: data, accountID: profile.id)
         }
     }
 
@@ -125,32 +149,17 @@ public struct MuseProbe: ProviderProbe {
         }
 
         let isSubscribed = (json["is_subs_active"] as? Bool) ?? true
+        guard !isSubscribed || !windows.isEmpty else { return nil }
         return UsageSnapshot(
             accountID: accountID,
             provider: .muse,
             planName: plan,
             accountEmail: (email?.isEmpty == false) ? email : nil,
-            windows: windows,
+            windows: isSubscribed ? windows : [],
             state: isSubscribed ? .ok : .localOnly(reason: "Signed in, no active Muse Code subscription."),
             fetchedAt: now,
             sourceLabel: "Muse OAuth"
         )
-    }
-
-    private func resolveCLIInvocation(for profile: AccountProfile) -> (executable: String?, env: [String: String]) {
-        switch profile.authSource {
-        case .autoDetect:
-            return (nil, [:])
-        case .customDirectory(let path):
-            return (nil, ["MUSE_HOME": path])
-        case .cliProfile(let executable, let env):
-            return (executable, env)
-        case .multiAccountFile(let path, _):
-            let dir = URL(fileURLWithPath: ProbeUtilities.expandPath(path)).deletingLastPathComponent().path
-            return (nil, ["MUSE_HOME": dir])
-        case .keychain, .manualToken, .webSession:
-            return (nil, [:])
-        }
     }
 
     /// Pure parser for `muse usage --json` (schemaVersion 1) exposed for unit testing.
@@ -213,6 +222,7 @@ public struct MuseProbe: ProviderProbe {
             defaultDuration: 604_800
         )
 
+        guard !windows.isEmpty else { return nil }
         let tier = (json["tier"] as? String) ?? (json["plan"] as? String) ?? "Muse Code"
         let contributorMode = json["contributorMode"] as? Bool ?? json["contributor_mode"] as? Bool
         let credits = contributorMode.map { mode in

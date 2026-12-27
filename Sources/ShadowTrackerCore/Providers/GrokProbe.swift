@@ -1,7 +1,7 @@
 import Foundation
 
 /// Probes xAI Grok / SuperGrok / Grok CLI usage via the billing & read-only remaining resets endpoints.
-/// Never refreshes OIDC refresh tokens independently so we never race with `grok` CLI rotation.
+/// Only ShadowTracker-owned sessions are refreshed. CLI sessions are read-only.
 public struct GrokProbe: ProviderProbe {
     public let kind: ProviderKind = .grok
 
@@ -20,45 +20,19 @@ public struct GrokProbe: ProviderProbe {
             )
         }
 
-        async let billingResult = fetchBilling(accessToken: creds.accessToken)
+        async let billingResult = fetchBilling(profile: profile, creds: creds)
         async let resetsResult = fetchBankedResets(accessToken: creds.accessToken)
-
-        let (billingData, bankedResets) = await (billingResult, resetsResult)
-
-        if let billingData,
-           var snapshot = Self.parseBillingResponse(data: billingData, accountID: profile.id, email: creds.email) {
-            if let bankedResets, bankedResets > 0 {
-                var credits = snapshot.credits ?? CreditsInfo()
-                credits.bankedResets = bankedResets
-                snapshot.credits = credits
-            }
-            return snapshot
+        var snapshot = await billingResult
+        guard snapshot.state == .ok else { return snapshot }
+        if let bankedResets = await resetsResult, bankedResets > 0 {
+            var credits = snapshot.credits ?? CreditsInfo()
+            credits.bankedResets = bankedResets
+            snapshot.credits = credits
         }
-
-        if case .webSession(let key) = profile.authSource,
-           let payload = WebSessionPayload.load(keychainAccount: key),
-           let cookie = payload.cookieHeader, !cookie.isEmpty {
-            return UsageSnapshot(
-                accountID: profile.id,
-                provider: .grok,
-                planName: payload.planName ?? "SuperGrok",
-                accountEmail: payload.email ?? profile.accountIdentifier,
-                windows: [],
-                state: .localOnly(reason: "Signed in via web. Run `grok` CLI for detailed billing meters."),
-                sourceLabel: "Grok Web"
-            )
-        }
-
-        return UsageSnapshot(
-            accountID: profile.id,
-            provider: .grok,
-            accountEmail: creds.email,
-            state: .error(message: "Unable to fetch Grok billing quota. Run `grok` to refresh your session."),
-            sourceLabel: "Grok CLI"
-        )
+        return snapshot
     }
 
-    private struct ResolvedCredentials {
+    struct ResolvedCredentials {
         let accessToken: String
         let email: String?
     }
@@ -66,76 +40,68 @@ public struct GrokProbe: ProviderProbe {
     private func resolveCredentials(for profile: AccountProfile) async -> ResolvedCredentials? {
         switch profile.authSource {
         case .autoDetect:
-            return loadAuthJSON(inDirectory: ProviderKind.grok.defaultConfigDirectory)
+            return loadAuthJSON(inDirectory: ProviderKind.grok.defaultConfigDirectory, email: profile.accountIdentifier)
         case .customDirectory(let path):
-            return loadAuthJSON(inDirectory: ProbeUtilities.expandPath(path))
+            return loadAuthJSON(inDirectory: ProbeUtilities.expandPath(path), email: profile.accountIdentifier)
         case .cliProfile(_, let env):
             let dir = env["GROK_HOME"].map(ProbeUtilities.expandPath) ?? ProviderKind.grok.defaultConfigDirectory
-            return loadAuthJSON(inDirectory: dir)
-        case .manualToken(let key):
-            guard let token = KeychainHelper.readSecret(service: KeychainHelper.shadowTrackerService, account: key),
-                  !token.isEmpty else { return nil }
-            return ResolvedCredentials(accessToken: token, email: profile.accountIdentifier)
-        case .webSession(let key):
-            guard let loaded = WebSessionPayload.load(keychainAccount: key) else { return nil }
-            let payload = await OAuthManager.refreshIfNeeded(provider: .grok, payload: loaded, profileID: profile.id)
-            if let token = payload.accessToken, !token.isEmpty {
-                return ResolvedCredentials(accessToken: token, email: payload.email ?? profile.accountIdentifier)
-            }
-            if let cookie = payload.cookieHeader, !cookie.isEmpty {
-                return ResolvedCredentials(accessToken: cookie, email: payload.email ?? profile.accountIdentifier)
-            }
-            return nil
+            return loadAuthJSON(inDirectory: dir, email: profile.accountIdentifier)
+        case .manualToken:
+            guard let token = ProbeCredentials.manualToken(for: profile) else { return nil }
+            return ResolvedCredentials(accessToken: token, email: nil)
+        case .webSession:
+            guard let payload = await ProbeCredentials.webSession(for: profile),
+                  let token = ProbeCredentials.bearer(payload.accessToken) else { return nil }
+            return ResolvedCredentials(accessToken: token, email: payload.email)
         case .keychain(let service, let account):
-            guard let raw = KeychainHelper.readSecret(service: service, account: account) else { return nil }
-            return ResolvedCredentials(accessToken: raw, email: account)
-        case .multiAccountFile(let path, _):
-            let expanded = ProbeUtilities.expandPath(path)
-            guard let data = try? Data(contentsOf: URL(fileURLWithPath: expanded)) else { return nil }
-            return parseAuthData(data)
+            guard let token = ProbeCredentials.bearer(KeychainHelper.readSecret(service: service, account: account)) else { return nil }
+            return ResolvedCredentials(accessToken: token, email: nil)
+        case .multiAccountFile(let path, let key):
+            guard let data = try? Data(contentsOf: URL(fileURLWithPath: ProbeUtilities.expandPath(path))) else { return nil }
+            return parseAuthData(data, key: key.isEmpty ? nil : key, email: profile.accountIdentifier)
         }
     }
 
-    private func loadAuthJSON(inDirectory directory: String) -> ResolvedCredentials? {
+    private func loadAuthJSON(inDirectory directory: String, email: String?) -> ResolvedCredentials? {
         let url = URL(fileURLWithPath: directory).appendingPathComponent("auth.json")
         guard let data = try? Data(contentsOf: url) else { return nil }
-        return parseAuthData(data)
+        return parseAuthData(data, email: email)
     }
 
-    private func parseAuthData(_ data: Data) -> ResolvedCredentials? {
+    func parseAuthData(_ data: Data, key: String? = nil, email: String? = nil) -> ResolvedCredentials? {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
-        if let directToken = (root["access_token"] as? String) ?? (root["accessToken"] as? String), !directToken.isEmpty {
-            return ResolvedCredentials(accessToken: directToken, email: root["email"] as? String)
+        func credentials(_ entry: [String: Any]) -> ResolvedCredentials? {
+            guard let token = ProbeCredentials.bearer((entry["access_token"] as? String) ?? (entry["accessToken"] as? String)) else { return nil }
+            let email = (entry["email"] as? String) ?? (ProbeUtilities.decodeJWTPayload(token)?["email"] as? String)
+            return ResolvedCredentials(accessToken: token, email: email)
         }
-        // Standard `~/.grok/auth.json` is keyed by `issuer::client_id`.
-        for (_, value) in root {
-            if let entry = value as? [String: Any],
-               let token = (entry["access_token"] as? String) ?? (entry["accessToken"] as? String),
-               !token.isEmpty {
-                let email = (entry["email"] as? String)
-                    ?? (ProbeUtilities.decodeJWTPayload(token)?["email"] as? String)
-                return ResolvedCredentials(accessToken: token, email: email)
-            }
+
+        // CLI auth files can contain several issuer::client_id entries. Do not
+        // select whichever one happened to be first in dictionary iteration.
+        if let direct = credentials(root) {
+            return ProbeCredentials.matches(key ?? "", identifiers: direct.email, root["id"] as? String) ? direct : nil
         }
-        return nil
+        let entries = root.compactMap { name, value -> ResolvedCredentials? in
+            guard let fields = value as? [String: Any], let entry = credentials(fields) else { return nil }
+            if let key, name != key && entry.email?.caseInsensitiveCompare(key) != .orderedSame { return nil }
+            return entry
+        }
+        if entries.count == 1 { return entries.first }
+        guard key == nil, let email else { return nil }
+        let matching = entries.filter { $0.email?.caseInsensitiveCompare(email) == .orderedSame }
+        return matching.count == 1 ? matching.first : nil
     }
 
-    private func fetchBilling(accessToken: String) async -> Data? {
-        guard let url = URL(string: Self.billingURL) else { return nil }
+    private func fetchBilling(profile: AccountProfile, creds: ResolvedCredentials) async -> UsageSnapshot {
+        let url = URL(string: Self.billingURL)!
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
-        request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+        request.setValue("Bearer \(creds.accessToken)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("ShadowTracker/1.0", forHTTPHeaderField: "User-Agent")
 
-        do {
-            let (data, response) = try await ProbeUtilities.session.data(for: request)
-            guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
-                return nil
-            }
-            return data
-        } catch {
-            return nil
+        return await UsageRequest.fetch(request, profile: profile, source: "Grok Billing") { data in
+            Self.parseBillingResponse(data: data, accountID: profile.id, email: creds.email)
         }
     }
 
@@ -221,7 +187,8 @@ public struct GrokProbe: ProviderProbe {
             )
         }
 
-        let plan = (json["plan"] as? String) ?? (json["tier"] as? String) ?? "SuperGrok"
+        guard !windows.isEmpty else { return nil }
+        let plan = (json["plan"] as? String) ?? (json["tier"] as? String)
 
         return UsageSnapshot(
             accountID: accountID,

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Probes OpenAI Codex / ChatGPT subscription usage via `wham/usage` with local session fallback.
+/// Probes OpenAI Codex / ChatGPT subscription usage via `wham/usage`. Local session counts cannot estimate quota percentages.
 public struct CodexProbe: ProviderProbe {
     public let kind: ProviderKind = .codex
 
@@ -16,22 +16,7 @@ public struct CodexProbe: ProviderProbe {
             )
         }
 
-        if let snapshot = await fetchRemoteWhamUsage(profile: profile, creds: creds) {
-            return snapshot
-        }
-
-        // Fallback to local session activity so the user still gets visibility offline.
-        if let local = scanLocalSessions(profile: profile, directory: creds.directory, email: creds.email) {
-            return local
-        }
-
-        return UsageSnapshot(
-            accountID: profile.id,
-            provider: .codex,
-            accountEmail: creds.email,
-            state: .error(message: "Unable to reach Codex usage endpoint. Token may need refresh via `codex`."),
-            sourceLabel: "Codex API"
-        )
+        return await fetchRemoteWhamUsage(profile: profile, creds: creds)
     }
 
     // MARK: - Credentials
@@ -40,7 +25,6 @@ public struct CodexProbe: ProviderProbe {
         let accessToken: String
         let accountId: String?
         let email: String?
-        let directory: String?
     }
 
     private func resolveCredentials(for profile: AccountProfile) async -> ResolvedCredentials? {
@@ -52,51 +36,48 @@ public struct CodexProbe: ProviderProbe {
         case .cliProfile(_, let env):
             let dir = env["CODEX_HOME"].map(ProbeUtilities.expandPath) ?? ProviderKind.codex.defaultConfigDirectory
             return loadAuthJSON(inDirectory: dir)
-        case .manualToken(let key):
-            guard let token = KeychainHelper.readSecret(service: KeychainHelper.shadowTrackerService, account: key),
-                  !token.isEmpty else { return nil }
-            let email = extractEmail(fromToken: token)
-            return ResolvedCredentials(accessToken: token, accountId: nil, email: email, directory: nil)
-        case .webSession(let key):
-            guard let loaded = WebSessionPayload.load(keychainAccount: key) else { return nil }
-            let payload = await OAuthManager.refreshIfNeeded(provider: .codex, payload: loaded, profileID: profile.id)
-            guard let token = payload.accessToken, !token.isEmpty else { return nil }
+        case .manualToken:
+            guard let token = ProbeCredentials.manualToken(for: profile) else { return nil }
+            return ResolvedCredentials(accessToken: token, accountId: nil, email: extractEmail(fromToken: token))
+        case .webSession:
+            guard let payload = await ProbeCredentials.webSession(for: profile),
+                  let token = ProbeCredentials.bearer(payload.accessToken) else { return nil }
             return ResolvedCredentials(
                 accessToken: token,
                 accountId: payload.organizationID,
-                email: payload.email ?? extractEmail(fromToken: token),
-                directory: nil
+                email: payload.email ?? extractEmail(fromToken: token)
             )
         case .keychain(let service, let account):
             guard let raw = KeychainHelper.readSecret(service: service, account: account) else { return nil }
-            if let data = raw.data(using: .utf8), let parsed = parseAuthData(data, directory: nil) {
+            if let data = raw.data(using: .utf8), let parsed = parseAuthData(data) {
                 return parsed
             }
-            return ResolvedCredentials(accessToken: raw, accountId: nil, email: extractEmail(fromToken: raw), directory: nil)
-        case .multiAccountFile(let path, _):
-            let expanded = ProbeUtilities.expandPath(path)
-            guard let data = try? Data(contentsOf: URL(fileURLWithPath: expanded)) else { return nil }
-            return parseAuthData(data, directory: URL(fileURLWithPath: expanded).deletingLastPathComponent().path)
+            guard let token = ProbeCredentials.bearer(raw) else { return nil }
+            return ResolvedCredentials(accessToken: token, accountId: nil, email: extractEmail(fromToken: token))
+        case .multiAccountFile(let path, let key):
+            let url = URL(fileURLWithPath: ProbeUtilities.expandPath(path))
+            guard let data = try? Data(contentsOf: url), let creds = parseAuthData(data),
+                  ProbeCredentials.matches(key, identifiers: creds.accountId, creds.email) else { return nil }
+            return creds
         }
     }
 
     private func loadAuthJSON(inDirectory directory: String) -> ResolvedCredentials? {
         let url = URL(fileURLWithPath: directory).appendingPathComponent("auth.json")
         guard let data = try? Data(contentsOf: url) else { return nil }
-        return parseAuthData(data, directory: directory)
+        return parseAuthData(data)
     }
 
-    private func parseAuthData(_ data: Data, directory: String?) -> ResolvedCredentials? {
+    private func parseAuthData(_ data: Data) -> ResolvedCredentials? {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
         let tokens = root["tokens"] as? [String: Any] ?? root
-        guard let accessToken = (tokens["access_token"] as? String) ?? (root["access_token"] as? String),
-              !accessToken.isEmpty else {
+        guard let accessToken = ProbeCredentials.bearer(tokens["access_token"] as? String) else {
             return nil
         }
         let accountId = (tokens["account_id"] as? String) ?? (root["account_id"] as? String)
         let idToken = (tokens["id_token"] as? String) ?? (root["id_token"] as? String)
-        let email = extractEmail(fromToken: idToken ?? accessToken)
-        return ResolvedCredentials(accessToken: accessToken, accountId: accountId, email: email, directory: directory)
+        let email = extractEmail(fromToken: idToken ?? accessToken) ?? (tokens["email"] as? String)
+        return ResolvedCredentials(accessToken: accessToken, accountId: accountId, email: email)
     }
 
     private func extractEmail(fromToken token: String) -> String? {
@@ -111,8 +92,8 @@ public struct CodexProbe: ProviderProbe {
 
     // MARK: - Remote Fetch
 
-    private func fetchRemoteWhamUsage(profile: AccountProfile, creds: ResolvedCredentials) async -> UsageSnapshot? {
-        guard let url = URL(string: "https://chatgpt.com/backend-api/wham/usage") else { return nil }
+    private func fetchRemoteWhamUsage(profile: AccountProfile, creds: ResolvedCredentials) async -> UsageSnapshot {
+        let url = URL(string: "https://chatgpt.com/backend-api/wham/usage")!
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
         request.setValue("Bearer \(creds.accessToken)", forHTTPHeaderField: "Authorization")
@@ -122,18 +103,8 @@ public struct CodexProbe: ProviderProbe {
             request.setValue(accountId, forHTTPHeaderField: "ChatGPT-Account-Id")
         }
 
-        do {
-            let (data, response) = try await ProbeUtilities.session.data(for: request)
-            guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
-                return nil
-            }
-            return Self.parseWhamUsageResponse(
-                data: data,
-                accountID: profile.id,
-                fallbackEmail: creds.email
-            )
-        } catch {
-            return nil
+        return await UsageRequest.fetch(request, profile: profile, source: "Codex OAuth") { data in
+            Self.parseWhamUsageResponse(data: data, accountID: profile.id, fallbackEmail: creds.email)
         }
     }
 
@@ -157,7 +128,7 @@ public struct CodexProbe: ProviderProbe {
                     ?? ProbeUtilities.doubleValue(primary["reset_after_seconds"]).map { now.addingTimeInterval($0) }
                 windows.append(QuotaWindow(
                     id: "codex-session",
-                    title: duration <= 21_600 ? "5-Hour Session" : "Session",
+                    title: duration == 18_000 ? "5-Hour Session" : (duration == 604_800 ? "Weekly" : "Session"),
                     usedPercent: used,
                     windowDurationSeconds: duration,
                     resetsAt: resetAt
@@ -210,6 +181,7 @@ public struct CodexProbe: ProviderProbe {
             }
         }
 
+        guard !windows.isEmpty || creditsInfo != nil else { return nil }
         let plan = (json["plan_type"] as? String)?.capitalized
         let email = (json["email"] as? String) ?? fallbackEmail
 
@@ -223,46 +195,6 @@ public struct CodexProbe: ProviderProbe {
             state: .ok,
             fetchedAt: now,
             sourceLabel: "Codex OAuth"
-        )
-    }
-
-    // MARK: - Local Fallback
-
-    private func scanLocalSessions(profile: AccountProfile, directory: String?, email: String?) -> UsageSnapshot? {
-        guard let directory else { return nil }
-        let sessionsURL = URL(fileURLWithPath: directory).appendingPathComponent("sessions")
-        guard FileManager.default.fileExists(atPath: sessionsURL.path) else { return nil }
-
-        let cutoff = Date().addingTimeInterval(-5 * 3600)
-        var recentFiles = 0
-        if let enumerator = FileManager.default.enumerator(
-            at: sessionsURL,
-            includingPropertiesForKeys: [.contentModificationDateKey],
-            options: [.skipsHiddenFiles]
-        ) {
-            for case let fileURL as URL in enumerator where fileURL.pathExtension == "jsonl" {
-                if let values = try? fileURL.resourceValues(forKeys: [.contentModificationDateKey]),
-                   let mod = values.contentModificationDate,
-                   mod >= cutoff {
-                    recentFiles += 1
-                }
-            }
-        }
-
-        return UsageSnapshot(
-            accountID: profile.id,
-            provider: .codex,
-            accountEmail: email,
-            windows: [
-                QuotaWindow(
-                    id: "codex-local",
-                    title: "Local Activity (5h)",
-                    usedPercent: min(Double(recentFiles) * 8.0, 100),
-                    detail: "\(recentFiles) recent session(s)"
-                )
-            ],
-            state: .localOnly(reason: "Live quota unavailable; showing local session activity."),
-            sourceLabel: "Local Sessions"
         )
     }
 }

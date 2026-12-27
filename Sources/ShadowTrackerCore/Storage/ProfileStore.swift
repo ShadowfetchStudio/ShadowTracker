@@ -31,42 +31,58 @@ public final class ProfileStore: @unchecked Sendable {
     }
 
     public func loadProfiles() -> [AccountProfile] {
+        (try? readProfiles()) ?? []
+    }
+
+    func readProfiles() throws -> [AccountProfile] {
         lock.lock()
         defer { lock.unlock() }
-        guard let data = try? Data(contentsOf: profilesURL),
-              let profiles = try? decoder.decode([AccountProfile].self, from: data) else {
-            return []
-        }
-        return profiles.sorted { ($0.sortOrder, $0.label) < ($1.sortOrder, $1.label) }
+        return try existingProfiles().sorted { ($0.sortOrder, $0.label) < ($1.sortOrder, $1.label) }
+    }
+
+    private func existingProfiles() throws -> [AccountProfile] {
+        let profiles = try read([AccountProfile].self, at: profilesURL) ?? []
+        guard Set(profiles.map(\.id)).count == profiles.count else { throw CocoaError(.fileReadCorruptFile) }
+        return profiles
     }
 
     public func saveProfiles(_ profiles: [AccountProfile]) throws {
         lock.lock()
         defer { lock.unlock() }
-        try ensureDirectory()
-        let data = try encoder.encode(profiles)
-        try data.write(to: profilesURL, options: .atomic)
+        // Never overwrite an unreadable file with the empty first-launch fallback.
+        _ = try existingProfiles()
+        guard Set(profiles.map(\.id)).count == profiles.count else { throw CocoaError(.fileWriteInvalidFileName) }
+        try write(profiles, at: profilesURL)
     }
 
     public func loadSettings() -> AppSettings {
+        (try? readSettings()) ?? AppSettings()
+    }
+
+    func readSettings() throws -> AppSettings {
         lock.lock()
         defer { lock.unlock() }
-        guard let data = try? Data(contentsOf: settingsURL),
-              let settings = try? decoder.decode(AppSettings.self, from: data) else {
-            return AppSettings()
-        }
-        return settings
+        return try read(AppSettings.self, at: settingsURL) ?? AppSettings()
     }
 
     public func saveSettings(_ settings: AppSettings) throws {
         lock.lock()
         defer { lock.unlock() }
-        try ensureDirectory()
-        let data = try encoder.encode(settings)
-        try data.write(to: settingsURL, options: .atomic)
+        _ = try read(AppSettings.self, at: settingsURL)
+        try write(settings, at: settingsURL)
     }
 
-    private func ensureDirectory() throws {
-        try FileManager.default.createDirectory(at: baseDirectory, withIntermediateDirectories: true)
+    private func read<T: Decodable>(_ type: T.Type, at url: URL) throws -> T? {
+        do {
+            return try decoder.decode(type, from: Data(contentsOf: url))
+        } catch CocoaError.fileReadNoSuchFile {
+            return nil
+        }
+    }
+
+    private func write<T: Encodable>(_ value: T, at url: URL) throws {
+        try FileManager.default.createDirectory(at: baseDirectory, withIntermediateDirectories: true,
+                                                attributes: [.posixPermissions: 0o700])
+        try encoder.encode(value).write(to: url, options: .atomic)
     }
 }
