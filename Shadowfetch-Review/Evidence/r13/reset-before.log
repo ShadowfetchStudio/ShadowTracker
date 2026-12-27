@@ -1,0 +1,73 @@
+Building for debugging...
+[Pre-planning 1 / 124]
+[Planning deferred tasks]
+[33 / 64]
+[34 / 65] ShadowTrackerCore
+[44 / 117]
+[49 / 117]
+[53 / 117]
+[54 / 117]
+[58 / 117]
+[60 / 117]
+[64 / 117]
+[68 / 117]
+[69 / 117]
+[70 / 117]
+[71 / 117]
+[85 / 117] ShadowTrackerCore
+[87 / 117] ShadowTrackerCore
+[97 / 118] ShadowTrackerCore
+[103 / 119] ShadowTracker-product
+[115 / 165]
+[121 / 165]
+[124 / 165]
+[125 / 165]
+[127 / 165]
+[130 / 165]
+[133 / 183]
+[134 / 183]
+[135 / 183]
+[138 / 183]
+[139 / 183]
+[141 / 183]
+[142 / 183]
+[154 / 183] ShadowTrackerTests-product
+[160 / 183] ShadowTrackerTests-product
+[162 / 183] ShadowTrackerTests-product
+[166 / 183]
+[178 / 183] ShadowTracker-product
+[179 / 183] ShadowTracker-product
+[181 / 183] ShadowTracker-product
+[183 / 183]
+Build complete! (28.01 sec)
+Test Suite 'Selected tests' started at 2026-12-27 13:08:58.299.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 13:08:58.301.
+Test Suite 'SeriesRecoveryTests' started at 2026-12-27 13:08:58.301.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testCacheRepairRetainsLaterCapturesWithinAndAcrossIntervals]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testCacheRepairRetainsLaterCapturesWithinAndAcrossIntervals]' passed (0.272 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testDifferentOwnerIsNotBlockedByNewerWorkHistoryDuringCacheRepair]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testDifferentOwnerIsNotBlockedByNewerWorkHistoryDuringCacheRepair]' passed (0.012 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testRepeatedCacheOutagesPreserveMiddleOrdinaryInterval]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testRepeatedCacheOutagesPreserveMiddleOrdinaryInterval]' passed (0.072 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testSameIntervalRepairPreservesOnlyTheOriginalSeriesEvidence]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testSameIntervalRepairPreservesOnlyTheOriginalSeriesEvidence]' passed (0.261 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testSelectorOnlyUpgradeNeverTransfersWorkHistoryToPersonal]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testSelectorOnlyUpgradeNeverTransfersWorkHistoryToPersonal]' passed (0.022 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testUnavailableSnapshotCannotAdmitConflictingOrOlderClaudeExport]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testUnavailableSnapshotCannotAdmitConflictingOrOlderClaudeExport]' passed (0.061 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testWeeklyReadingSurvivesReopeningAnExportFirstReadAfterTheFastReset]' started.
+<workspace>/scratch/shadowtracker-1615/replay13/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:423: error: -[ShadowTrackerTests.SeriesRecoveryTests testWeeklyReadingSurvivesReopeningAnExportFirstReadAfterTheFastReset] : XCTAssertEqual failed: ("nil") is not equal to ("Optional("68%")")
+<workspace>/scratch/shadowtracker-1615/replay13/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:425: error: -[ShadowTrackerTests.SeriesRecoveryTests testWeeklyReadingSurvivesReopeningAnExportFirstReadAfterTheFastReset] : XCTAssertEqual failed: ("nil") is not equal to ("Optional("68%")")
+<workspace>/scratch/shadowtracker-1615/replay13/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:431: error: -[ShadowTrackerTests.SeriesRecoveryTests testWeeklyReadingSurvivesReopeningAnExportFirstReadAfterTheFastReset] : XCTAssertEqual failed: ("nil") is not equal to ("Optional("68%")")
+<workspace>/scratch/shadowtracker-1615/replay13/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:423: error: -[ShadowTrackerTests.SeriesRecoveryTests testWeeklyReadingSurvivesReopeningAnExportFirstReadAfterTheFastReset] : XCTAssertEqual failed: ("nil") is not equal to ("Optional("68%")")
+<workspace>/scratch/shadowtracker-1615/replay13/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:425: error: -[ShadowTrackerTests.SeriesRecoveryTests testWeeklyReadingSurvivesReopeningAnExportFirstReadAfterTheFastReset] : XCTAssertEqual failed: ("nil") is not equal to ("Optional("68%")")
+<workspace>/scratch/shadowtracker-1615/replay13/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:431: error: -[ShadowTrackerTests.SeriesRecoveryTests testWeeklyReadingSurvivesReopeningAnExportFirstReadAfterTheFastReset] : XCTAssertEqual failed: ("nil") is not equal to ("Optional("68%")")
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testWeeklyReadingSurvivesReopeningAnExportFirstReadAfterTheFastReset]' failed (2.503 seconds).
+Test Suite 'SeriesRecoveryTests' failed at 2026-12-27 13:09:01.505.
+	 Executed 7 tests, with 6 failures (0 unexpected) in 3.204 (3.204) seconds
+Test Suite 'ShadowTrackerTests.xctest' failed at 2026-12-27 13:09:01.506.
+	 Executed 7 tests, with 6 failures (0 unexpected) in 3.204 (3.205) seconds
+Test Suite 'Selected tests' failed at 2026-12-27 13:09:01.506.
+	 Executed 7 tests, with 6 failures (0 unexpected) in 3.204 (3.206) seconds
+Note: Some test targets reported failures:
+  - ShadowTrackerTests (XCTest)

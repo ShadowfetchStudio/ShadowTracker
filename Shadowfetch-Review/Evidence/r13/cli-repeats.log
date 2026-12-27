@@ -1,0 +1,240 @@
+trial 1
+Test Suite 'Selected tests' started at 2026-12-27 13:13:47.246.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 13:13:47.247.
+Test Suite 'CLIShutdownTests' started at 2026-12-27 13:13:47.247.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' started.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' passed (0.220 seconds).
+Test Suite 'CLIShutdownTests' passed at 2026-12-27 13:13:47.467.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.220 (0.220) seconds
+Test Suite 'ShadowTrackerTests.xctest' passed at 2026-12-27 13:13:47.467.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.220 (0.220) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 13:13:47.467.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.220 (0.221) seconds
+trial 2
+Test Suite 'Selected tests' started at 2026-12-27 13:13:47.567.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 13:13:47.569.
+Test Suite 'CLIShutdownTests' started at 2026-12-27 13:13:47.569.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' started.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' passed (0.229 seconds).
+Test Suite 'CLIShutdownTests' passed at 2026-12-27 13:13:47.798.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.229 (0.229) seconds
+Test Suite 'ShadowTrackerTests.xctest' passed at 2026-12-27 13:13:47.798.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.229 (0.230) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 13:13:47.798.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.229 (0.231) seconds
+trial 3
+Test Suite 'Selected tests' started at 2026-12-27 13:13:47.858.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 13:13:47.859.
+Test Suite 'CLIShutdownTests' started at 2026-12-27 13:13:47.859.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' started.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' passed (0.279 seconds).
+Test Suite 'CLIShutdownTests' passed at 2026-12-27 13:13:48.172.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.279 (0.313) seconds
+Test Suite 'ShadowTrackerTests.xctest' passed at 2026-12-27 13:13:48.172.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.279 (0.313) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 13:13:48.172.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.279 (0.314) seconds
+trial 4
+Test Suite 'Selected tests' started at 2026-12-27 13:13:48.239.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 13:13:48.240.
+Test Suite 'CLIShutdownTests' started at 2026-12-27 13:13:48.240.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' started.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' passed (0.233 seconds).
+Test Suite 'CLIShutdownTests' passed at 2026-12-27 13:13:48.473.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.233 (0.233) seconds
+Test Suite 'ShadowTrackerTests.xctest' passed at 2026-12-27 13:13:48.473.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.233 (0.233) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 13:13:48.473.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.233 (0.234) seconds
+trial 5
+Test Suite 'Selected tests' started at 2026-12-27 13:13:48.547.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 13:13:48.548.
+Test Suite 'CLIShutdownTests' started at 2026-12-27 13:13:48.548.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' started.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' passed (0.242 seconds).
+Test Suite 'CLIShutdownTests' passed at 2026-12-27 13:13:48.791.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.242 (0.243) seconds
+Test Suite 'ShadowTrackerTests.xctest' passed at 2026-12-27 13:13:48.791.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.242 (0.243) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 13:13:48.791.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.242 (0.244) seconds
+trial 6
+Test Suite 'Selected tests' started at 2026-12-27 13:13:48.862.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 13:13:48.863.
+Test Suite 'CLIShutdownTests' started at 2026-12-27 13:13:48.863.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' started.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' passed (0.236 seconds).
+Test Suite 'CLIShutdownTests' passed at 2026-12-27 13:13:49.099.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.236 (0.236) seconds
+Test Suite 'ShadowTrackerTests.xctest' passed at 2026-12-27 13:13:49.099.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.236 (0.236) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 13:13:49.099.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.236 (0.237) seconds
+trial 7
+Test Suite 'Selected tests' started at 2026-12-27 13:13:49.164.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 13:13:49.165.
+Test Suite 'CLIShutdownTests' started at 2026-12-27 13:13:49.165.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' started.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' passed (0.244 seconds).
+Test Suite 'CLIShutdownTests' passed at 2026-12-27 13:13:49.409.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.244 (0.245) seconds
+Test Suite 'ShadowTrackerTests.xctest' passed at 2026-12-27 13:13:49.409.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.244 (0.245) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 13:13:49.409.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.244 (0.246) seconds
+trial 8
+Test Suite 'Selected tests' started at 2026-12-27 13:13:49.481.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 13:13:49.482.
+Test Suite 'CLIShutdownTests' started at 2026-12-27 13:13:49.482.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' started.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' passed (0.259 seconds).
+Test Suite 'CLIShutdownTests' passed at 2026-12-27 13:13:49.741.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.259 (0.260) seconds
+Test Suite 'ShadowTrackerTests.xctest' passed at 2026-12-27 13:13:49.741.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.259 (0.260) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 13:13:49.741.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.259 (0.261) seconds
+trial 9
+Test Suite 'Selected tests' started at 2026-12-27 13:13:49.814.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 13:13:49.816.
+Test Suite 'CLIShutdownTests' started at 2026-12-27 13:13:49.816.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' started.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' passed (0.241 seconds).
+Test Suite 'CLIShutdownTests' passed at 2026-12-27 13:13:50.057.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.241 (0.241) seconds
+Test Suite 'ShadowTrackerTests.xctest' passed at 2026-12-27 13:13:50.057.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.241 (0.241) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 13:13:50.057.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.241 (0.242) seconds
+trial 10
+Test Suite 'Selected tests' started at 2026-12-27 13:13:50.129.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 13:13:50.129.
+Test Suite 'CLIShutdownTests' started at 2026-12-27 13:13:50.129.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' started.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' passed (0.251 seconds).
+Test Suite 'CLIShutdownTests' passed at 2026-12-27 13:13:50.381.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.251 (0.251) seconds
+Test Suite 'ShadowTrackerTests.xctest' passed at 2026-12-27 13:13:50.381.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.251 (0.251) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 13:13:50.381.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.251 (0.252) seconds
+trial 11
+Test Suite 'Selected tests' started at 2026-12-27 13:13:50.452.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 13:13:50.453.
+Test Suite 'CLIShutdownTests' started at 2026-12-27 13:13:50.453.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' started.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' passed (0.272 seconds).
+Test Suite 'CLIShutdownTests' passed at 2026-12-27 13:13:50.725.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.272 (0.272) seconds
+Test Suite 'ShadowTrackerTests.xctest' passed at 2026-12-27 13:13:50.725.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.272 (0.272) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 13:13:50.725.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.272 (0.273) seconds
+trial 12
+Test Suite 'Selected tests' started at 2026-12-27 13:13:50.791.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 13:13:50.850.
+Test Suite 'CLIShutdownTests' started at 2026-12-27 13:13:50.850.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' started.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' passed (0.239 seconds).
+Test Suite 'CLIShutdownTests' passed at 2026-12-27 13:13:51.090.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.239 (0.239) seconds
+Test Suite 'ShadowTrackerTests.xctest' passed at 2026-12-27 13:13:51.090.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.239 (0.240) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 13:13:51.091.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.239 (0.300) seconds
+trial 13
+Test Suite 'Selected tests' started at 2026-12-27 13:13:51.156.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 13:13:51.157.
+Test Suite 'CLIShutdownTests' started at 2026-12-27 13:13:51.158.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' started.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' passed (0.223 seconds).
+Test Suite 'CLIShutdownTests' passed at 2026-12-27 13:13:51.380.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.223 (0.223) seconds
+Test Suite 'ShadowTrackerTests.xctest' passed at 2026-12-27 13:13:51.381.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.223 (0.223) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 13:13:51.381.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.223 (0.224) seconds
+trial 14
+Test Suite 'Selected tests' started at 2026-12-27 13:13:51.447.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 13:13:51.447.
+Test Suite 'CLIShutdownTests' started at 2026-12-27 13:13:51.447.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' started.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' passed (0.258 seconds).
+Test Suite 'CLIShutdownTests' passed at 2026-12-27 13:13:51.706.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.258 (0.258) seconds
+Test Suite 'ShadowTrackerTests.xctest' passed at 2026-12-27 13:13:51.706.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.258 (0.258) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 13:13:51.706.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.258 (0.259) seconds
+trial 15
+Test Suite 'Selected tests' started at 2026-12-27 13:13:51.765.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 13:13:51.766.
+Test Suite 'CLIShutdownTests' started at 2026-12-27 13:13:51.766.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' started.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' passed (0.221 seconds).
+Test Suite 'CLIShutdownTests' passed at 2026-12-27 13:13:51.988.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.221 (0.222) seconds
+Test Suite 'ShadowTrackerTests.xctest' passed at 2026-12-27 13:13:51.988.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.221 (0.222) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 13:13:51.988.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.221 (0.223) seconds
+trial 16
+Test Suite 'Selected tests' started at 2026-12-27 13:13:52.064.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 13:13:52.065.
+Test Suite 'CLIShutdownTests' started at 2026-12-27 13:13:52.065.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' started.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' passed (0.256 seconds).
+Test Suite 'CLIShutdownTests' passed at 2026-12-27 13:13:52.360.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.256 (0.295) seconds
+Test Suite 'ShadowTrackerTests.xctest' passed at 2026-12-27 13:13:52.361.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.256 (0.296) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 13:13:52.361.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.256 (0.297) seconds
+trial 17
+Test Suite 'Selected tests' started at 2026-12-27 13:13:52.456.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 13:13:52.457.
+Test Suite 'CLIShutdownTests' started at 2026-12-27 13:13:52.457.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' started.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' passed (0.310 seconds).
+Test Suite 'CLIShutdownTests' passed at 2026-12-27 13:13:52.767.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.310 (0.310) seconds
+Test Suite 'ShadowTrackerTests.xctest' passed at 2026-12-27 13:13:52.767.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.310 (0.310) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 13:13:52.767.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.310 (0.311) seconds
+trial 18
+Test Suite 'Selected tests' started at 2026-12-27 13:13:52.839.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 13:13:52.840.
+Test Suite 'CLIShutdownTests' started at 2026-12-27 13:13:52.840.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' started.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' passed (0.269 seconds).
+Test Suite 'CLIShutdownTests' passed at 2026-12-27 13:13:53.110.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.269 (0.270) seconds
+Test Suite 'ShadowTrackerTests.xctest' passed at 2026-12-27 13:13:53.110.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.269 (0.270) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 13:13:53.110.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.269 (0.271) seconds
+trial 19
+Test Suite 'Selected tests' started at 2026-12-27 13:13:53.205.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 13:13:53.206.
+Test Suite 'CLIShutdownTests' started at 2026-12-27 13:13:53.207.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' started.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' passed (0.272 seconds).
+Test Suite 'CLIShutdownTests' passed at 2026-12-27 13:13:53.479.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.272 (0.272) seconds
+Test Suite 'ShadowTrackerTests.xctest' passed at 2026-12-27 13:13:53.479.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.272 (0.272) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 13:13:53.479.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.272 (0.273) seconds
+trial 20
+Test Suite 'Selected tests' started at 2026-12-27 13:13:53.563.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 13:13:53.564.
+Test Suite 'CLIShutdownTests' started at 2026-12-27 13:13:53.564.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' started.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]' passed (0.291 seconds).
+Test Suite 'CLIShutdownTests' passed at 2026-12-27 13:13:53.856.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.291 (0.291) seconds
+Test Suite 'ShadowTrackerTests.xctest' passed at 2026-12-27 13:13:53.856.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.291 (0.292) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 13:13:53.856.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.291 (0.293) seconds

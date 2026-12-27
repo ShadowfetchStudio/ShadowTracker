@@ -1,0 +1,26 @@
+Eight executable and sixteen input hashes match
+original/24 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+original/144 Validated 288 stores with 6912 accounts, initial depth 144 Timestamp failures 0
+paired/24 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+paired/144 Validated 288 stores with 6912 accounts, initial depth 144 Timestamp failures 0
+previous/24 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+previous/144 Validated 288 stores with 6912 accounts, initial depth 144 Timestamp failures 0
+repeat/c5bc2be/1 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/4c8e2c8/1 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/4c8e2c8/2 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/c5bc2be/2 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/c5bc2be/3 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/4c8e2c8/3 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/4c8e2c8/4 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/c5bc2be/4 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/c5bc2be/5 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/4c8e2c8/5 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/4c8e2c8/6 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/c5bc2be/6 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+again-4c8e2c8/144 Validated 288 stores with 6912 accounts, initial depth 144 Timestamp failures 0
+again-c5bc2be/144 Validated 288 stores with 6912 accounts, initial depth 144 Timestamp failures 0
+Audited 5760 stores and 138240 account instances
+5760 stores passed. 0 failed on 3dea6f5 with 0 timestamp mismatches
+All 2880 candidate stores passed
+R12 matched fractional timestamps in 31104 of 31104 rows
+R13 matched fractional timestamps in 69120 of 69120 rows

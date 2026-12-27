@@ -1,0 +1,40 @@
+Building for debugging...
+[1 / 5]
+[2 / 6] ShadowTrackerTests-product
+[4 / 8] ShadowTrackerTests-product
+[10 / 12] ShadowTrackerTests-product
+Build complete! (2.52 sec)
+Test Suite 'Selected tests' started at 2026-12-27 13:12:09.051.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 13:12:09.052.
+Test Suite 'SeriesRecoveryTests' started at 2026-12-27 13:12:09.052.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testCacheRepairRetainsLaterCapturesWithinAndAcrossIntervals]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testCacheRepairRetainsLaterCapturesWithinAndAcrossIntervals]' passed (0.126 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testDifferentOwnerIsNotBlockedByNewerWorkHistoryDuringCacheRepair]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testDifferentOwnerIsNotBlockedByNewerWorkHistoryDuringCacheRepair]' passed (0.009 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testInterruptedMuseCacheIsRetryableAndDoesNotImplyAnInactivePlan]' started.
+<workspace>/scratch/shadowtracker-1615/replay13/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:468: error: -[ShadowTrackerTests.SeriesRecoveryTests testInterruptedMuseCacheIsRetryableAndDoesNotImplyAnInactivePlan] : failed - Missing a retryable warning for an interrupted active plan
+<workspace>/scratch/shadowtracker-1615/replay13/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:468: error: -[ShadowTrackerTests.SeriesRecoveryTests testInterruptedMuseCacheIsRetryableAndDoesNotImplyAnInactivePlan] : failed - Missing a retryable warning for an interrupted active plan
+<workspace>/scratch/shadowtracker-1615/replay13/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:468: error: -[ShadowTrackerTests.SeriesRecoveryTests testInterruptedMuseCacheIsRetryableAndDoesNotImplyAnInactivePlan] : failed - Missing a retryable warning for an interrupted active plan
+<workspace>/scratch/shadowtracker-1615/replay13/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:468: error: -[ShadowTrackerTests.SeriesRecoveryTests testInterruptedMuseCacheIsRetryableAndDoesNotImplyAnInactivePlan] : failed - Missing a retryable warning for an interrupted active plan
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testInterruptedMuseCacheIsRetryableAndDoesNotImplyAnInactivePlan]' failed (3.729 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testMissingClaudeExportPointsToHelperAndFolder]' started.
+<workspace>/scratch/shadowtracker-1615/replay13/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:481: error: -[ShadowTrackerTests.SeriesRecoveryTests testMissingClaudeExportPointsToHelperAndFolder] : XCTAssertLessThan failed: ("110") is not less than ("60")
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testMissingClaudeExportPointsToHelperAndFolder]' failed (0.002 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testRepeatedCacheOutagesPreserveMiddleOrdinaryInterval]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testRepeatedCacheOutagesPreserveMiddleOrdinaryInterval]' passed (0.035 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testSameIntervalRepairPreservesOnlyTheOriginalSeriesEvidence]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testSameIntervalRepairPreservesOnlyTheOriginalSeriesEvidence]' passed (0.097 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testSelectorOnlyUpgradeNeverTransfersWorkHistoryToPersonal]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testSelectorOnlyUpgradeNeverTransfersWorkHistoryToPersonal]' passed (0.014 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testUnavailableSnapshotCannotAdmitConflictingOrOlderClaudeExport]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testUnavailableSnapshotCannotAdmitConflictingOrOlderClaudeExport]' passed (0.033 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testWeeklyReadingSurvivesReopeningAnExportFirstReadAfterTheFastReset]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testWeeklyReadingSurvivesReopeningAnExportFirstReadAfterTheFastReset]' passed (0.004 seconds).
+Test Suite 'SeriesRecoveryTests' failed at 2026-12-27 13:12:13.100.
+	 Executed 9 tests, with 5 failures (0 unexpected) in 4.048 (4.048) seconds
+Test Suite 'ShadowTrackerTests.xctest' failed at 2026-12-27 13:12:13.100.
+	 Executed 9 tests, with 5 failures (0 unexpected) in 4.048 (4.048) seconds
+Test Suite 'Selected tests' failed at 2026-12-27 13:12:13.100.
+	 Executed 9 tests, with 5 failures (0 unexpected) in 4.048 (4.049) seconds
+Note: Some test targets reported failures:
+  - ShadowTrackerTests (XCTest)

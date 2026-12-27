@@ -1,0 +1,10 @@
+Frozen revision 0f08842357f4657cde7157d14105973410660c90
+Core tree c0a3afaa9c8874b12a95cf20cd4792d437f2132f
+Changed core input Sources/ShadowTrackerCore/Engine/UsageMonitorEngine.swift 0c73c30ddf7e57f20455ccc1169bf5b365e628d6
+Changed core input Sources/ShadowTrackerCore/Providers/ClaudeProbe.swift 2bc5a05348153a6c52223c6cc2ec2c237ac245ba
+Engine, provider, object, archive mtime ns 1798395170978904504 1798395170981352356 1798395176283803778 1798395176299720756
+Live and preserved debug library SHA-256 02246580fcc3e664319b146689477e42f748e565151d164e989f5983968d89c7
+Archive member matches debug object SHA-256 ef06b21b3842d04c64e989578e41b496c64213ef945be8106212c7ad3a576b9b
+Present only in the newer of the two debug libraries Usage readings disagree. Refresh to check again.
+Present only in the newer of the two debug libraries Check the Claude Code helper and folder.
+All sixteen tagged input hashes and byte counts equal R12

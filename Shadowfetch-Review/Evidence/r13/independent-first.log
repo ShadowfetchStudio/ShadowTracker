@@ -1,0 +1,97 @@
+Building for debugging...
+[Planning deferred tasks]
+[33 / 64]
+[34 / 65] ShadowTrackerCore
+[43 / 117]
+[46 / 117]
+[53 / 117]
+[54 / 117]
+[58 / 117]
+[61 / 117]
+[68 / 117]
+[70 / 117]
+[71 / 117]
+[77 / 117] ShadowTrackerCore
+[87 / 117] ShadowTrackerCore
+[89 / 117] ShadowTrackerTests-product
+[91 / 117] ShadowTrackerCore
+[92 / 117] ShadowTracker-product
+[97 / 118]
+[97 / 118] ShadowTracker-product
+[101 / 164]
+[107 / 164]
+[111 / 164]
+[115 / 164]
+[118 / 164]
+[123 / 164] ShadowTrackerCore
+[128 / 165]
+[132 / 165]
+[134 / 165]
+[135 / 179]
+[137 / 179]
+[138 / 179]
+[139 / 179]
+[141 / 179]
+[142 / 179]
+[145 / 179] ShadowTrackerTests-product
+[145 / 179]
+[147 / 179] ShadowTracker-product
+[154 / 179] ShadowTrackerTests-product
+<workspace>/scratch/shadowtracker-1615/engine13.FURxtq63/candidate/Tests/ShadowTrackerTests/IndependentSeriesCheck.swift:52:21: warning: variable 'first' was never mutated; consider changing to 'let' constant [#VariableNeverMutated]
+50 |                 let now = Date(timeIntervalSince1970:floor((Date().timeIntervalSince1970-10)/1200)*1200)
+51 |                 let work="work@example.test", personal="personal@example.test"
+52 |                 var first=Reply(email:work,used:11,capture:now.addingTimeInterval(-2401))
+   |                     `- warning: variable 'first' was never mutated; consider changing to 'let' constant [#VariableNeverMutated]
+53 |                 var reading=await first.fetchUsage(for:row)
+54 |                 reading.sourceFingerprint=row.authSource.readingFingerprint
+
+[#VariableNeverMutated]: <https://docs.swift.org/compiler/documentation/diagnostics/variable-never-mutated>
+[157 / 179] ShadowTrackerTests-product
+[158 / 179] ShadowTrackerTests-product
+[160 / 179] ShadowTracker-product
+[161 / 179] ShadowTracker-product
+[163 / 179] ShadowTracker-product
+[164 / 179] ShadowTracker-product
+[166 / 179] ShadowTracker-product
+[168 / 179] ShadowTracker-product
+[170 / 179] ShadowTracker-product
+[171 / 179] ShadowTracker-product
+[171 / 179] AllIncludingTests
+[173 / 179] ShadowTrackerTests-product
+[175 / 179] ShadowTracker-product
+[177 / 179] ShadowTracker-product
+Build complete! (27.11 sec)
+Test Suite 'Selected tests' started at 2026-12-27 13:13:11.336.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 13:13:11.337.
+Test Suite 'IndependentSeriesCheck' started at 2026-12-27 13:13:11.337.
+Test Case '-[ShadowTrackerTests.IndependentSeriesCheck testLegacyOwnerAfterRepeatedOutages]' started.
+Test Case '-[ShadowTrackerTests.IndependentSeriesCheck testLegacyOwnerAfterRepeatedOutages]' passed (0.036 seconds).
+Test Case '-[ShadowTrackerTests.IndependentSeriesCheck testMixedWindowAcrossResetBeforeFirstRead]' started.
+Test Case '-[ShadowTrackerTests.IndependentSeriesCheck testMixedWindowAcrossResetBeforeFirstRead]' passed (0.004 seconds).
+Test Suite 'IndependentSeriesCheck' passed at 2026-12-27 13:13:11.378.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.041 (0.041) seconds
+Test Suite 'SeriesRecoveryTests' started at 2026-12-27 13:13:11.378.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testCacheRepairRetainsLaterCapturesWithinAndAcrossIntervals]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testCacheRepairRetainsLaterCapturesWithinAndAcrossIntervals]' passed (0.173 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testDifferentOwnerIsNotBlockedByNewerWorkHistoryDuringCacheRepair]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testDifferentOwnerIsNotBlockedByNewerWorkHistoryDuringCacheRepair]' passed (0.007 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testInterruptedMuseCacheIsRetryableAndDoesNotImplyAnInactivePlan]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testInterruptedMuseCacheIsRetryableAndDoesNotImplyAnInactivePlan]' passed (0.004 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testMissingClaudeExportPointsToHelperAndFolder]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testMissingClaudeExportPointsToHelperAndFolder]' passed (0.001 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testRepeatedCacheOutagesPreserveMiddleOrdinaryInterval]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testRepeatedCacheOutagesPreserveMiddleOrdinaryInterval]' passed (0.048 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testSameIntervalRepairPreservesOnlyTheOriginalSeriesEvidence]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testSameIntervalRepairPreservesOnlyTheOriginalSeriesEvidence]' passed (0.160 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testSelectorOnlyUpgradeNeverTransfersWorkHistoryToPersonal]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testSelectorOnlyUpgradeNeverTransfersWorkHistoryToPersonal]' passed (0.019 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testUnavailableSnapshotCannotAdmitConflictingOrOlderClaudeExport]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testUnavailableSnapshotCannotAdmitConflictingOrOlderClaudeExport]' passed (0.049 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testWeeklyReadingSurvivesReopeningAnExportFirstReadAfterTheFastReset]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testWeeklyReadingSurvivesReopeningAnExportFirstReadAfterTheFastReset]' passed (0.005 seconds).
+Test Suite 'SeriesRecoveryTests' passed at 2026-12-27 13:13:11.843.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.465 (0.465) seconds
+Test Suite 'ShadowTrackerTests.xctest' passed at 2026-12-27 13:13:11.843.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.505 (0.506) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 13:13:11.843.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.505 (0.507) seconds
