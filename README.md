@@ -1,52 +1,56 @@
 # ShadowTracker
 
-A native macOS menu bar app for monitoring AI subscription quotas, even-pace burn rates, and reset countdowns across **Muse**, **Grok**, **Codex**, **Antigravity**, and **Claude** — with first-class **multi-account** tracking.
+A macOS menu bar app for comparing usage limits across work and personal accounts. Open the gauge to see which account is closest to its limit and when it resets. ShadowTracker is a work in progress. Provider availability, browser authorization and distribution signing still need live verification.
 
-Built in pure Swift, SwiftUI, and AppKit to feel right at home in macOS.
+## Start without connecting anything
 
-## Highlights
+Open the gauge and choose **Explore with Sample Data**. Expand a card to inspect its usage trend. **Exit Preview** returns to your accounts. Preview suspends live checks. A fresh start leaves all providers disconnected.
 
-- **Apple-Native macOS Design** — Translucent Control Center-style menu bar dropdown (`NSPopover`), adaptive light/dark template gauge icon, monospaced rounded numerals, SF Symbols, and standard grouped macOS Settings.
-- **All 5 AI Providers**
-  - **Codex** (OpenAI ChatGPT & Codex CLI `wham/usage` + local session fallback)
-  - **Claude** (Anthropic Claude Code OAuth usage + Keychain & `.credentials.json`)
-  - **Antigravity** (`agy` shared Gemini and Claude + GPT quota pools + multi-account Cockpit credentials)
-  - **Grok** (xAI Grok CLI / SuperGrok weekly pool, monthly cap, and read-only banked resets)
-  - **Muse** (Meta Muse Code `muse usage --json` 5-hour & weekly pools + Contributor Mode)
-- **True Multi-Account Support** — Track any number of separate accounts per provider (for example, 2 work Codex accounts + 1 personal Codex account), each with its own label, quota bars, reset countdowns, 48-hour sparkline, and optional menu bar pin.
-- **Frequent, Smart Updates** — Configurable background polling down to **every 30 seconds** (default 1 minute), instant stale-while-revalidate caching, automatic wake-from-sleep refresh, and instant refresh on dropdown open.
-- **Even-Pace Bars & Red-Zone Alerts** — Every quota bar includes a subtle vertical pace tick showing expected even usage through the window, shifting smoothly from green to orange to red only when you are burning faster than pace.
-- **Privacy-First & Local** — Reuses your existing local CLI sessions/Keychain credentials; manual tokens are stored exclusively in macOS Keychain.
+To connect an account, choose **Add Account** (⌘N), give it a name such as “Work” or “Personal” and choose a connection. **Find Local Accounts** looks for existing profiles on this Mac. Select the ones you want and choose **Add Selected**. Scanning alone never enrolls them. A discovered profile still needs a successful usage check.
 
-## Building & Running
+Choose a pin beside a card to follow just that account. A dash means there is no current quota for the selected account. **Settings** (⌘,) lets you change the menu style, switch between used and remaining percentages, set the refresh interval from 30 seconds to 15 minutes, and pause or reorder accounts. The default is one minute. The vertical mark on a bar represents even usage over a known reset period. The trend shows the highest percentage used across the account’s windows at each recorded time.
 
-Requires **macOS 14.0+** and **Xcode / Swift 5.10+**.
+## Connection options
+
+| Provider | How to connect |
+| --- | --- |
+| Codex | Try the default browser or choose a Codex profile containing auth.json. Separate work and personal folders keep their readings distinct. Local activity counts alone cannot establish a quota. |
+| Grok | Choose browser sign-in or a Grok CLI folder containing auth.json. Reconnect old cookie-only profiles. Banked resets are read-only. |
+| Muse | Use the browser, a local Muse profile or a trusted Muse command. The CLI option runs the selected executable with the arguments usage and --json. |
+| Antigravity | Choose an existing local account or specify the exact account key and credentials file in Antigravity Cockpit. Model pools share one subscription. |
+| Claude | Opt in to the local Claude Code status line export below. An older browser or token connection must be edited. |
+
+The editor also offers an access token for providers other than Claude. Only use credentials you are entitled to use with the provider. Browser sign-in depends on service approval and the connection is checked before saving. A subscription is managed with the provider. ShadowTracker has no billing controls.
+
+### Claude Code status line
+
+ShadowTracker reads the documented [usage fields](https://code.claude.com/docs/en/statusline#rate-limit-usage) without using Claude subscription credentials. See [Anthropic’s authentication rules](https://code.claude.com/docs/en/legal-and-compliance#authentication-and-credential-use).
+
+1. Use the app bundle in a stable location and make sure Python 3 is available to Claude Code. In Add Account choose Claude and select the default profile or a separate folder.
+2. Click **Copy Command**. Preserve your existing status line configuration before changing it. In Claude Code settings set statusLine.type to command and statusLine.command to the copied command. To forward input to a trusted existing formatter, append `-- /absolute/path/to/formatter` and its arguments. The formatter receives the entire original status line input.
+3. Use Claude Code until a response supplies limits, then verify the account. The helper writes only a capture time, percentages and reset times to `shadowtracker-usage.json` in the chosen folder. Missing or old readings need fresh activity. Use a separate folder for each account. Update the command if the app moves.
+
+## Troubleshooting and privacy
+
+- Press ⌘R to refresh. A failed check can leave a dated reading. Retry after reconnecting to the network. Use **Sign In** for expired access or **Edit Connection** for a local source. A successful request may still lack usable quota data.
+- Hide details with the eye in the menu before sharing your screen. Setup and Settings still show identifying information. This changes presentation only. Selected providers may receive requests. Discovery checks local folders and the presence of an Antigravity Keychain item. The app stores its own connection secrets in Keychain.
+- The local folder `~/Library/Application Support/ShadowTracker` contains account metadata, settings, latest readings, up to 48 hours of trend samples, and any pending cleanup record. These files can contain names, paths and identifiers. They can appear in backups. Do not include them, authentication files, codes or tokens in public reports.
+- If a file is unreadable, quit, preserve that folder and restore a known-good copy before reopening. Check free space and permissions. A restored profile may require sign-in again. Avoid running multiple copies at once.
+- Use **Settings → Accounts → … → Remove Account** to confirm removal. If cleanup is interrupted, restore storage or Keychain access and choose **Retry Cleanup** in Settings. Removing a profile leaves external sign-ins, subscriptions and backups alone. To stop Claude exports, restore the prior status line configuration and remove only the helper’s usage file from the selected profile.
+- Before uninstalling, disable launch at login, remove accounts, resolve any pending cleanup and quit. Removing the app alone leaves the support folder and Keychain items behind. Keep a backup if you plan to return. Remove the remaining ShadowTracker support folder only if you no longer need its contents.
+
+## Build locally
+
+Requires macOS 14 or later and the Swift 5.10 toolchain or later with macOS development tools. The package has no third-party Swift dependencies.
 
 ```bash
-# Run unit tests
 swift test
-
-# Build a native macOS app bundle (dist/ShadowTracker.app)
-chmod +x Scripts/build-app.sh
+swift test -c release
 ./Scripts/build-app.sh
-
-# Launch ShadowTracker in your menu bar
 open dist/ShadowTracker.app
 ```
 
-To install permanently, drag `dist/ShadowTracker.app` into `/Applications` and enable **Launch ShadowTracker at Login** in Settings.
-
-## Tracking Multiple Accounts
-
-ShadowTracker automatically discovers sibling profile folders in your home directory when you click **Scan Local Accounts**:
-
-- **Codex**: `~/.codex`, `~/.codex-work`, `~/.codex-personal`, etc. (each containing `auth.json`)
-- **Claude**: `~/.claude`, `~/.claude-work`, `~/.claude-personal`, plus macOS Keychain
-- **Antigravity**: Every account inside `~/.antigravity_cockpit/credentials.json` is added separately, plus macOS Keychain (`gemini`/`antigravity`)
-- **Grok**: `~/.grok`, `~/.grok-work`, `~/.grok-personal`, etc. (each containing `auth.json`)
-- **Muse**: `~/.muse`, `~/.muse-work`, or custom `MUSE_HOME` CLI profiles
-
-You can also click **`+`** in the dropdown menu at any time to add a new account and browse to any custom folder or store a manual token in Keychain.
+The script creates an ad hoc signed development build for the current architecture. It refuses to replace another bundle. For a repeat build set `SHADOWTRACKER_DIST` to a fresh destination. This build has no Developer ID or notarization.
 
 ## Inspiration
 
