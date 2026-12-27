@@ -73,7 +73,7 @@ struct AddEditAccountSheet: View {
                     Text(draft.original == nil ? "Connect an account" : "Account details")
                         .font(.headline)
                     Text(subtitle)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.primary.opacity(0.88))
                         .lineLimit(2)
                 }
                 Spacer()
@@ -121,6 +121,7 @@ struct AddEditAccountSheet: View {
                     if draft.provider == .claude { statusLineHelper }
                 } footer: {
                     Text(sourceHelp)
+                        .foregroundStyle(Color.primary.opacity(0.9))
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
@@ -153,7 +154,7 @@ struct AddEditAccountSheet: View {
             HStack {
                 if saveTask != nil {
                     ProgressView().controlSize(.small)
-                    Text("Checking account…").foregroundStyle(.secondary)
+                    Text("Checking account…").foregroundStyle(.primary.opacity(0.88))
                 }
                 Spacer()
                 Button("Cancel") {

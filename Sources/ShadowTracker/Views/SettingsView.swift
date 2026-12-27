@@ -18,25 +18,46 @@ struct SettingsView: View {
             if let message = engine.persistenceError {
                 StorageNotice(text: message, dismiss: engine.dismissPersistenceError)
             }
-            TabView(selection: $tab) {
-                general.tabItem { Label("General", systemImage: "gearshape") }.tag(Tab.general)
-                accounts.tabItem { Label("Accounts", systemImage: "person.2") }.tag(Tab.accounts)
-                display.tabItem { Label("Display", systemImage: "menubar.rectangle") }.tag(Tab.display)
-                help.tabItem { Label("Help & About", systemImage: "questionmark.circle") }.tag(Tab.help)
+            if engine.hasPendingCleanup {
+                HStack {
+                    Label("Some account data still needs to be removed.", systemImage: "exclamationmark.triangle")
+                    Spacer()
+                    Button("Retry Cleanup", action: engine.retryCleanup)
+                }
+                .padding(.horizontal, 16).padding(.vertical, 8)
             }
+            Picker("Settings section", selection: $tab) {
+                Text("General").tag(Tab.general)
+                Text("Accounts").tag(Tab.accounts)
+                Text("Display").tag(Tab.display)
+                Text("Help & About").tag(Tab.help)
+            }
+            .labelsHidden().pickerStyle(.segmented).fixedSize().padding(.vertical, 12)
+            Divider()
+            Group {
+                switch tab {
+                case .general: general
+                case .accounts: accounts
+                case .display: display
+                case .help: help
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(width: 630, height: 480)
         .background(Color(nsColor: .windowBackgroundColor))
         .alert("Remove \(removal?.label ?? "account")?", isPresented: Binding(
             get: { removal != nil }, set: { if !$0 { removal = nil } }
         ), presenting: removal) { account in
-            Button("Cancel", role: .cancel) {}
+            Button("Cancel", role: .cancel) {}.keyboardShortcut(.defaultAction)
             Button("Remove Account", role: .destructive) {
                 guard engine.profiles.contains(account) else { return }
                 engine.deleteProfile(id: account.id)
             }
         } message: { account in
-            Text("\(account.provider.displayName) · \(account.accountIdentifier ?? account.authSource.summary)\n\nThis removes the profile, usage history and any connection saved by ShadowTracker. Your provider subscription and external sign-ins stay active.")
+            let identifier = engine.snapshots[account.id]?.accountEmail ?? account.accountIdentifier
+            let details = [identifier, account.authSource.summary].compactMap { $0 }.joined(separator: " · ")
+            Text("Row \(account.sortOrder + 1) · \(account.provider.displayName) · \(details)\n\nThis removes the profile, usage history and any connection saved by ShadowTracker. Your provider subscription and external sign-ins stay active.")
         }
     }
 
@@ -49,7 +70,7 @@ struct SettingsView: View {
                     }
                 }
             } footer: {
-                Text("ShadowTracker also checks for updates on wake and when you open the menu after 20 seconds.")
+                Text("ShadowTracker also checks for updates on wake and when you open the menu after 20 seconds.").foregroundStyle(Color.primary.opacity(0.9))
             }
             Section {
                 Toggle("Launch at login", isOn: Binding(
@@ -64,7 +85,7 @@ struct SettingsView: View {
                     get: { engine.isDemoMode }, set: { engine.settings.setPreview($0) }
                 ))
             } footer: {
-                Text("Preview pauses real updates and keeps sample accounts separate.")
+                Text("Preview pauses real updates and keeps sample accounts separate.").foregroundStyle(Color.primary.opacity(0.9))
             }
         }
         .formStyle(.grouped)
@@ -114,7 +135,7 @@ struct SettingsView: View {
                     }
                     .listStyle(.inset(alternatesRowBackgrounds: true))
                     Text("Drag accounts to reorder them. Choose Custom Order in Display to use this order in the menu.")
-                        .font(.caption).foregroundStyle(.secondary).padding(10)
+                        .font(.caption).foregroundStyle(.primary.opacity(0.88)).padding(10)
                 }
             }
         }
@@ -126,13 +147,16 @@ struct SettingsView: View {
         let identifier = loaded?.accountEmail ?? profile.accountIdentifier ?? profile.authSource.summary
         let spoken = "\(profile.provider.displayName), \(profile.label), \(identifier), row \(profile.sortOrder + 1)"
         let pinned = profile.isPinnedToMenuBar
+        let ambiguous = engine.profiles.contains {
+            $0.id != id && $0.provider == profile.provider && $0.label == profile.label
+        }
         return HStack(spacing: 10) {
             Image(systemName: profile.provider.symbolName)
                 .foregroundStyle(ProviderTheme.accentColor(for: profile.provider))
                 .frame(width: 22).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text(profile.label).font(.headline)
-                Text("\(profile.provider.displayName) · \(identifier)").font(.caption).foregroundStyle(.secondary)
+                Text(ambiguous ? "\(profile.sortOrder + 1). \(profile.label)" : profile.label).font(.headline)
+                Text("\(profile.provider.displayName) · \(identifier)").font(.caption).foregroundStyle(.primary.opacity(0.88))
             }
             .lineLimit(1).truncationMode(.middle).help(spoken)
             .accessibilityElement(children: .ignore).accessibilityLabel(spoken)
@@ -166,7 +190,7 @@ struct SettingsView: View {
             .accessibilityLabel("More actions for \(spoken)").help("Sign-in, pin, move or remove")
         }
         .controlSize(.small)
-        .buttonStyle(.borderless)
+        .buttonStyle(.plain)
         .padding(.vertical, 5)
     }
 
@@ -209,7 +233,7 @@ struct SettingsView: View {
                 Toggle("Show usage trends", isOn: $engine.settings.showSparklines)
                 Toggle("Hide account details on the dashboard", isOn: $engine.settings.privateDashboard)
             } footer: {
-                Text("Hides labels, email addresses and sources in the menu and tooltip. Settings and setup windows still show identifying details.")
+                Text("Hides labels, email addresses and sources in the menu and tooltip. Settings and setup windows still show identifying details.").foregroundStyle(Color.primary.opacity(0.9))
             }
         }.formStyle(.grouped)
     }
@@ -222,9 +246,10 @@ struct SettingsView: View {
                 Text("Claude reads a local status line. Antigravity model pools share one subscription. Removing an account here never cancels a provider plan.")
             }
             Section("Privacy and support") {
+                Text("After removing an account, use Retry Cleanup here if Keychain or storage was unavailable. Restore unreadable account files from your own backup while the app is closed.")
                 Text("ShadowTracker saves settings and readings on this Mac. It checks selected profiles with their providers and stores its own connection secrets in Keychain.")
                 Link("Project help on GitHub", destination: URL(string: "https://github.com/ShadowfetchStudio/ShadowTracker")!)
-                Text("ShadowfetchStudio · MIT License").foregroundStyle(.secondary)
+                Text("ShadowfetchStudio · MIT License").foregroundStyle(.primary.opacity(0.88))
             }
         }.formStyle(.grouped)
     }

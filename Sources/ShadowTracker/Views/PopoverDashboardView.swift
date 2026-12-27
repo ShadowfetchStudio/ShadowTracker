@@ -56,14 +56,14 @@ struct PopoverDashboardView: View {
             if engine.isDemoMode {
                 Label("Preview", systemImage: "eye").labelStyle(.titleAndIcon)
                     .font(.callout.weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.primary.opacity(0.88))
                 Button("Exit Preview") { engine.settings.setPreview(false) }.buttonStyle(.bordered)
                     .controlSize(.small)
             } else if !profiles.isEmpty {
                 if engine.isRefreshing {
                     ProgressView("Refreshing accounts").controlSize(.small).labelsHidden()
                 } else if let last = engine.lastRefreshAt {
-                    Text("Checked \(last, style: .time)").font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                    Text("Checked \(last, style: .time)").font(.caption).monospacedDigit().foregroundStyle(.primary.opacity(0.88))
                         .help("Last check")
                 }
                 Button {
@@ -166,13 +166,13 @@ struct PopoverDashboardView: View {
             Image(systemName: pinned ? "pin.fill" : "gauge.with.dots.needle.67percent")
                 .foregroundStyle(Color.accentColor).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
-                Text(pinned ? "Pinned account" : "Tightest quota").font(.caption).foregroundStyle(.secondary)
+                Text(pinned ? "Pinned account" : "Tightest quota").font(.caption).foregroundStyle(.primary.opacity(0.88))
                 Text("\(row.title) · \(window.title)").lineLimit(1).truncationMode(.middle)
                     .font(.callout.weight(.medium))
             }
             Spacer(minLength: 2)
             Text(value.label).font(.title3.weight(.semibold)).monospacedDigit().fixedSize()
-            Image(systemName: "arrow.down").imageScale(.small).foregroundStyle(.secondary)
+            Image(systemName: "arrow.down").imageScale(.small).foregroundStyle(.primary.opacity(0.88))
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
@@ -182,7 +182,7 @@ struct PopoverDashboardView: View {
     private var filters: some View {
         HStack(spacing: 10) {
             HStack(spacing: 5) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
+                Image(systemName: "magnifyingglass").foregroundStyle(.primary.opacity(0.88)).accessibilityHidden(true)
                 TextField("Find an account", text: $search)
                     .textFieldStyle(.plain).focused($searching)
                     .onExitCommand { clearFilters() }
@@ -224,7 +224,7 @@ struct PopoverDashboardView: View {
                 Text(paused ? "Tracking is paused" : "Know what’s left").font(.title2.weight(.semibold))
                 Text(paused ? "Turn on an account in Settings to resume updates." :
                         "See usage and reset times for Codex, Claude, Antigravity, Grok and Muse in your menu bar.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.primary.opacity(0.88))
                     .fixedSize(horizontal: false, vertical: true)
             }
             if paused {
@@ -236,7 +236,7 @@ struct PopoverDashboardView: View {
                     Button("Find Local Accounts…", action: onFindAccounts)
                 }
                 Text("Only accounts you choose will be checked.")
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(.primary.opacity(0.88))
                 Button("Explore with Sample Data") { engine.settings.setPreview(true) }
                     .buttonStyle(.link)
             }

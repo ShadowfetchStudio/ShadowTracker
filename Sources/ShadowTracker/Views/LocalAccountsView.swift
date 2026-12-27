@@ -21,7 +21,7 @@ struct LocalAccountsView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Choose accounts to track").font(.title2.weight(.semibold))
             Text("ShadowTracker looks for local profiles and Keychain entries. Only selected accounts will contact their providers. You can pause tracking in Settings.")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.primary.opacity(0.88))
                 .fixedSize(horizontal: false, vertical: true)
             if let found {
                 if failure != nil && found.isEmpty {
@@ -41,7 +41,7 @@ struct LocalAccountsView: View {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(candidate.label).fontWeight(.medium)
                                 Text(candidate.authSource.summary)
-                                    .font(.callout).foregroundStyle(.secondary)
+                                    .font(.callout).foregroundStyle(.primary.opacity(0.88))
                                     .truncationMode(.middle).lineLimit(1)
                             }
                         }

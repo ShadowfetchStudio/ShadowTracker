@@ -33,16 +33,16 @@ struct AccountCardView: View {
                 if profile.provider == .antigravity && !snapshot.windows.isEmpty {
                     Text("These model pools share your Antigravity subscription.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.primary.opacity(0.88))
                 }
                 if snapshot.windows.isEmpty, snapshot.state == .ok {
                     if let credits = snapshot.credits { creditsRow(credits) }
-                    else { Text("No quota reported.").foregroundStyle(.secondary) }
+                    else { Text("No quota reported.").foregroundStyle(.primary.opacity(0.88)) }
                 }
             } else {
                 HStack {
                     ProgressView().controlSize(.small)
-                    Text("Checking usage…").foregroundStyle(.secondary)
+                    Text("Checking usage…").foregroundStyle(.primary.opacity(0.88))
                 }
             }
             if isExpanded { details }
@@ -67,13 +67,13 @@ struct AccountCardView: View {
                             .lineLimit(1).truncationMode(.middle)
                         Text(subtitle)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.primary.opacity(0.88))
                             .lineLimit(1).truncationMode(.middle)
                     }
                     Spacer(minLength: 0)
                     Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.primary.opacity(0.88))
                 }
                 .contentShape(Rectangle())
             }
