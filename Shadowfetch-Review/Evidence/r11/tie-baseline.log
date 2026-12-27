@@ -1,0 +1,31 @@
+Building for debugging...
+[1 / 2]
+[2 / 3] ShadowTrackerTests-product
+[4 / 5] ShadowTrackerTests-product
+[9 / 13] ShadowTrackerTests-product
+Build complete! (5.37 sec)
+Test Suite 'Selected tests' started at 2026-12-27 12:56:14.478.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 12:56:14.479.
+Test Suite 'ProfileConflictTests' started at 2026-12-27 12:56:14.479.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether]' started.
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:693: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("Optional("89%")") is not equal to ("Optional("9%")")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:694: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("Optional(11.0)") is not equal to ("Optional(91.0)")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:693: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("Optional("89%")") is not equal to ("Optional("9%")")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:694: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("Optional(11.0)") is not equal to ("Optional(91.0)")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:693: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("Optional("89%")") is not equal to ("Optional("9%")")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:694: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("Optional(11.0)") is not equal to ("Optional(91.0)")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:693: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("Optional("89%")") is not equal to ("Optional("9%")")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:694: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("Optional(11.0)") is not equal to ("Optional(91.0)")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:693: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("Optional("89%")") is not equal to ("Optional("9%")")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:694: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("Optional(11.0)") is not equal to ("Optional(91.0)")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:693: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("Optional("89%")") is not equal to ("Optional("9%")")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:694: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("Optional(11.0)") is not equal to ("Optional(91.0)")
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether]' failed (1.632 seconds).
+Test Suite 'ProfileConflictTests' failed at 2026-12-27 12:56:16.111.
+	 Executed 1 test, with 12 failures (0 unexpected) in 1.632 (1.632) seconds
+Test Suite 'ShadowTrackerTests.xctest' failed at 2026-12-27 12:56:16.111.
+	 Executed 1 test, with 12 failures (0 unexpected) in 1.632 (1.632) seconds
+Test Suite 'Selected tests' failed at 2026-12-27 12:56:16.111.
+	 Executed 1 test, with 12 failures (0 unexpected) in 1.632 (1.633) seconds
+Note: Some test targets reported failures:
+  - ShadowTrackerTests (XCTest)

@@ -1,0 +1,51 @@
+Building for debugging...
+[1 / 10]
+[2 / 6] ShadowTrackerTests-product
+[4 / 8] ShadowTrackerTests-product
+[10 / 12] ShadowTrackerTests-product
+Build complete! (4.81 sec)
+Test Suite 'Selected tests' started at 2026-12-27 12:57:56.456.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 12:57:56.456.
+Test Suite 'ReadingRecoveryTests' started at 2026-12-27 12:57:56.456.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey]' started.
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1222: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertEqual failed: ("nil") is not equal to ("Optional("work@example.test")")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1237: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertNil failed: "58%"
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1238: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertEqual failed: ("Optional([73.0, 42.0])") is not equal to ("Optional([73.0])")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1237: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertNil failed: "58%"
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1238: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertEqual failed: ("Optional([73.0, 42.0])") is not equal to ("Optional([73.0])")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1222: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertEqual failed: ("nil") is not equal to ("Optional("work@example.test")")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1222: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertEqual failed: ("nil") is not equal to ("Optional("work@example.test")")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1237: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertNil failed: "58%"
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1238: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertEqual failed: ("Optional([73.0, 42.0])") is not equal to ("Optional([73.0])")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1237: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertNil failed: "58%"
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1238: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertEqual failed: ("Optional([73.0, 42.0])") is not equal to ("Optional([73.0])")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1222: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertEqual failed: ("nil") is not equal to ("Optional("work@example.test")")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1222: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertEqual failed: ("Optional("Org")") is not equal to ("Optional("work@example.test")")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1237: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertNil failed: "58%"
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1238: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertEqual failed: ("Optional([73.0, 42.0])") is not equal to ("Optional([73.0])")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1237: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertNil failed: "58%"
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1238: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertEqual failed: ("Optional([73.0, 42.0])") is not equal to ("Optional([73.0])")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1222: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertEqual failed: ("Optional("Org")") is not equal to ("Optional("work@example.test")")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1237: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertNil failed: "58%"
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1238: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertEqual failed: ("Optional([73.0, 42.0])") is not equal to ("Optional([73.0])")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1237: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertNil failed: "58%"
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1238: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertEqual failed: ("Optional([73.0, 42.0])") is not equal to ("Optional([73.0])")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1222: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertEqual failed: ("Optional("Org")") is not equal to ("Optional("work@example.test")")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1237: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertNil failed: "58%"
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1238: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertEqual failed: ("Optional([73.0, 42.0])") is not equal to ("Optional([73.0])")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1237: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertNil failed: "58%"
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1238: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertEqual failed: ("Optional([73.0, 42.0])") is not equal to ("Optional([73.0])")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1222: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertEqual failed: ("Optional("Org")") is not equal to ("Optional("work@example.test")")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1237: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertNil failed: "58%"
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1238: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertEqual failed: ("Optional([73.0, 42.0])") is not equal to ("Optional([73.0])")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1237: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertNil failed: "58%"
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1238: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey] : XCTAssertEqual failed: ("Optional([73.0, 42.0])") is not equal to ("Optional([73.0])")
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testFirstOwnerAfterUpgradeSurvivesMissingCacheAndReusedCockpitKey]' failed (1.038 seconds).
+Test Suite 'ReadingRecoveryTests' failed at 2026-12-27 12:57:57.494.
+	 Executed 1 test, with 32 failures (0 unexpected) in 1.038 (1.038) seconds
+Test Suite 'ShadowTrackerTests.xctest' failed at 2026-12-27 12:57:57.494.
+	 Executed 1 test, with 32 failures (0 unexpected) in 1.038 (1.038) seconds
+Test Suite 'Selected tests' failed at 2026-12-27 12:57:57.494.
+	 Executed 1 test, with 32 failures (0 unexpected) in 1.038 (1.039) seconds
+Note: Some test targets reported failures:
+  - ShadowTrackerTests (XCTest)

@@ -59,4 +59,5 @@ A	Tests/ShadowTrackerTests/ProviderSafetyTests.swift
 A	Tests/ShadowTrackerTests/QuotaValidationTests.swift
 A	Tests/ShadowTrackerTests/ReadingRecoveryTests.swift
 A	Tests/ShadowTrackerTests/ReviewBoundaryTests.swift
+A	Tests/ShadowTrackerTests/SeriesRecoveryTests.swift
 A	Tests/ShadowTrackerTests/StagedCleanupTests.swift

@@ -1,0 +1,92 @@
+7959259f25fe94aab0fa393424d72213cb20c0fea0354aab75b72e550be25e26  Sources/ShadowTracker/StatusBarController.swift
+38181d10017390570db1101d004fdc8020113a5c563d7299a1f9b68a0b047f15  Sources/ShadowTracker/Views/LocalAccountsView.swift
+56ffe1cd5ad313a04a6b029cb2034beda6c9affe3163472adb88685e448d1d5a  .build/debug/libShadowTrackerCore.a
+8e16895307960266f42ffc6ff1f778f78d1641492cbdf9a945b86121edad1b79  Shadowfetch-Review/Evidence/Windows/Routing.swift.in
+00b877190da3e6a6de9038350d4f3d293f6dbe4f9acc17c395f430dad7013e43  Shadowfetch-Review/Evidence/Windows/run.py
+PASS same provider and label, distinct IDs
+PASS editor A makes exactly one presentation request
+PASS editor A receives requested profile ID
+PASS editor B makes exactly one presentation request
+PASS editor B receives requested profile ID
+PASS editor Add makes exactly one presentation request
+PASS editor Add receives requested profile ID
+PASS three isolated drafts
+PASS distinct window titles for matching labels
+PASS editor A again makes exactly one presentation request
+PASS editor A again receives requested profile ID
+PASS reopening A preserves A
+PASS editor Add again makes exactly one presentation request
+PASS editor Add again receives requested profile ID
+PASS reopening Add preserves Add
+PASS authorization intents attach to the right drafts
+PASS repeated sign-in for A selects A’s parent
+PASS cancel A sign-in keeps both drafts and B sign-in
+PASS cancel A closes only A
+PASS editor new A makes exactly one presentation request
+PASS editor new A receives requested profile ID
+PASS closed A gets a fresh editor
+PASS direct close removes only A
+PASS editor B again makes exactly one presentation request
+PASS editor B again receives requested profile ID
+PASS B still has its unsaved draft
+PASS cancel Add leaves B
+PASS inert scan runs once outside preview
+PASS partial report retains the usable unselected candidate and excludes saved accounts
+PASS rescan retains selection by source across new IDs only
+PASS one detached scan is in flight, rescan disabled
+PASS cancel ignores late scan result
+PASS one detached scan is in flight, rescan disabled
+PASS cancel ignores late scan error
+PASS ordinary scan failure clears stale selection and allows retry
+PASS discovery reuses the open window
+PASS one detached scan is in flight, rescan disabled
+PASS Combine observer closes discovery on preview
+PASS preview ignores late scan result even without parent cancellation
+PASS preview dismisses pending authorization
+PASS preview preserves the existing editor draft
+PASS preview blocks new discovery, edit, add and authorization routes
+PASS Scan Again disabled in preview
+PASS forced scan task still skips discovery during preview
+PASS fresh discovery window after exiting preview
+PASS manual entry from discovery opens Add alongside B
+PASS save callback dismisses only B and requests the dashboard
+PASS editor registry drains on close
+PASS no changes to saved profiles or usage
+PASS editor before reorder makes exactly one presentation request
+PASS editor before reorder receives requested profile ID
+PASS editor after reorder makes exactly one presentation request
+PASS editor after reorder receives requested profile ID
+PASS reorder updates earlier editor without collision
+PASS both existing titles follow privacy
+PASS retitling leaves draft intact
+PASS pause row 1
+PASS pause row 2
+PASS editor paused one makes exactly one presentation request
+PASS editor paused one receives requested profile ID
+PASS editor paused two makes exactly one presentation request
+PASS editor paused two receives requested profile ID
+PASS paused private editors have distinct row titles without names
+PASS editor paused one again makes exactly one presentation request
+PASS editor paused one again receives requested profile ID
+PASS reopen correct paused editor
+PASS two active accounts around a paused sibling
+PASS editor first before preview makes exactly one presentation request
+PASS editor first before preview receives requested profile ID
+PASS editor third before preview makes exactly one presentation request
+PASS editor third before preview receives requested profile ID
+PASS duplicate active names distinguished before preview
+PASS active label imitates a generated paused title
+During preview ["Edit Account · Codex 1", "Edit Account · Codex 2"] after preview ["Edit Account · Codex 1", "Edit Account · Codex 2"] privacy off ["Edit Account · Codex 1 · Work", "Edit Account · Codex 2 · Work"]
+Literal collision test ["Edit Account · Work · Paused · Row 3", "Edit Paused Account · Row 3 · Work"]
+PASS privacy in preview uses distinct saved account numbers
+PASS exit from preview retains the saved private titles without reopening
+PASS disabling privacy during preview restores actual names and numbering
+PASS a literal active label and a generated paused title stay distinct
+PASS paused titles update on reorder without reopening
+PASS both dirty editors retain their IDs and text
+PASS remove accounts with open drafts
+PASS removed drafts remain distinct without identifying details
+Checks 81 failures 0
+PASS negative control rejected routing B to A (mutated scratch copy only)
+PASS negative control detected missing guard in IgnoreCancellation (mutated scratch copy only)
+PASS negative control detected missing guard in IgnorePreview (mutated scratch copy only)

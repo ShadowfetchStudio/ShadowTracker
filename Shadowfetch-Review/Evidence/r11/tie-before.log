@@ -1,0 +1,57 @@
+Building for debugging...
+[2 / 19]
+[3 / 20] ShadowTrackerCore
+[5 / 21] ShadowTrackerCore
+[8 / 14] ShadowTrackerTests-product
+[8 / 16] ShadowTrackerTests-product
+[8 / 17] ShadowTrackerTests-product
+[10 / 18] ShadowTrackerTests-product
+[14 / 17] ShadowTrackerTests-product
+[16 / 20] ShadowTrackerTests-product
+[18 / 20] ShadowTrackerTests-product
+Build complete! (7.31 sec)
+Test Suite 'Selected tests' started at 2026-12-27 12:55:54.675.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 12:55:54.675.
+Test Suite 'ProfileConflictTests' started at 2026-12-27 12:55:54.675.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether]' started.
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:692: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("Optional("89%")") is not equal to ("Optional("9%")")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:693: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("Optional(11.0)") is not equal to ("Optional(91.0)")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:692: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("nil") is not equal to ("Optional("9%")")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:693: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("nil") is not equal to ("Optional(91.0)")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:692: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("nil") is not equal to ("Optional("9%")")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:693: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("nil") is not equal to ("Optional(91.0)")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:692: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("Optional("89%")") is not equal to ("Optional("9%")")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:693: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("Optional(11.0)") is not equal to ("Optional(91.0)")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:692: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("nil") is not equal to ("Optional("9%")")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:693: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("nil") is not equal to ("Optional(91.0)")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:692: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("nil") is not equal to ("Optional("9%")")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:693: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("nil") is not equal to ("Optional(91.0)")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:692: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("nil") is not equal to ("Optional("89%")")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:693: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("nil") is not equal to ("Optional(11.0)")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:692: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("nil") is not equal to ("Optional("89%")")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:693: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("nil") is not equal to ("Optional(11.0)")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:692: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("Optional("89%")") is not equal to ("Optional("9%")")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:693: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("Optional(11.0)") is not equal to ("Optional(91.0)")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:692: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("nil") is not equal to ("Optional("9%")")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:693: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("nil") is not equal to ("Optional(91.0)")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:692: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("nil") is not equal to ("Optional("9%")")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:693: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("nil") is not equal to ("Optional(91.0)")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:692: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("Optional("89%")") is not equal to ("Optional("9%")")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:693: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("Optional(11.0)") is not equal to ("Optional(91.0)")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:692: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("nil") is not equal to ("Optional("9%")")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:693: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("nil") is not equal to ("Optional(91.0)")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:692: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("nil") is not equal to ("Optional("9%")")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:693: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("nil") is not equal to ("Optional(91.0)")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:692: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("nil") is not equal to ("Optional("89%")")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:693: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("nil") is not equal to ("Optional(11.0)")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:692: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("nil") is not equal to ("Optional("89%")")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ProfileConflictTests.swift:693: error: -[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether] : XCTAssertEqual failed: ("nil") is not equal to ("Optional(11.0)")
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether]' failed (3.208 seconds).
+Test Suite 'ProfileConflictTests' failed at 2026-12-27 12:55:57.884.
+	 Executed 1 test, with 32 failures (0 unexpected) in 3.208 (3.208) seconds
+Test Suite 'ShadowTrackerTests.xctest' failed at 2026-12-27 12:55:57.884.
+	 Executed 1 test, with 32 failures (0 unexpected) in 3.208 (3.208) seconds
+Test Suite 'Selected tests' failed at 2026-12-27 12:55:57.884.
+	 Executed 1 test, with 32 failures (0 unexpected) in 3.208 (3.209) seconds
+Note: Some test targets reported failures:
+  - ShadowTrackerTests (XCTest)
