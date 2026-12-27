@@ -1,0 +1,221 @@
+72cd92b1bc36cd6f04f6840a5025240641255a249764e8d94d997bd7672cc1fe  AccountCardView.swift
+26226a58f156c2abf493b3e167067f38b68558a630a48bc5bf7e126bb76f9e7c  PaceBarView.swift
+d74c680fc81cc681070818d0172fe05acb0ca39fdcb9b6c3187e3d6d6a22c1f1  SparklineView.swift
+221d74c9815c854b9ed76657a5cf283f6f47996d8779d1596e3b64193023ba29  ProviderTheme.swift
+b7c001de6086bb82fdc5663f9f75631567de256904d59c28eef1f34cdd385b15  Retry.swift
+a868f3c82e732d758fd367f9fbd81bcbdd4b740095ff4d559ff9e26d2d5a33f3  libShadowTrackerCore.a
+408ed8446858eff45446e9b5d8db7f65c6020de98b082e7cfc1b7cb98ccfdbe7  run.py
+<workspace>/projects/shadowtracker/Shadowfetch-Review/Evidence/Retry/Retry.swift:206:15: warning: 'accessibilitySetValue(_:forAttribute:)' was deprecated in macOS 10.10: Use the NSAccessibility protocol methods instead (see NSAccessibilityProtocols.h) [#DeprecatedDeclaration]
+204 |         _ = NSApplication.shared
+205 |         NSApp.setActivationPolicy(.prohibited)
+206 |         NSApp.accessibilitySetValue(true, forAttribute: .init(rawValue: "AXEnhancedUserInterface"))
+    |               `- warning: 'accessibilitySetValue(_:forAttribute:)' was deprecated in macOS 10.10: Use the NSAccessibility protocol methods instead (see NSAccessibilityProtocols.h) [#DeprecatedDeclaration]
+207 |         run(hidden: false)
+208 |         run(hidden: true)
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+
+[Public without reading · deadline Dec 27, 2026 at 12:54:04 PM]
+[collapsed]
+AXButton | Fixture-label, Codex · Fixture-plan · fixture@demo.invalid | Collapsed | Fixture-label · Codex · Fixture-plan · fixture@demo.invalid enabled=Optional(true)
+AXButton | Pin Fixture-label to the menu bar | Pin to menu bar enabled=Optional(true)
+AXStaticText | Checks paused. Try again after Dec 27, 2026 at 12:54:04 PM.
+AXButton | Retry Fixture-label enabled=Optional(false)
+PASS public control exposes fixture identity
+PASS only Retry present and disabled before expansion
+PASS collapsed card gives the exact wait time
+PASS AXPress expands the card
+[expanded, waiting]
+AXButton | Fixture-label, Codex · Fixture-plan · fixture@demo.invalid | Expanded | Fixture-label · Codex · Fixture-plan · fixture@demo.invalid enabled=Optional(true)
+AXButton | Pin Fixture-label to the menu bar | Pin to menu bar enabled=Optional(true)
+AXStaticText | Checks paused. Try again after Dec 27, 2026 at 12:54:04 PM.
+AXButton | Retry Fixture-label enabled=Optional(false)
+AXStaticText | Fixture-directory
+AXButton | Refresh Fixture-label enabled=Optional(false)
+AXButton | Sign in to Fixture-label enabled=Optional(true)
+AXButton | Edit Fixture-label enabled=Optional(true)
+PASS reading time appears only with retained usage · expanded, waiting
+PASS public control exposes fixture identity
+PASS expanded card gives the exact wait time
+PASS Retry disabled before deadline
+AXPress Retry Optional(false) callbacks 0
+PASS Retry cannot trigger early
+PASS Refresh disabled before deadline
+AXPress Refresh Optional(false) callbacks 0
+PASS Refresh cannot trigger early
+PASS waiting checks completed before deadline
+PASS both controls still disabled near deadline
+[expired with fixed dashboard clock]
+AXButton | Fixture-label, Codex · Fixture-plan · fixture@demo.invalid | Expanded | Fixture-label · Codex · Fixture-plan · fixture@demo.invalid enabled=Optional(true)
+AXButton | Pin Fixture-label to the menu bar | Pin to menu bar enabled=Optional(true)
+AXStaticText | You can retry now.
+AXButton | Retry Fixture-label enabled=Optional(true)
+AXStaticText | Fixture-directory
+AXButton | Refresh Fixture-label enabled=Optional(true)
+AXButton | Sign in to Fixture-label enabled=Optional(true)
+AXButton | Edit Fixture-label enabled=Optional(true)
+PASS reading time appears only with retained usage · expired with fixed dashboard clock
+PASS public control exposes fixture identity
+PASS timeline replaces the wait message by 0.6 s after deadline
+PASS Retry enabled after deadline
+AXPress Retry Optional(true) callbacks 1
+PASS Retry triggers exactly once after deadline
+PASS Refresh enabled after deadline
+AXPress Refresh Optional(true) callbacks 1
+PASS Refresh triggers exactly once after deadline
+
+[Private with last reading · deadline Dec 27, 2026 at 12:54:08 PM]
+[collapsed]
+AXButton | Codex 1, Account details hidden | Collapsed | Codex 1 · Account details hidden enabled=Optional(true)
+AXButton | Pin Codex 1 to the menu bar | Pin to menu bar enabled=Optional(true)
+AXStaticText | Last reading · 10m ago
+Checks paused. Try again after Dec 27, 2026 at 12:54:08 PM.
+AXButton | Retry Codex 1 enabled=Optional(false)
+AXStaticText | Daily | Last reading, 62% left
+PASS private AX tree hides synthetic label, address, plan, source, note and diagnostic
+PASS only Retry present and disabled before expansion
+PASS collapsed card gives the exact wait time
+PASS AXPress expands the card
+[expanded, waiting]
+AXButton | Codex 1, Account details hidden | Expanded | Codex 1 · Account details hidden enabled=Optional(true)
+AXButton | Pin Codex 1 to the menu bar | Pin to menu bar enabled=Optional(true)
+AXStaticText | Last reading · 10m ago
+Checks paused. Try again after Dec 27, 2026 at 12:54:08 PM.
+AXButton | Retry Codex 1 enabled=Optional(false)
+AXStaticText | Daily | Last reading, 62% left
+AXStaticText | Reading from Dec 27, 2026 at 12:44 PM
+AXButton | Refresh Codex 1 enabled=Optional(false)
+AXButton | Sign in to Codex 1 enabled=Optional(true)
+AXButton | Edit Codex 1 enabled=Optional(true)
+PASS reading time appears only with retained usage · expanded, waiting
+PASS private AX tree hides synthetic label, address, plan, source, note and diagnostic
+PASS expanded card gives the exact wait time
+PASS retains prior reading context
+PASS Retry disabled before deadline
+AXPress Retry Optional(false) callbacks 0
+PASS Retry cannot trigger early
+PASS Refresh disabled before deadline
+AXPress Refresh Optional(false) callbacks 0
+PASS Refresh cannot trigger early
+PASS waiting checks completed before deadline
+PASS both controls still disabled near deadline
+[expired with fixed dashboard clock]
+AXButton | Codex 1, Account details hidden | Expanded | Codex 1 · Account details hidden enabled=Optional(true)
+AXButton | Pin Codex 1 to the menu bar | Pin to menu bar enabled=Optional(true)
+AXStaticText | Last reading · 10m ago
+You can retry now.
+AXButton | Retry Codex 1 enabled=Optional(true)
+AXStaticText | Daily | Last reading, 62% left
+AXStaticText | Reading from Dec 27, 2026 at 12:44 PM
+AXButton | Refresh Codex 1 enabled=Optional(true)
+AXButton | Sign in to Codex 1 enabled=Optional(true)
+AXButton | Edit Codex 1 enabled=Optional(true)
+PASS reading time appears only with retained usage · expired with fixed dashboard clock
+PASS private AX tree hides synthetic label, address, plan, source, note and diagnostic
+PASS timeline replaces the wait message by 0.6 s after deadline
+PASS Retry enabled after deadline
+AXPress Retry Optional(true) callbacks 1
+PASS Retry triggers exactly once after deadline
+PASS Refresh enabled after deadline
+AXPress Refresh Optional(true) callbacks 1
+PASS Refresh triggers exactly once after deadline
+[public balance, 600s old] AXGroup
+AXButton | Fixture-credit, Codex | Collapsed | Fixture-credit · Codex
+AXButton | Pin Fixture-credit to the menu bar | Pin to menu bar
+AXStaticText | Checks paused. Try again after Dec 27, 2026 at 12:54:13 PM.
+AXButton | Retry Fixture-credit
+AXStaticText | $7.50 left
+AXStaticText | Fixture-note
+PASS public balance, 600s old keeps amount, deadline and privacy
+PASS public balance, 600s old indicates age when stale
+[public balance, 2099s old] AXGroup
+AXButton | Fixture-credit, Codex | Collapsed | Fixture-credit · Codex
+AXButton | Pin Fixture-credit to the menu bar | Pin to menu bar
+AXStaticText | Checks paused. Try again after Dec 27, 2026 at 12:54:13 PM.
+AXButton | Retry Fixture-credit
+AXStaticText | $7.50 left
+AXStaticText | Fixture-note
+PASS public balance, 2099s old keeps amount, deadline and privacy
+PASS public balance, 2099s old indicates age when stale
+[public balance, 2100s old] AXGroup
+AXButton | Fixture-credit, Codex | Collapsed | Fixture-credit · Codex
+AXButton | Pin Fixture-credit to the menu bar | Pin to menu bar
+AXStaticText | Checks paused. Try again after Dec 27, 2026 at 12:54:13 PM.
+AXButton | Retry Fixture-credit
+AXStaticText | $7.50 left
+AXStaticText | Fixture-note
+PASS public balance, 2100s old keeps amount, deadline and privacy
+PASS public balance, 2100s old indicates age when stale
+[public balance, 2101s old] AXGroup
+AXButton | Fixture-credit, Codex | Collapsed | Fixture-credit · Codex
+AXButton | Pin Fixture-credit to the menu bar | Pin to menu bar
+AXStaticText | Last reading · 35m ago
+Checks paused. Try again after Dec 27, 2026 at 12:54:13 PM.
+AXButton | Retry Fixture-credit
+AXStaticText | $7.50 left
+AXStaticText | Fixture-note
+PASS public balance, 2101s old keeps amount, deadline and privacy
+PASS public balance, 2101s old indicates age when stale
+[public balance, 3600s old] AXGroup
+AXButton | Fixture-credit, Codex | Collapsed | Fixture-credit · Codex
+AXButton | Pin Fixture-credit to the menu bar | Pin to menu bar
+AXStaticText | Last reading · 1h ago
+Checks paused. Try again after Dec 27, 2026 at 12:54:13 PM.
+AXButton | Retry Fixture-credit
+AXStaticText | $7.50 left
+AXStaticText | Fixture-note
+PASS public balance, 3600s old keeps amount, deadline and privacy
+PASS public balance, 3600s old indicates age when stale
+[private balance, 600s old] AXGroup
+AXButton | Codex 1, Account details hidden | Collapsed | Codex 1 · Account details hidden
+AXButton | Pin Codex 1 to the menu bar | Pin to menu bar
+AXStaticText | Checks paused. Try again after Dec 27, 2026 at 12:54:13 PM.
+AXButton | Retry Codex 1
+AXStaticText | $7.50 left
+PASS private balance, 600s old keeps amount, deadline and privacy
+PASS private balance, 600s old indicates age when stale
+[private balance, 2099s old] AXGroup
+AXButton | Codex 1, Account details hidden | Collapsed | Codex 1 · Account details hidden
+AXButton | Pin Codex 1 to the menu bar | Pin to menu bar
+AXStaticText | Checks paused. Try again after Dec 27, 2026 at 12:54:13 PM.
+AXButton | Retry Codex 1
+AXStaticText | $7.50 left
+PASS private balance, 2099s old keeps amount, deadline and privacy
+PASS private balance, 2099s old indicates age when stale
+[private balance, 2100s old] AXGroup
+AXButton | Codex 1, Account details hidden | Collapsed | Codex 1 · Account details hidden
+AXButton | Pin Codex 1 to the menu bar | Pin to menu bar
+AXStaticText | Checks paused. Try again after Dec 27, 2026 at 12:54:13 PM.
+AXButton | Retry Codex 1
+AXStaticText | $7.50 left
+PASS private balance, 2100s old keeps amount, deadline and privacy
+PASS private balance, 2100s old indicates age when stale
+[private balance, 2101s old] AXGroup
+AXButton | Codex 1, Account details hidden | Collapsed | Codex 1 · Account details hidden
+AXButton | Pin Codex 1 to the menu bar | Pin to menu bar
+AXStaticText | Last reading · 35m ago
+Checks paused. Try again after Dec 27, 2026 at 12:54:13 PM.
+AXButton | Retry Codex 1
+AXStaticText | $7.50 left
+PASS private balance, 2101s old keeps amount, deadline and privacy
+PASS private balance, 2101s old indicates age when stale
+[private balance, 3600s old] AXGroup
+AXButton | Codex 1, Account details hidden | Collapsed | Codex 1 · Account details hidden
+AXButton | Pin Codex 1 to the menu bar | Pin to menu bar
+AXStaticText | Last reading · 1h ago
+Checks paused. Try again after Dec 27, 2026 at 12:54:13 PM.
+AXButton | Retry Codex 1
+AXStaticText | $7.50 left
+PASS private balance, 3600s old keeps amount, deadline and privacy
+PASS private balance, 3600s old indicates age when stale
+PASS public balance, 600s old preserves the same age context after expiry
+PASS public balance, 2099s old preserves the same age context after expiry
+PASS public balance, 2100s old preserves the same age context after expiry
+PASS public balance, 2101s old preserves the same age context after expiry
+PASS public balance, 3600s old preserves the same age context after expiry
+PASS private balance, 600s old preserves the same age context after expiry
+PASS private balance, 2099s old preserves the same age context after expiry
+PASS private balance, 2100s old preserves the same age context after expiry
+PASS private balance, 2101s old preserves the same age context after expiry
+PASS private balance, 3600s old preserves the same age context after expiry
+Summary 71 of 71 passed, 0 failed

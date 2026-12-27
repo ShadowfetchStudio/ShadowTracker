@@ -64,10 +64,13 @@ import SwiftUI
         }
         precondition(history.saveCachedSnapshots(Dictionary(uniqueKeysWithValues: zip(accounts.map(\.id), snapshots))))
         if let first = accounts.first {
-            precondition(history.saveHistory([first.id: [
+            var series = [
                 UsageSample(timestamp: Date().addingTimeInterval(-3600), primaryUsedPercent: 18, paceZone: .healthy),
                 UsageSample(timestamp: Date(), primaryUsedPercent: 38, paceZone: .healthy)
-            ]]))
+            ]
+            series[series.count - 1].seriesSource = first.authSource.readingFingerprint
+            series[series.count - 1].seriesIdentity = first.readingIdentity
+            precondition(history.saveHistory([first.id: series]))
         }
         let engine = UsageMonitorEngine(profileStore: profiles, historyStore: history, probes: [:],
                                         deleteToken: { _ in fatalError("Unexpected credential operation") })

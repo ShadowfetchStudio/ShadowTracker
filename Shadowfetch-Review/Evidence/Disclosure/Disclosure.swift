@@ -89,10 +89,12 @@ private struct Card: View {
         precondition(history.saveCachedSnapshots(Dictionary(uniqueKeysWithValues: readings.map { ($0.id,$0) })))
         if let profile = profiles.first, !minutes.isEmpty {
             let base = floor(Date().timeIntervalSince1970 / 1200) * 1200
-            let samples = minutes.enumerated().map { index, minute in
+            var samples = minutes.enumerated().map { index, minute in
                 UsageSample(timestamp: Date(timeIntervalSince1970: base - Double(minute * 60)),
                             primaryUsedPercent: index == 0 ? 18 : 38, paceZone: .healthy)
             }
+            samples[samples.count - 1].seriesSource = profile.authSource.readingFingerprint
+            samples[samples.count - 1].seriesIdentity = profile.readingIdentity
             precondition(history.saveHistory([profile.id:samples]))
         }
         let model = UsageMonitorEngine(profileStore: store, historyStore: history, probes: [:],

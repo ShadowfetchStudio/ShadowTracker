@@ -1,0 +1,10 @@
+Restoration runner 61973051ac37f375ec10b9e8dfb52133b6a929934be8dc1cd4c90c6fd16e6d85
+Round7 Passed, 48 profiles and two reopens at retained depth 25
+Round9 Passed, 48 profiles and two reopens at retained depth 25
+wrongIdentity Passed, 48 profiles and two reopens at retained depth 25
+wrongFolder Passed, 48 profiles and two reopens at retained depth 25
+Round7 Passed, 48 profiles and two reopens at retained depth 144
+Round9 Passed, 48 profiles and two reopens at retained depth 144
+wrongIdentity Passed, 48 profiles and two reopens at retained depth 144
+wrongFolder Passed, 48 profiles and two reopens at retained depth 144
+All 8 recovery cases passed. Checked 384 profile instances and all output tags.

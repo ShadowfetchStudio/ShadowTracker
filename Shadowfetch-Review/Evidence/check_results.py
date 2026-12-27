@@ -1,4 +1,4 @@
-"""Audit the archived 7e5526a receipts. This never runs an app or changes a store."""
+"""Audit the archived 0579243 receipts. This never runs an app or changes a store."""
 from collections import Counter
 from hashlib import sha256
 from pathlib import Path
@@ -6,17 +6,17 @@ import re
 
 evidence = Path(__file__).resolve().parent
 reports = evidence.parent
-logs = evidence / "r9"
+logs = evidence / "r10"
 matrix = (reports / "14-TEST-MATRIX.md").read_text()
 cases = re.findall(r"\| X(\d+) \| \[?(\w+)(?:\]\([^)]+\))? \| `(test\w+)`", matrix)
-assert sorted(int(row) for row, _, _ in cases) == list(range(1, 205))
+assert sorted(int(row) for row, _, _ in cases) == list(range(1, 211))
 expected = Counter((suite, test) for _, suite, test in cases)
-assert len(expected) == 204
+assert len(expected) == 210
 for build in ("debug", "release", "thread", "address"):
     output = (logs / (build + ".log")).read_text()
     passed = re.findall(r"Test Case '-\[ShadowTrackerTests\.(\w+) (test\w+)\]' passed", output)
     assert Counter(passed) == expected, (build, expected - Counter(passed), Counter(passed) - expected)
-    assert "Executed 204 tests, with 0 failures" in output
+    assert "Executed 210 tests, with 0 failures" in output
     assert "warning:" not in output and "error:" not in output
     print(build, len(passed), "matched to the test matrix")
 

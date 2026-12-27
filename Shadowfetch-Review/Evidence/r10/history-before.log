@@ -1,0 +1,43 @@
+Building for debugging...
+[2 / 19]
+[3 / 20] ShadowTrackerCore
+[5 / 21] ShadowTrackerCore
+[8 / 16] ShadowTrackerTests-product
+[10 / 18] ShadowTrackerTests-product
+[14 / 17] ShadowTrackerTests-product
+[16 / 20] ShadowTrackerTests-product
+[18 / 20] ShadowTrackerTests-product
+Build complete! (8.27 sec)
+Test Suite 'Selected tests' started at 2026-12-27 12:47:59.151.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 12:47:59.151.
+Test Suite 'ReadingRecoveryTests' started at 2026-12-27 12:47:59.151.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testHistoryOnlyRestoreCannotBorrowCurrentCacheIdentity]' started.
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1078: error: -[ShadowTrackerTests.ReadingRecoveryTests testHistoryOnlyRestoreCannotBorrowCurrentCacheIdentity] : XCTAssertNil failed: "[ShadowTrackerCore.UsageSample(timestamp: 2026-12-27 16:47:59 +0000, primaryUsedPercent: 11.0, paceZone: ShadowTrackerCore.PaceZone.healthy, recoveryOwner: Optional(ShadowTrackerCore.UsageSample.RecoveryOwner(provider: ShadowTrackerCore.ProviderKind.codex, identifier: "work@example.test", selector: nil, sourceFingerprint: nil)), seriesSource: nil)]"
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1083: error: -[ShadowTrackerTests.ReadingRecoveryTests testHistoryOnlyRestoreCannotBorrowCurrentCacheIdentity] : XCTAssertEqual failed: ("Optional([11.0, 42.0])") is not equal to ("Optional([42.0])")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1084: error: -[ShadowTrackerTests.ReadingRecoveryTests testHistoryOnlyRestoreCannotBorrowCurrentCacheIdentity] : XCTAssertEqual failed: ("Optional([11.0, 42.0])") is not equal to ("Optional([42.0])")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1083: error: -[ShadowTrackerTests.ReadingRecoveryTests testHistoryOnlyRestoreCannotBorrowCurrentCacheIdentity] : XCTAssertEqual failed: ("Optional([11.0, 42.0])") is not equal to ("Optional([42.0])")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1084: error: -[ShadowTrackerTests.ReadingRecoveryTests testHistoryOnlyRestoreCannotBorrowCurrentCacheIdentity] : XCTAssertEqual failed: ("Optional([11.0, 42.0])") is not equal to ("Optional([42.0])")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1078: error: -[ShadowTrackerTests.ReadingRecoveryTests testHistoryOnlyRestoreCannotBorrowCurrentCacheIdentity] : XCTAssertNil failed: "[ShadowTrackerCore.UsageSample(timestamp: 2026-12-27 16:48:03 +0000, primaryUsedPercent: 11.0, paceZone: ShadowTrackerCore.PaceZone.healthy, recoveryOwner: nil, seriesSource: nil)]"
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1083: error: -[ShadowTrackerTests.ReadingRecoveryTests testHistoryOnlyRestoreCannotBorrowCurrentCacheIdentity] : XCTAssertEqual failed: ("Optional([11.0, 42.0])") is not equal to ("Optional([42.0])")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1084: error: -[ShadowTrackerTests.ReadingRecoveryTests testHistoryOnlyRestoreCannotBorrowCurrentCacheIdentity] : XCTAssertEqual failed: ("Optional([11.0, 42.0])") is not equal to ("Optional([42.0])")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1083: error: -[ShadowTrackerTests.ReadingRecoveryTests testHistoryOnlyRestoreCannotBorrowCurrentCacheIdentity] : XCTAssertEqual failed: ("Optional([11.0, 42.0])") is not equal to ("Optional([42.0])")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1084: error: -[ShadowTrackerTests.ReadingRecoveryTests testHistoryOnlyRestoreCannotBorrowCurrentCacheIdentity] : XCTAssertEqual failed: ("Optional([11.0, 42.0])") is not equal to ("Optional([42.0])")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1078: error: -[ShadowTrackerTests.ReadingRecoveryTests testHistoryOnlyRestoreCannotBorrowCurrentCacheIdentity] : XCTAssertNil failed: "[ShadowTrackerCore.UsageSample(timestamp: 2026-12-27 16:48:03 +0000, primaryUsedPercent: 11.0, paceZone: ShadowTrackerCore.PaceZone.healthy, recoveryOwner: Optional(ShadowTrackerCore.UsageSample.RecoveryOwner(provider: ShadowTrackerCore.ProviderKind.codex, identifier: "work@example.test", selector: nil, sourceFingerprint: nil)), seriesSource: nil)]"
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1083: error: -[ShadowTrackerTests.ReadingRecoveryTests testHistoryOnlyRestoreCannotBorrowCurrentCacheIdentity] : XCTAssertEqual failed: ("Optional([11.0, 42.0])") is not equal to ("Optional([42.0])")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1084: error: -[ShadowTrackerTests.ReadingRecoveryTests testHistoryOnlyRestoreCannotBorrowCurrentCacheIdentity] : XCTAssertEqual failed: ("Optional([11.0, 42.0])") is not equal to ("Optional([42.0])")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1083: error: -[ShadowTrackerTests.ReadingRecoveryTests testHistoryOnlyRestoreCannotBorrowCurrentCacheIdentity] : XCTAssertEqual failed: ("Optional([11.0, 42.0])") is not equal to ("Optional([42.0])")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1084: error: -[ShadowTrackerTests.ReadingRecoveryTests testHistoryOnlyRestoreCannotBorrowCurrentCacheIdentity] : XCTAssertEqual failed: ("Optional([11.0, 42.0])") is not equal to ("Optional([42.0])")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1078: error: -[ShadowTrackerTests.ReadingRecoveryTests testHistoryOnlyRestoreCannotBorrowCurrentCacheIdentity] : XCTAssertNil failed: "[ShadowTrackerCore.UsageSample(timestamp: 2026-12-27 16:48:03 +0000, primaryUsedPercent: 11.0, paceZone: ShadowTrackerCore.PaceZone.healthy, recoveryOwner: nil, seriesSource: nil)]"
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1083: error: -[ShadowTrackerTests.ReadingRecoveryTests testHistoryOnlyRestoreCannotBorrowCurrentCacheIdentity] : XCTAssertEqual failed: ("Optional([11.0, 42.0])") is not equal to ("Optional([42.0])")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1084: error: -[ShadowTrackerTests.ReadingRecoveryTests testHistoryOnlyRestoreCannotBorrowCurrentCacheIdentity] : XCTAssertEqual failed: ("Optional([11.0, 42.0])") is not equal to ("Optional([42.0])")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1083: error: -[ShadowTrackerTests.ReadingRecoveryTests testHistoryOnlyRestoreCannotBorrowCurrentCacheIdentity] : XCTAssertEqual failed: ("Optional([11.0, 42.0])") is not equal to ("Optional([42.0])")
+<workspace>/projects/shadowtracker/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1084: error: -[ShadowTrackerTests.ReadingRecoveryTests testHistoryOnlyRestoreCannotBorrowCurrentCacheIdentity] : XCTAssertEqual failed: ("Optional([11.0, 42.0])") is not equal to ("Optional([42.0])")
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testHistoryOnlyRestoreCannotBorrowCurrentCacheIdentity]' failed (4.221 seconds).
+Test Suite 'ReadingRecoveryTests' failed at 2026-12-27 12:48:03.373.
+	 Executed 1 test, with 20 failures (0 unexpected) in 4.221 (4.221) seconds
+Test Suite 'ShadowTrackerTests.xctest' failed at 2026-12-27 12:48:03.373.
+	 Executed 1 test, with 20 failures (0 unexpected) in 4.221 (4.221) seconds
+Test Suite 'Selected tests' failed at 2026-12-27 12:48:03.373.
+	 Executed 1 test, with 20 failures (0 unexpected) in 4.221 (4.222) seconds
+Note: Some test targets reported failures:
+  - ShadowTrackerTests (XCTest)
