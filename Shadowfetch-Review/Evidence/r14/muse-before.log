@@ -1,0 +1,29 @@
+Building for debugging...
+[Using on-disk description]
+[1 / 5]
+[2 / 6] ShadowTrackerTests-product
+[4 / 8] ShadowTrackerTests-product
+[10 / 12] ShadowTrackerTests-product
+[12 / 12] ShadowTrackerTests-product
+Build complete! (3.96 sec)
+Test Suite 'Selected tests' started at 2026-12-27 13:19:22.047.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 13:19:22.047.
+Test Suite 'SeriesRecoveryTests' started at 2026-12-27 13:19:22.047.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testReactivatedMuseDoesNotReopenAnEarlierInactivePlan]' started.
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:579: error: -[ShadowTrackerTests.SeriesRecoveryTests testReactivatedMuseDoesNotReopenAnEarlierInactivePlan] : failed - Superseded inactive plan displayed after interrupted reactivation
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:579: error: -[ShadowTrackerTests.SeriesRecoveryTests testReactivatedMuseDoesNotReopenAnEarlierInactivePlan] : failed - Superseded inactive plan displayed after interrupted reactivation
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:579: error: -[ShadowTrackerTests.SeriesRecoveryTests testReactivatedMuseDoesNotReopenAnEarlierInactivePlan] : failed - Superseded inactive plan displayed after interrupted reactivation
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:579: error: -[ShadowTrackerTests.SeriesRecoveryTests testReactivatedMuseDoesNotReopenAnEarlierInactivePlan] : failed - Superseded inactive plan displayed after interrupted reactivation
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:579: error: -[ShadowTrackerTests.SeriesRecoveryTests testReactivatedMuseDoesNotReopenAnEarlierInactivePlan] : failed - Superseded inactive plan displayed after interrupted reactivation
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:579: error: -[ShadowTrackerTests.SeriesRecoveryTests testReactivatedMuseDoesNotReopenAnEarlierInactivePlan] : failed - Superseded inactive plan displayed after interrupted reactivation
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:579: error: -[ShadowTrackerTests.SeriesRecoveryTests testReactivatedMuseDoesNotReopenAnEarlierInactivePlan] : failed - Superseded inactive plan displayed after interrupted reactivation
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:579: error: -[ShadowTrackerTests.SeriesRecoveryTests testReactivatedMuseDoesNotReopenAnEarlierInactivePlan] : failed - Superseded inactive plan displayed after interrupted reactivation
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testReactivatedMuseDoesNotReopenAnEarlierInactivePlan]' failed (5.144 seconds).
+Test Suite 'SeriesRecoveryTests' failed at 2026-12-27 13:19:27.192.
+	 Executed 1 test, with 8 failures (0 unexpected) in 5.144 (5.145) seconds
+Test Suite 'ShadowTrackerTests.xctest' failed at 2026-12-27 13:19:27.192.
+	 Executed 1 test, with 8 failures (0 unexpected) in 5.144 (5.145) seconds
+Test Suite 'Selected tests' failed at 2026-12-27 13:19:27.192.
+	 Executed 1 test, with 8 failures (0 unexpected) in 5.144 (5.145) seconds
+Note: Some test targets reported failures:
+  - ShadowTrackerTests (XCTest)

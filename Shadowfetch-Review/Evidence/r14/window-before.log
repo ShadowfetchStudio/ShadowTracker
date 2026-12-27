@@ -1,0 +1,61 @@
+Building for debugging...
+[1 / 5]
+[2 / 6] ShadowTrackerTests-product
+[4 / 8] ShadowTrackerTests-product
+[10 / 12] ShadowTrackerTests-product
+Build complete! (4.53 sec)
+Test Suite 'Selected tests' started at 2026-12-27 13:18:50.464.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 13:18:50.465.
+Test Suite 'SeriesRecoveryTests' started at 2026-12-27 13:18:50.465.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption]' started.
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:525: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "76%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:529: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "76%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:529: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "76%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:536: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertEqual failed: ("Optional("76%")") is not equal to ("Optional("62%")")
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:525: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "62%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:529: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "62%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:529: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "62%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:525: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "76%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:529: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "76%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:529: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "76%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:536: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertEqual failed: ("Optional("76%")") is not equal to ("Optional("62%")")
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:525: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "62%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:529: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "62%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:529: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "62%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:525: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "76%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:529: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "76%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:529: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "76%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:536: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertEqual failed: ("Optional("76%")") is not equal to ("Optional("62%")")
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:525: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "62%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:529: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "62%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:529: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "62%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:525: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "76%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:529: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "76%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:529: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "76%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:536: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertEqual failed: ("Optional("76%")") is not equal to ("Optional("62%")")
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:525: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "62%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:529: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "62%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:529: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "62%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:525: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "76%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:529: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "76%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:529: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "76%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:536: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertEqual failed: ("Optional("76%")") is not equal to ("Optional("62%")")
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:525: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "62%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:529: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "62%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:529: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "62%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:525: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "76%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:529: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "76%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:529: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "76%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:536: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertEqual failed: ("Optional("76%")") is not equal to ("Optional("62%")")
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:525: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "62%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:529: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "62%"
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:529: error: -[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption] : XCTAssertNil failed: "62%"
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption]' failed (4.801 seconds).
+Test Suite 'SeriesRecoveryTests' failed at 2026-12-27 13:18:55.266.
+	 Executed 1 test, with 42 failures (0 unexpected) in 4.801 (4.801) seconds
+Test Suite 'ShadowTrackerTests.xctest' failed at 2026-12-27 13:18:55.266.
+	 Executed 1 test, with 42 failures (0 unexpected) in 4.801 (4.801) seconds
+Test Suite 'Selected tests' failed at 2026-12-27 13:18:55.266.
+	 Executed 1 test, with 42 failures (0 unexpected) in 4.801 (4.802) seconds
+Note: Some test targets reported failures:
+  - ShadowTrackerTests (XCTest)

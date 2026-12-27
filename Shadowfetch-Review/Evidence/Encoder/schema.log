@@ -1,0 +1,8 @@
+standard true 24129 96 round trips
+standard false 25377 96 round trips
+custom true 24129 96 round trips
+custom false 25377 96 round trips
+f543ddfbe15deff8d47799ecb9d35d919c397be78ab35777d9e3ec5ae169c8a5  custom/schema-true.json
+f543ddfbe15deff8d47799ecb9d35d919c397be78ab35777d9e3ec5ae169c8a5  standard/schema-true.json
+65859d83a6a9f8c8c5b81ede2d6a7bb4b3e556251c78a0dcba123811c30d12ae  custom/schema-false.json
+65859d83a6a9f8c8c5b81ede2d6a7bb4b3e556251c78a0dcba123811c30d12ae  standard/schema-false.json

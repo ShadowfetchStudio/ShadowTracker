@@ -1,0 +1,4 @@
+80fda2c1e0e4e0b9c95a247af40d092ef7ec25b54e01c86369241a45c075dd9b  <workspace>/projects/shadowtracker/dist/ShadowTracker.app/Contents/MacOS/ShadowTracker
+Both default stores and home resolve to the disposable root
+Verified absent app support folder
+run 1 ready ms 64.32779165334068 graceful true exit 0 unchanged profiles true no usage files true

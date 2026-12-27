@@ -1,0 +1,53 @@
+Building for debugging...
+[Pre-planning 1 / 124]
+[Planning deferred tasks]
+[33 / 64]
+[34 / 65] ShadowTrackerCore
+[44 / 117]
+[49 / 117]
+[53 / 117]
+[54 / 117]
+[58 / 117]
+[60 / 117]
+[64 / 117]
+[68 / 117]
+[70 / 117]
+[71 / 117]
+[86 / 117] ShadowTrackerCore
+[97 / 118] ShadowTrackerCore
+[103 / 119] ShadowTracker-product
+[115 / 165]
+[121 / 165]
+[125 / 183]
+[128 / 183]
+[131 / 183]
+[133 / 183]
+[134 / 183]
+[135 / 183]
+[138 / 183]
+[139 / 183]
+[141 / 183]
+[142 / 183]
+[154 / 183] ShadowTrackerTests-product
+[155 / 183] ShadowTrackerTests-product
+[160 / 183] ShadowTrackerTests-product
+[162 / 183] ShadowTrackerTests-product
+[166 / 183]
+[178 / 183] ShadowTracker-product
+[179 / 183] ShadowTracker-product
+[181 / 183] ShadowTracker-product
+Build complete! (22.60 sec)
+Test Suite 'Selected tests' started at 2026-12-27 13:18:00.254.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 13:18:00.255.
+Test Suite 'ReadingRecoveryTests' started at 2026-12-27 13:18:00.255.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testFirstEmailPublishesTheNewReadingWithoutClearingAbsentHistory]' started.
+<workspace>/scratch/shadowtracker-1615/replay14/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:1270: error: -[ShadowTrackerTests.ReadingRecoveryTests testFirstEmailPublishesTheNewReadingWithoutClearingAbsentHistory] : XCTAssertEqual failed: ("[[], [42.0]]") is not equal to ("[[42.0]]")
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testFirstEmailPublishesTheNewReadingWithoutClearingAbsentHistory]' failed (5.288 seconds).
+Test Suite 'ReadingRecoveryTests' failed at 2026-12-27 13:18:05.543.
+	 Executed 1 test, with 1 failure (0 unexpected) in 5.288 (5.288) seconds
+Test Suite 'ShadowTrackerTests.xctest' failed at 2026-12-27 13:18:05.543.
+	 Executed 1 test, with 1 failure (0 unexpected) in 5.288 (5.288) seconds
+Test Suite 'Selected tests' failed at 2026-12-27 13:18:05.543.
+	 Executed 1 test, with 1 failure (0 unexpected) in 5.288 (5.289) seconds
+Note: Some test targets reported failures:
+  - ShadowTrackerTests (XCTest)

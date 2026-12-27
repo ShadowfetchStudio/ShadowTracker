@@ -1,0 +1,8 @@
+First encoder run including compilation and field validation
+real 13.12
+user 10.19
+sys 0.92
+Repeated encoder run including compilation and field validation
+real 13.89
+user 10.12
+sys 0.88

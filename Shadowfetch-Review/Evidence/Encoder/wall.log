@@ -1,0 +1,17 @@
+Isolated measurements <workspace>/scratch/shadowtracker-1615/engine13-perf.6OEP9bAt/sample-83enqvml
+round 0 standard open,refresh,reopen 5.06585 4.9346 4.91617
+round 0 custom open,refresh,reopen 5.6561 5.11304 4.78029
+round 1 custom open,refresh,reopen 5.59613 5.33971 4.66956
+round 1 standard open,refresh,reopen 10.79325 13.52831 4.55521
+round 2 standard open,refresh,reopen 6.58835 6.20171 5.45385
+round 2 custom open,refresh,reopen 7.44235 6.55435 4.81892
+round 3 custom open,refresh,reopen 6.13742 7.08971 5.0205
+round 3 standard open,refresh,reopen 5.96475 6.32256 5.15467
+round 4 standard open,refresh,reopen 6.71369 5.70567 4.77579
+round 4 custom open,refresh,reopen 6.70637 7.32631 5.26063
+round 5 custom open,refresh,reopen 6.13706 5.28329 4.75652
+round 5 standard open,refresh,reopen 5.38973 4.72919 4.47294
+0 5.974125 6.3774584999999995 6.751340154415919
+1 5.8258955 5.4373955 -6.66850272202788
+2 4.802333000000001 4.869833 1.405566835952432
+validated 84 stores

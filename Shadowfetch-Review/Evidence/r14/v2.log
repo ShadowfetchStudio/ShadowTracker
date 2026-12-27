@@ -1,0 +1,144 @@
+6f6555c41f27fa58ecaea5b6fdd6515abc6b78be22fac521a152c41920f960c4  .build/debug/libShadowTrackerCore.a
+02720aa56428ef8bcc1b48cd803f293791bb2cb16dd79727f920b21390b51c0b  Shadowfetch-Review/Evidence/V2/Billing12.swift
+f1df9c71287ac5d8d3dce2432928b9c78c1059c24d5b0ae884f5390aca68572b  Shadowfetch-Review/Evidence/V2/Edges.swift
+32656ba6e93087734da1df1daabb29816360f3e2aad03395fb49c1193a3888e0  Shadowfetch-Review/Evidence/V2/Host.swift
+ec80d7a826b6e59e8f43052492e07c867c694f207224336666a0a44d908d3dc5  Shadowfetch-Review/Evidence/V2/Hosted.swift
+56de5c1039d76cc901272915b1a7c4580a3b6df839e9d1d20b7d7d8eaa44bbaf  Shadowfetch-Review/Evidence/V2/Repeat12.swift
+6e056d66040ec9e3a631135cee452d66b23e54c71344e70625f49f24cb13c413  Shadowfetch-Review/Evidence/V2/Reset12.swift
+083527e7ead91afd6af278255a853fa180f6b74894bfdefa2e3bf99576cc4f7f  Shadowfetch-Review/Evidence/V2/host.sh
+7d1bffe666b426ab6a717f824c175911624630babb1c981df740338777966298  Shadowfetch-Review/Evidence/V2/replay.sh
+05998b38b374593754bf11b6eb59163f7fc3bcb454e06106d3cdb94350dbd163  Shadowfetch-Review/Evidence/V2/run.sh
+16
+12
+web seed 88% ok ok [12]
+web intentional interruption exit 27
+web read - error(message: "Usage readings disagree. Refresh to check again.") Usage readings disagree. Refresh to check again. [12, 74]
+web read - error(message: "Usage readings disagree. Refresh to check again.") Usage readings disagree. Refresh to check again. [12, 74]
+web-control seed 88% ok ok [12]
+web-control uninterrupted 26% ok ok [12, 74]
+cli seed 88% ok ok [12]
+cli intentional interruption exit 27
+cli read - error(message: "Usage readings disagree. Refresh to check again.") Usage readings disagree. Refresh to check again. [12, 74]
+cli read - error(message: "Usage readings disagree. Refresh to check again.") Usage readings disagree. Refresh to check again. [12, 74]
+cli-control seed 88% ok ok [12]
+cli-control uninterrupted 26% ok ok [12, 74]
+web-inactive seed 88% ok ok [12]
+web-inactive inactive - localOnly(reason: "Signed in, no active Muse Code subscription.") Signed in, no active Muse Code subscription. Check your plan or choose another account. [12]
+Hosted.swift:10:11: warning: 'accessibilitySetValue(_:forAttribute:)' was deprecated in macOS 10.10: Use the NSAccessibility protocol methods instead (see NSAccessibilityProtocols.h) [#DeprecatedDeclaration]
+ 8 |     _ = NSApplication.shared
+ 9 |     NSApp.setActivationPolicy(.prohibited)
+10 |     NSApp.accessibilitySetValue(true, forAttribute: .init(rawValue: "AXEnhancedUserInterface"))
+   |           `- warning: 'accessibilitySetValue(_:forAttribute:)' was deprecated in macOS 10.10: Use the NSAccessibility protocol methods instead (see NSAccessibilityProtocols.h) [#DeprecatedDeclaration]
+11 |     let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+12 |     precondition(root.path.contains("/scratch/shadowtracker-1615/engine13."))
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+PASS claude private false dark true ["AXStaticText | Check the Claude Code helper and folder."]
+PASS claude private true dark false ["AXStaticText | Check the Claude Code helper and folder."]
+PASS claude private true dark true ["AXStaticText | Check the Claude Code helper and folder."]
+24 offscreen checks, 0 failures
+web repair 14% ok ok [12, 74, 86]
+cli repair 14% ok ok [12, 74, 86]
+PASS expired-true-true ["62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]"]
+PASS lower-true-true ["62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]"]
+PASS current-true-true ["10% [90]", "10% [90]", "10% [90]", "10% [90]", "10% [90]", "10% [90]"]
+PASS weekly-true-true ["62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]"]
+PASS expired-true-false ["62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]"]
+PASS lower-true-false ["62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]"]
+PASS current-true-false ["10% [90]", "10% [90]", "10% [90]", "10% [90]", "10% [90]"]
+PASS weekly-true-false ["62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]"]
+PASS expired-false-true ["62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]"]
+PASS lower-false-true ["62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]"]
+PASS current-false-true ["10% [90]", "10% [90]", "10% [90]", "10% [90]", "10% [90]", "10% [90]"]
+PASS weekly-false-true ["62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]"]
+PASS expired-false-false ["62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]"]
+PASS lower-false-false ["62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]"]
+PASS current-false-false ["10% [90]", "10% [90]", "10% [90]", "10% [90]", "10% [90]"]
+PASS weekly-false-false ["62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]"]
+PASS true-false--1
+PASS true-false-0
+PASS true-false-1
+PASS true-true--1
+PASS true-true-0
+PASS true-true-1
+PASS false-false--1
+PASS false-false-0
+PASS false-false-1
+PASS false-true--1
+PASS false-true-0
+PASS false-true-1
+PASS web private false dark false ["AXStaticText | Usage readings disagree. Refresh to check again.", "AXButton | Retry Work"]
+PASS web private false dark true ["AXStaticText | Usage readings disagree. Refresh to check again.", "AXButton | Retry Work"]
+PASS web private true dark false ["AXStaticText | Couldn’t refresh.", "AXButton | Retry Muse 1"]
+PASS web private true dark true ["AXStaticText | Couldn’t refresh.", "AXButton | Retry Muse 1"]
+PASS cli private false dark false ["AXStaticText | Usage readings disagree. Refresh to check again.", "AXButton | Retry Work"]
+PASS cli private false dark true ["AXStaticText | Usage readings disagree. Refresh to check again.", "AXButton | Retry Work"]
+PASS cli private true dark false ["AXStaticText | Couldn’t refresh.", "AXButton | Retry Muse 1"]
+PASS cli private true dark true ["AXStaticText | Couldn’t refresh.", "AXButton | Retry Muse 1"]
+PASS web-inactive private false dark false ["AXStaticText | Signed in, no active Muse Code subscription. Check your plan or choose another account.", "AXButton | Retry Work"]
+PASS web-inactive private false dark true ["AXStaticText | Signed in, no active Muse Code subscription. Check your plan or choose another account.", "AXButton | Retry Work"]
+PASS web-inactive private true dark false ["AXStaticText | Signed in, no active Muse Code subscription. Check your plan or choose another account.", "AXButton | Retry Muse 1"]
+PASS web-inactive private true dark true ["AXStaticText | Signed in, no active Muse Code subscription. Check your plan or choose another account.", "AXButton | Retry Muse 1"]
+PASS web-control private false dark false []
+PASS web-control private false dark true []
+PASS web-control private true dark false []
+PASS web-control private true dark true []
+PASS cli-control private false dark false []
+PASS cli-control private false dark true []
+PASS cli-control private true dark false []
+PASS cli-control private true dark true []
+PASS claude private false dark false ["AXStaticText | Check the Claude Code helper and folder."]
+PASS claude private false dark true ["AXStaticText | Check the Claude Code helper and folder."]
+PASS claude private true dark false ["AXStaticText | Check the Claude Code helper and folder."]
+PASS claude private true dark true ["AXStaticText | Check the Claude Code helper and folder."]
+24 offscreen checks, 0 failures
+PASS 16 reset cases, 12 ordering cases, 24 offscreen checks and two interrupted-save journeys
+CASE first-expired false false ["76%|24.0", "76%|24.0", "76%|24.0", "76%|24.0", "76%|24.0"]
+CASE first-expired-without-cache false false ["76%|24.0", "76%|24.0", "76%|24.0", "76%|24.0", "76%|24.0"]
+CASE became-expired false false ["76%|91.0", "76%|91.0", "76%|91.0", "76%|91.0", "76%|91.0"]
+CASE unrelated-expired false false ["-|91.0", "-|91.0", "-|91.0", "-|91.0", "-|91.0"]
+CASE expired-all false false ["-|91.0", "-|91.0", "-|91.0", "-|91.0", "-|91.0"]
+CASE earlier-still-live false false ["-|91.0", "-|91.0", "-|91.0", "-|91.0", "-|91.0"]
+CASE earlier-expired-same false false ["-|91.0", "-|91.0", "-|91.0", "-|91.0", "-|91.0"]
+CASE tied-conflict false false ["-|91.0", "-|91.0", "-|91.0", "-|91.0", "-|91.0"]
+CASE genuine-later false false ["89%|11.0", "89%|11.0", "89%|11.0", "89%|11.0", "89%|11.0"]
+CASE exact-same false false ["9%|91.0", "9%|91.0", "9%|91.0", "9%|91.0", "9%|91.0"]
+CASE earlier-identical false false ["-|91.0", "-|91.0", "-|91.0", "-|91.0", "-|91.0"]
+CASE no-window false false ["-|91.0", "-|91.0", "-|91.0", "-|91.0", "-|91.0"]
+CASE first-expired false true ["76%|24.0", "76%|24.0", "76%|24.0", "76%|24.0", "76%|24.0"]
+CASE first-expired-without-cache false true ["76%|24.0", "76%|24.0", "76%|24.0", "76%|24.0", "76%|24.0"]
+CASE became-expired false true ["76%|91.0", "76%|91.0", "76%|91.0", "76%|91.0", "76%|91.0"]
+CASE unrelated-expired false true ["-|91.0", "-|91.0", "-|91.0", "-|91.0", "-|91.0"]
+CASE expired-all false true ["-|91.0", "-|91.0", "-|91.0", "-|91.0", "-|91.0"]
+CASE earlier-still-live false true ["-|91.0", "-|91.0", "-|91.0", "-|91.0", "-|91.0"]
+CASE earlier-expired-same false true ["-|91.0", "-|91.0", "-|91.0", "-|91.0", "-|91.0"]
+CASE tied-conflict false true ["-|91.0", "-|91.0", "-|91.0", "-|91.0", "-|91.0"]
+CASE genuine-later false true ["89%|11.0", "89%|11.0", "89%|11.0", "89%|11.0", "89%|11.0"]
+CASE exact-same false true ["9%|91.0", "9%|91.0", "9%|91.0", "9%|91.0", "9%|91.0"]
+CASE earlier-identical false true ["-|91.0", "-|91.0", "-|91.0", "-|91.0", "-|91.0"]
+CASE no-window false true ["-|91.0", "-|91.0", "-|91.0", "-|91.0", "-|91.0"]
+CASE first-expired true false ["76%|24.0", "76%|24.0", "76%|24.0", "76%|24.0", "76%|24.0"]
+CASE first-expired-without-cache true false ["76%|24.0", "76%|24.0", "76%|24.0", "76%|24.0", "76%|24.0"]
+CASE became-expired true false ["76%|91.0", "76%|91.0", "76%|91.0", "76%|91.0", "76%|91.0"]
+CASE unrelated-expired true false ["-|91.0", "-|91.0", "-|91.0", "-|91.0", "-|91.0"]
+CASE expired-all true false ["-|91.0", "-|91.0", "-|91.0", "-|91.0", "-|91.0"]
+CASE earlier-still-live true false ["-|91.0", "-|91.0", "-|91.0", "-|91.0", "-|91.0"]
+CASE earlier-expired-same true false ["-|91.0", "-|91.0", "-|91.0", "-|91.0", "-|91.0"]
+CASE tied-conflict true false ["-|91.0", "-|91.0", "-|91.0", "-|91.0", "-|91.0"]
+CASE genuine-later true false ["89%|11.0", "89%|11.0", "89%|11.0", "89%|11.0", "89%|11.0"]
+CASE exact-same true false ["9%|91.0", "9%|91.0", "9%|91.0", "9%|91.0", "9%|91.0"]
+CASE earlier-identical true false ["-|91.0", "-|91.0", "-|91.0", "-|91.0", "-|91.0"]
+CASE no-window true false ["-|91.0", "-|91.0", "-|91.0", "-|91.0", "-|91.0"]
+CASE first-expired true true ["76%|24.0", "76%|24.0", "76%|24.0", "76%|24.0", "76%|24.0"]
+CASE first-expired-without-cache true true ["76%|24.0", "76%|24.0", "76%|24.0", "76%|24.0", "76%|24.0"]
+CASE became-expired true true ["76%|91.0", "76%|91.0", "76%|91.0", "76%|91.0", "76%|91.0"]
+CASE unrelated-expired true true ["-|91.0", "-|91.0", "-|91.0", "-|91.0", "-|91.0"]
+CASE expired-all true true ["-|91.0", "-|91.0", "-|91.0", "-|91.0", "-|91.0"]
+CASE earlier-still-live true true ["-|91.0", "-|91.0", "-|91.0", "-|91.0", "-|91.0"]
+CASE earlier-expired-same true true ["-|91.0", "-|91.0", "-|91.0", "-|91.0", "-|91.0"]
+CASE tied-conflict true true ["-|91.0", "-|91.0", "-|91.0", "-|91.0", "-|91.0"]
+CASE genuine-later true true ["89%|11.0", "89%|11.0", "89%|11.0", "89%|11.0", "89%|11.0"]
+CASE exact-same true true ["9%|91.0", "9%|91.0", "9%|91.0", "9%|91.0", "9%|91.0"]
+CASE earlier-identical true true ["-|91.0", "-|91.0", "-|91.0", "-|91.0", "-|91.0"]
+CASE no-window true true ["-|91.0", "-|91.0", "-|91.0", "-|91.0", "-|91.0"]
+48 cases 240 observations 0 failed

@@ -1,0 +1,12 @@
+0f08842 archive 02246580fcc3e664319b146689477e42f748e565151d164e989f5983968d89c7 executable 41dfb2fd6f3839def596549c1fc54da5a70c339cf4fcdfdbf3240bf5646e2dee
+86c73a2 archive 6f6555c41f27fa58ecaea5b6fdd6515abc6b78be22fac521a152c41920f960c4 executable 56d131b1f2037f9b1be4e28eb3cf7d958a92e104bb7a399943be1aa9eb0bdc4a
+12 24 all twelve output documents matched every input field
+48 24 all twelve output documents matched every input field
+12 144 all twelve output documents matched every input field
+48 144 all twelve output documents matched every input field
+86c73a2 untimed optional field compatibility passed
+0f08842 untimed optional field compatibility passed
+| 12 | 24 | 25642 | 0.800 | 0.654 | -18.25% | 5/6 |
+| 48 | 24 | 102533 | 2.419 | 2.249 | -7.01% | 5/6 |
+| 12 | 144 | 143714 | 3.789 | 3.578 | -5.57% | 3/6 |
+| 48 | 144 | 574867 | 15.004 | 13.003 | -13.34% | 6/6 |

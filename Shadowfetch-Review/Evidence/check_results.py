@@ -1,4 +1,4 @@
-"""Audit the archived 0f08842 receipts. This never runs an app or changes a store."""
+"""Audit the archived 86c73a2 receipts. This never runs an app or changes a store."""
 from collections import Counter
 from hashlib import sha256
 from pathlib import Path
@@ -6,17 +6,17 @@ import re
 
 evidence = Path(__file__).resolve().parent
 reports = evidence.parent
-logs = evidence / "r13"
+logs = evidence / "r14"
 matrix = (reports / "14-TEST-MATRIX.md").read_text()
 cases = re.findall(r"\| X(\d+) \| \[?(\w+)(?:\]\([^)]+\))? \| `(test\w+)`", matrix)
-assert sorted(int(row) for row, _, _ in cases) == list(range(1, 222))
+assert sorted(int(row) for row, _, _ in cases) == list(range(1, 226))
 expected = Counter((suite, test) for _, suite, test in cases)
-assert len(expected) == 221
+assert len(expected) == 225
 for build in ("debug", "release", "thread", "address"):
     output = (logs / (build + ".log")).read_text()
     passed = re.findall(r"Test Case '-\[ShadowTrackerTests\.(\w+) (test\w+)\]' passed", output)
     assert Counter(passed) == expected, (build, expected - Counter(passed), Counter(passed) - expected)
-    assert "Executed 221 tests, with 0 failures" in output
+    assert "Executed 225 tests, with 0 failures" in output
     assert "warning:" not in output and "error:" not in output
     print(build, len(passed), "matched to the test matrix")
 
@@ -83,14 +83,14 @@ v2 = (logs / "v2.log").read_text()
 assert "PASS 16 reset cases, 12 ordering cases, 24 offscreen checks and two interrupted-save journeys" in v2
 assert v2.count("intentional interruption exit 27") == 2
 assert "24 offscreen checks, 0 failures" in v2
-for output in (v2, (logs / "independent-edges.log").read_text()):
+for output in (v2, (evidence / "r13" / "independent-edges.log").read_text()):
     assert "48 cases 240 observations 0 failed" in output
     cases = re.findall(r"^CASE (\S+) (true|false) (true|false) ", output, re.M)
     assert len(cases) == len(set(cases)) == 48
     assert "FAIL " not in output
-assert "24 offscreen checks, 0 failures" in (logs / "independent-hosted.log").read_text()
-assert "Checks 40 failures 0" in (logs / "independent-dashboard.log").read_text()
-assert "Executed 90 tests, with 0 failures" in (logs / "independent-verified.log").read_text()
+assert "24 offscreen checks, 0 failures" in (evidence / "r13" / "independent-hosted.log").read_text()
+assert "Checks 40 failures 0" in (evidence / "r13" / "independent-dashboard.log").read_text()
+assert "Executed 90 tests, with 0 failures" in (evidence / "r13" / "independent-verified.log").read_text()
 v2inputs = re.findall(r"^([0-9a-f]{64}) +(\S+)$", v2, re.M)
 assert len(v2inputs) == 1 + len(list((evidence / "V2").glob("*.swift"))) + len(list((evidence / "V2").glob("*.sh")))
 for digest, rel in v2inputs:
@@ -101,6 +101,6 @@ for digest, rel in v2inputs:
         assert evidence in path.parents and sha256(path.read_bytes()).hexdigest() == digest
 print("V2 driver, debug archive, reset, replay, interrupted save and hosted results matched")
 shutdown = "CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]'"
-assert shutdown + " failed" in (logs / "cli-interruption.log").read_text()
-assert (logs / "cli-repeats.log").read_text().count(shutdown + " passed") == 20
+assert shutdown + " failed" in (evidence / "r13" / "cli-interruption.log").read_text()
+assert (evidence / "r13" / "cli-repeats.log").read_text().count(shutdown + " passed") == 20
 print("One failed shutdown assertion preserved and 20 isolated passes matched")

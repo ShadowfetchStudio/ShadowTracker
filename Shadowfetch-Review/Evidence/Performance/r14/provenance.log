@@ -1,0 +1,18 @@
+Frozen revision 86c73a2bf8889c3990a157c01aa2056b39b17940
+Core tree f50ff3a26515e46c80cf043cef075e7dbd8441bb
+Changed core input Sources/ShadowTrackerCore/Engine/UsageMonitorEngine.swift 848ab9356d291d72bc067f5e12e94a774df2fac6
+Changed core input Sources/ShadowTrackerCore/Models/UsageSnapshot.swift 33d21667a550e73a75e2a2dc8e324bbea75f1fde
+Changed core input Sources/ShadowTrackerCore/Storage/UsageHistoryStore.swift 141b00860b04f14c33395c7be8553e35316398c2
+Engine, sample, store, object, archive mtime ns 1798395637745843493 1798395637749484454 1798395637754508484 1798395649189037364 1798395649205087653
+Live and preserved debug library SHA-256 6f6555c41f27fa58ecaea5b6fdd6515abc6b78be22fac521a152c41920f960c4
+Archive member matches debug object SHA-256 54c355b7912b27fb20b095759b47a4055457f24b8e30cb9ff219991f19043d69
+windowUsage present in all three changed files and R14 object, absent in R13 archive
+Cross-round snapshot array order identical 24 12 False
+Matched R13 shape, settings, identities and usage 24 12
+Cross-round snapshot array order identical 24 48 False
+Matched R13 shape, settings, identities and usage 24 48
+Cross-round snapshot array order identical 144 12 False
+Matched R13 shape, settings, identities and usage 144 12
+Cross-round snapshot array order identical 144 48 False
+Matched R13 shape, settings, identities and usage 144 48
+Fresh 20-minute bucket, new timestamps, source paths and markers. One identical seed per shape across R14 trials

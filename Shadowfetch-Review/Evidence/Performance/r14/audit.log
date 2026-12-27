@@ -1,0 +1,25 @@
+Eight executable and sixteen input hashes match
+original/24 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+original/144 Validated 288 stores with 6912 accounts, initial depth 144 Timestamp failures 0
+paired/24 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+paired/144 Validated 288 stores with 6912 accounts, initial depth 144 Timestamp failures 0
+previous/24 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+previous/144 Validated 288 stores with 6912 accounts, initial depth 144 Timestamp failures 0
+repeat/0f08842/1 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/4c8e2c8/1 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/4c8e2c8/2 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/0f08842/2 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/0f08842/3 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/4c8e2c8/3 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/4c8e2c8/4 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/0f08842/4 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/0f08842/5 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/4c8e2c8/5 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/4c8e2c8/6 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/0f08842/6 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+Audited 5184 stores and 124416 account instances
+5184 stores passed. 0 failed on 3dea6f5 with 0 timestamp mismatches
+All 2592 candidate stores passed
+All R13 and R14 fixture samples have the expected healthy pace and omit single-window maps
+R13 matched fractional timestamps in 27648 of 27648 rows
+R14 matched fractional timestamps in 62208 of 62208 rows

@@ -1,0 +1,2 @@
+The first cross-round snapshot comparison failed on the 24-sample, 12-account seed. R13 and R14 array order differed. The seed writer emits dictionary values in unspecified order. That check ran separately from the paired measurements.
+Compare the cross-round snapshots by verified account ID, check exact 1,200-second shifts, recompute markers from each synthetic source and retain all other fields. The per-trial checks still require literal byte equality before timing.
