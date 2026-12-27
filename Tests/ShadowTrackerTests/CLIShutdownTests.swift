@@ -66,14 +66,30 @@ final class CLIShutdownTests: XCTestCase {
 
     func testExitedParentDoesNotWaitForOrTerminateDescendantHoldingPipe() async throws {
         let marker = try directory().appendingPathComponent("descendant")
-        let script = #"( /bin/sleep 0.65; echo alive > "$1" ) & printf done; exit 7"#
+        // The descendant must keep the pipe open until this test observes
+        // the parent's exit. A fixed sleep races host scheduling under load.
+        let release = marker.appendingPathExtension("release")
+        let script = """
+        (
+            i=0
+            while [ ! -f "$2" ] && [ "$i" -lt 200 ]; do
+                /bin/sleep 0.02
+                i=$((i + 1))
+            done
+            [ -f "$2" ] && echo alive > "$1"
+        ) & printf done; exit 7
+        """
         let result = await ProbeUtilities.runProcess(executablePath: "/bin/sh",
-                                                     arguments: ["-c", script, "fixture", marker.path],
+                                                     arguments: ["-c", script, "fixture", marker.path, release.path],
                                                      timeoutSeconds: 0.4)
         XCTAssertEqual(result?.exitCode, 7)
         XCTAssertEqual(result?.stdout, "done")
         XCTAssertFalse(FileManager.default.fileExists(atPath: marker.path))
-        try await Task.sleep(for: .milliseconds(800))
+        try Data().write(to: release, options: .atomic)
+        let deadline = ContinuousClock.now + .seconds(2)
+        while (try? Data(contentsOf: marker)) != Data("alive\n".utf8), ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(5))
+        }
         XCTAssertEqual(try String(contentsOf: marker, encoding: .utf8), "alive\n")
     }
 
