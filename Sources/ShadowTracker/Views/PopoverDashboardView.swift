@@ -146,7 +146,7 @@ struct PopoverDashboardView: View {
                         .padding(.horizontal, 12)
                         .padding(.vertical, 10)
                     }
-                    .frame(height: rows.count == 1 && !expanded.contains(rows[0].id) ? singleHeight(rows[0]) : 406)
+                    .frame(height: rows.count == 1 && !expanded.contains(rows[0].id) ? singleHeight(rows[0], now: now) : 406)
                     .onChange(of: rows.map(\.id)) { old, new in
                         if Set(old) != Set(new), let first = new.first { proxy.scrollTo(first, anchor: .top) }
                     }
@@ -155,9 +155,18 @@ struct PopoverDashboardView: View {
         }
     }
 
-    private func singleHeight(_ row: DashboardAccount) -> CGFloat {
-        let count = row.snapshot?.windows.count ?? 0
-        return CGFloat(min(406, 110 + count * 53))
+    private func singleHeight(_ row: DashboardAccount, now: Date) -> CGFloat {
+        guard let reading = row.snapshot else { return 110 }
+        var height = 110 + reading.windows.count * 53
+        // Leave room above the balance or quota for a wrapped retry notice and reading age.
+        if !engine.isDemoMode {
+            if let deadline = reading.retryAfter, deadline > now {
+                height += reading.isStale(now: now) ? 60 : 45
+            } else if reading.state == .ok && reading.isStale(now: now) {
+                height += 32
+            }
+        }
+        return CGFloat(min(406, height))
     }
 
     private func headline(_ row: DashboardAccount, _ window: QuotaWindow, now: Date) -> some View {

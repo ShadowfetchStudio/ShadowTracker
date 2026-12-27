@@ -132,3 +132,243 @@ final class ProfileConflictTests: XCTestCase {
         XCTAssertEqual(open(root).profiles, [expected, other])
     }
 }
+
+extension ProfileConflictTests {
+    private func snapshot(_ account: AccountProfile, _ percent: Double, age: TimeInterval = 0) -> UsageSnapshot {
+        UsageSnapshot(accountID: account.id, provider: account.provider, accountEmail: account.accountIdentifier,
+                      windows: [QuotaWindow(id: "day", title: "Day", usedPercent: percent)],
+                      fetchedAt: Date(timeIntervalSince1970: floor(Date().timeIntervalSince1970) - age))
+    }
+
+    private func samples(_ amounts: [Double], age: TimeInterval = 0) -> [UsageSample] {
+        let latest = floor(Date().timeIntervalSince1970) - age
+        return amounts.enumerated().map { index, amount in
+            let observed = latest - Double(amounts.count - index - 1) * 3600
+            return UsageSample(timestamp: Date(timeIntervalSince1970: observed), primaryUsedPercent: amount,
+                               paceZone: .healthy)
+        }
+    }
+
+    private func files(_ root: URL) throws -> [String: Data] {
+        var bytes = [String: Data]()
+        for name in ["accounts.json", "snapshot_cache.json", "history_48h.json"] {
+            bytes[name] = try Data(contentsOf: root.appendingPathComponent(name))
+        }
+        return bytes
+    }
+
+    private func siblingFixture() async throws -> (URL, UsageMonitorEngine, AccountProfile) {
+        let root = try fixture([work, other])
+        let disk = UsageHistoryStore(baseDirectory: root)
+        XCTAssertTrue(disk.saveHistory([other.id: samples([55], age: 10800)]))
+        let engine = open(root)
+        await engine.refreshAll()
+        let bound = try XCTUnwrap(engine.profiles.first)
+        XCTAssertEqual(bound.accountIdentifier, "work@example.test")
+        XCTAssertTrue(disk.saveCachedSnapshots([other.id: snapshot(other, 55, age: 10800)]))
+        engine.retryCleanup()
+        XCTAssertEqual(engine.snapshots[other.id]?.primaryWindow?.usedPercent, 55)
+        XCTAssertEqual(engine.history[other.id]?.map(\.primaryUsedPercent), [55])
+        var cache = try disk.readCachedSnapshots()
+        cache[other.id] = snapshot(other, 78)
+        XCTAssertTrue(disk.saveCachedSnapshots(cache))
+        var trends = try disk.readHistory()
+        trends[other.id] = samples([55, 61, 68, 78])
+        XCTAssertTrue(disk.saveHistory(trends))
+        return (root, engine, bound)
+    }
+
+    private func checkSibling(_ engine: UsageMonitorEngine, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(engine.snapshots[other.id]?.primaryWindow?.usedPercent, 78, file: file, line: line)
+        XCTAssertEqual(engine.history[other.id]?.map(\.primaryUsedPercent), [55, 61, 68, 78], file: file, line: line)
+    }
+
+    func testRejectedReconnectPreservesThreeFilesAndNewerSiblingAcrossTwoRestarts() async throws {
+        let credentials: [ProbeCredentials?] = [
+            nil,
+            .manualToken(id: work.id, provider: .codex, token: "fixture"),
+            .webSession(id: work.id, provider: .codex,
+                        payload: .init(accessToken: "fixture", provider: .codex))
+        ]
+        for credential in credentials {
+            let (root, stale, bound) = try await siblingFixture()
+            var edited = bound
+            edited.authSource = .customDirectory(path: "/fixture/changed")
+            var repaired = other
+            repaired.notes = "Independent edit"
+            try ProfileStore(baseDirectory: root).saveProfiles([bound, repaired])
+            let before = try files(root)
+            var writes = [String]()
+            var removals = [String]()
+            let connection = AccountConnection(engine: stale, storage: .init(
+                write: { _, key in writes.append(key); return true },
+                remove: { key in removals.append(key); return true }
+            ))
+            do {
+                _ = try await connection.save(edited, replacing: bound, credential: credential)
+                XCTFail("A stale connection must not commit")
+            } catch is AccountConnection.Failure {}
+            XCTAssertEqual(writes.count, credential == nil ? 0 : 1)
+            XCTAssertEqual(removals, writes)
+            XCTAssertFalse(stale.hasPendingCleanup)
+            XCTAssertTrue(stale.persistenceError?.contains("reopen ShadowTracker") == true)
+            XCTAssertEqual(try files(root), before)
+            stale.stop()
+            for _ in 0..<2 {
+                let reopened = open(root)
+                XCTAssertEqual(reopened.profiles, [bound, repaired])
+                checkSibling(reopened)
+                reopened.stop()
+                XCTAssertEqual(try files(root), before)
+            }
+        }
+    }
+
+    func testStaleThirdFolderCannotOverwriteNewerQuotaUnderSameID() async throws {
+        let original = AccountProfile(provider: .claude, label: "Work", authSource: .customDirectory(path: "/fixture/work"))
+        let root = try fixture([original])
+        let disk = UsageHistoryStore(baseDirectory: root)
+        XCTAssertTrue(disk.saveCachedSnapshots([original.id: snapshot(original, 11)]))
+        XCTAssertTrue(disk.saveHistory([original.id: samples([11])]))
+        let stale = open(root)
+        let newer = open(root)
+        var personal = original
+        personal.label = "Personal"
+        personal.authSource = .customDirectory(path: "/fixture/personal")
+        XCTAssertTrue(newer.updateProfile(personal, verifiedSnapshot: snapshot(personal, 91)))
+        newer.stop()
+        let before = try files(root)
+        var third = original
+        third.authSource = .customDirectory(path: "/fixture/third")
+        XCTAssertFalse(stale.updateProfile(third, verifiedSnapshot: snapshot(third, 42)))
+        stale.stop()
+        XCTAssertEqual(try files(root), before)
+        for _ in 0..<2 {
+            let reopened = open(root)
+            XCTAssertEqual(reopened.profiles, [personal])
+            XCTAssertEqual(reopened.menuBarSummary.label, "9%")
+            XCTAssertEqual(reopened.history[original.id]?.map(\.primaryUsedPercent), [91])
+            reopened.stop()
+            XCTAssertEqual(try files(root), before)
+        }
+    }
+
+    func testSuccessfulReconnectKeepsNewerDiskReadingAndTrendForPausedSibling() async throws {
+        let (root, engine, bound) = try await siblingFixture()
+        var edited = bound
+        edited.authSource = .customDirectory(path: "/fixture/changed")
+        XCTAssertTrue(engine.updateProfile(edited, verifiedSnapshot: snapshot(edited, 28)))
+        checkSibling(engine)
+        engine.stop()
+        for _ in 0..<2 {
+            let reopened = open(root)
+            XCTAssertEqual(reopened.profiles.first, edited)
+            XCTAssertEqual(reopened.history[edited.id]?.map(\.primaryUsedPercent), [28])
+            checkSibling(reopened)
+            reopened.stop()
+        }
+    }
+}
+
+extension ProfileConflictTests {
+    func testFailedCommitRestoresExactDiskBytesAndPrivateModeForBothReadingFiles() async throws {
+        let (root, _, bound) = try await siblingFixture()
+        let journal = root.appendingPathComponent("pending_cleanup.json")
+        // The profile write checks its journal again after the reading changes.
+        // Deny just that check to require rollback after both files were saved.
+        let failing = UsageHistoryStore(baseDirectory: root, didSaveHistory: {
+            do { try Data("[".utf8).write(to: journal) }
+            catch { XCTFail("Could not inject commit denial") }
+        })
+        let engine = UsageMonitorEngine(profileStore: ProfileStore(baseDirectory: root),
+                                        historyStore: failing, probes: [:],
+                                        deleteToken: { _ in XCTFail("Unexpected credential operation"); return false })
+        let before = try files(root)
+        var edited = bound
+        edited.authSource = .customDirectory(path: "/fixture/replaced")
+        XCTAssertFalse(engine.updateProfile(edited, verifiedSnapshot: snapshot(edited, 21)))
+        XCTAssertEqual(try Data(contentsOf: journal), Data("[".utf8))
+        XCTAssertEqual(try files(root), before)
+        XCTAssertEqual(engine.profiles.first, bound)
+        for path in ["snapshot_cache.json", "history_48h.json"] {
+            let attrs = try FileManager.default.attributesOfItem(atPath: root.appendingPathComponent(path).path)
+            XCTAssertEqual((attrs[.posixPermissions] as? NSNumber)?.intValue, 0o600)
+        }
+        try FileManager.default.removeItem(at: journal)
+        engine.stop()
+        for _ in 0..<2 {
+            let reopened = open(root)
+            checkSibling(reopened)
+            reopened.stop()
+            XCTAssertEqual(try files(root), before)
+        }
+    }
+
+    private actor DelayedProbe: ProviderProbe {
+        let kind = ProviderKind.codex
+        let blocked: UUID
+        var waiting = false
+        private var resume: CheckedContinuation<Void, Never>?
+
+        init(blocked: UUID) { self.blocked = blocked }
+
+        func fetchUsage(for profile: AccountProfile) async -> UsageSnapshot {
+            if profile.id == blocked {
+                waiting = true
+                await withCheckedContinuation { resume = $0 }
+            }
+            return UsageSnapshot(accountID: profile.id, provider: kind,
+                                 windows: [QuotaWindow(id: "day", title: "Day", usedPercent: 65)])
+        }
+
+        func release() {
+            resume?.resume()
+            resume = nil
+        }
+    }
+
+    func testSuccessfulReconnectKeepsUnflushedSiblingWhileBatchIsInFlight() async throws {
+        var sibling = other
+        sibling.isEnabled = true
+        let root = try fixture([work, sibling])
+        let disk = UsageHistoryStore(baseDirectory: root)
+        XCTAssertTrue(disk.saveHistory([sibling.id: samples([22], age: 7200)]))
+        XCTAssertTrue(disk.saveCachedSnapshots([sibling.id: snapshot(sibling, 22, age: 7200)]))
+        let probe = DelayedProbe(blocked: work.id)
+        let engine = UsageMonitorEngine(profileStore: ProfileStore(baseDirectory: root), historyStore: disk,
+                                        probes: [.codex: probe], deleteToken: { _ in false })
+        let batch = Task { await engine.refreshAll() }
+        let deadline = ContinuousClock.now + .seconds(2)
+        while ContinuousClock.now < deadline {
+            if await probe.waiting, engine.snapshots[sibling.id]?.primaryWindow?.usedPercent == 65 { break }
+            await Task.yield()
+        }
+        XCTAssertEqual(engine.history[sibling.id]?.map(\.primaryUsedPercent), [22, 65])
+        XCTAssertEqual(try disk.readHistory()[sibling.id]?.map(\.primaryUsedPercent), [22])
+        var edited = work
+        edited.authSource = .customDirectory(path: "/fixture/other-work")
+        XCTAssertTrue(engine.updateProfile(edited, verifiedSnapshot: snapshot(edited, 31)))
+        await probe.release()
+        await batch.value
+        engine.stop()
+        for current in [engine, open(root), open(root)] {
+            XCTAssertEqual(current.history[sibling.id]?.map(\.primaryUsedPercent), [22, 65])
+            XCTAssertEqual(current.snapshots[sibling.id]?.primaryWindow?.usedPercent, 65)
+            XCTAssertEqual(current.history[edited.id]?.map(\.primaryUsedPercent), [31])
+        }
+    }
+
+    func testCorruptionAfterOpeningRejectsReplacementWithoutRewritingOtherFiles() async throws {
+        for path in ["snapshot_cache.json", "history_48h.json"] {
+            let (root, engine, bound) = try await siblingFixture()
+            try Data("[".utf8).write(to: root.appendingPathComponent(path))
+            let before = try files(root)
+            var changed = bound
+            changed.authSource = .customDirectory(path: "/fixture/replaced")
+            XCTAssertFalse(engine.updateProfile(changed, verifiedSnapshot: snapshot(changed, 18)))
+            XCTAssertNotNil(engine.persistenceError)
+            engine.stop()
+            XCTAssertEqual(try files(root), before)
+        }
+    }
+}

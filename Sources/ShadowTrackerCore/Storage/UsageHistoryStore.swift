@@ -7,7 +7,10 @@ public final class UsageHistoryStore: @unchecked Sendable {
     private let historyURL: URL
     private let encoder: JSONEncoder
     private let decoder: JSONDecoder
-    private let lock = NSLock()
+    // A connection change spans both files. Other store instances in this
+    // process must wait until the profile commit or rollback finishes.
+    private static let transactionLock = NSRecursiveLock()
+    private var lock: NSRecursiveLock { Self.transactionLock }
     private let didSaveHistory: (@Sendable () -> Void)?
 
     public convenience init(baseDirectory: URL? = nil) {
@@ -44,7 +47,7 @@ public final class UsageHistoryStore: @unchecked Sendable {
         let readings: [UsageSnapshot]
     }
 
-    func readCachedSnapshots() throws -> [UUID: UsageSnapshot] {
+    func readCachedSnapshots(repair: Bool = true) throws -> [UUID: UsageSnapshot] {
         lock.lock()
         defer { lock.unlock() }
         let data: Data
@@ -76,7 +79,7 @@ public final class UsageHistoryStore: @unchecked Sendable {
         }
         // Equally recent, conflicting values cannot establish a current quota.
         for id in ambiguous { unique[id] = nil }
-        if legacy || unique.count != safe.count {
+        if repair && (legacy || unique.count != safe.count) {
             try writeLocked(SnapshotCache(format: 2, readings: Array(unique.values)), at: cacheURL)
         }
         return unique
@@ -106,7 +109,7 @@ public final class UsageHistoryStore: @unchecked Sendable {
         (try? readHistory()) ?? [:]
     }
 
-    func readHistory() throws -> [UUID: [UsageSample]] {
+    func readHistory(repair: Bool = true) throws -> [UUID: [UsageSample]] {
         lock.lock()
         defer { lock.unlock() }
         let raw = try read([String: [UsageSample]].self, at: historyURL) ?? [:]
@@ -119,8 +122,57 @@ public final class UsageHistoryStore: @unchecked Sendable {
             }
         }
         let filtered = Self.keyed(result)
-        if filtered != raw { try writeLocked(filtered, at: historyURL) }
+        if repair && filtered != raw { try writeLocked(filtered, at: historyURL) }
         return result
+    }
+
+    struct ReadingMaps {
+        var cache: [UUID: UsageSnapshot]
+        var history: [UUID: [UsageSample]]
+    }
+
+    struct RollbackFailure: Error {}
+
+    /// Change only the replaced row. A failed profile commit restores the exact
+    /// previous file contents, including the absence of either file.
+    func replaceReadings(for id: UUID,
+                         retaining: (UsageSnapshot?, [UsageSample]?) -> [UsageSample]?,
+                         commit: () -> Bool) throws -> ReadingMaps? {
+        lock.lock()
+        defer { lock.unlock() }
+        var disk = try ReadingMaps(cache: readCachedSnapshots(repair: false), history: readHistory(repair: false))
+        let cacheBytes = try originalBytes(cacheURL)
+        let historyBytes = try originalBytes(historyURL)
+        let old = disk.cache.removeValue(forKey: id)
+        disk.history[id] = retaining(old, disk.history[id])
+
+        let cacheSaved = saveCachedSnapshots(disk.cache)
+        let historySaved = cacheSaved && saveHistory(disk.history)
+        if historySaved && commit() { return disk }
+
+        let restoredCache = restore(cacheBytes, at: cacheURL)
+        let restoredHistory = !cacheSaved || restore(historyBytes, at: historyURL)
+        guard restoredCache && restoredHistory else { throw RollbackFailure() }
+        guard historySaved else { throw CocoaError(.fileWriteUnknown) }
+        return nil
+    }
+
+    private func originalBytes(_ url: URL) throws -> Data? {
+        do { return try Data(contentsOf: url) }
+        catch CocoaError.fileReadNoSuchFile { return nil }
+    }
+
+    private func restore(_ original: Data?, at url: URL) -> Bool {
+        do {
+            guard try originalBytes(url) != original else { return true }
+            if let original {
+                try original.write(to: url, options: .atomic)
+                try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+            } else {
+                try FileManager.default.removeItem(at: url)
+            }
+            return true
+        } catch { return false }
     }
 
     public func recordSample(
@@ -129,11 +181,14 @@ public final class UsageHistoryStore: @unchecked Sendable {
         paceZone: PaceZone,
         now: Date = Date(),
         into history: inout [UUID: [UsageSample]],
-        persist: Bool = true
+        persist: Bool = true,
+        seriesSource: Data? = nil
     ) {
         let cutoff = now.addingTimeInterval(-48 * 3600)
         var series = (history[accountID] ?? []).filter { $0.timestamp >= cutoff }
-        let sample = UsageSample(timestamp: now, primaryUsedPercent: usedPercent, paceZone: paceZone)
+        var sample = UsageSample(timestamp: now, primaryUsedPercent: usedPercent, paceZone: paceZone)
+        sample.seriesSource = seriesSource
+        if let last = series.indices.last { series[last].seriesSource = nil }
         // Keep the newest reading in each 20-minute interval. Rolling the last
         // timestamp forward every minute used to erase long stretches of steady use.
         if let last = series.last, last.bucket == sample.bucket {

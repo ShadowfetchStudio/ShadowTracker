@@ -839,3 +839,131 @@ extension ReadingRecoveryTests {
         }
     }
 }
+
+extension ReadingRecoveryTests {
+    func testCommittedReadingCannotFollowRestoredProfileToDifferentSource() async throws {
+        for provider in [ProviderKind.codex, .antigravity, .claude] {
+            for named in [false, true] {
+                var work = a
+                work.provider = provider
+                work.accountIdentifier = named ? a.accountIdentifier : nil
+                work.authSource = provider == .antigravity
+                    ? .multiAccountFile(path: "/fixture/work", accountKey: "Org") : .customDirectory(path: "/fixture/work")
+                let folder = try seed([work, b])
+                let store = ProfileStore(baseDirectory: folder)
+                func load(_ probe: Probe) -> UsageMonitorEngine {
+                    UsageMonitorEngine(profileStore: store, historyStore: UsageHistoryStore(baseDirectory: folder),
+                                       probes: [provider: probe], deleteToken: { _ in false })
+                }
+                let engine = load(Probe(observedEmail: a.accountIdentifier))
+                await engine.refreshAll()
+                engine.stop()
+                XCTAssertEqual(load(Probe()).snapshots[a.id]?.primaryWindow?.usedPercent, 42)
+                work.authSource = provider == .antigravity
+                    ? .multiAccountFile(path: "/fixture/personal", accountKey: "Org") : .customDirectory(path: "/fixture/personal")
+                try store.saveProfiles([work, b])
+                let offline = load(Probe(offline: true))
+                XCTAssertNil(offline.snapshots[a.id])
+                XCTAssertNil(offline.history[a.id])
+                await offline.refreshAll()
+                XCTAssertNil(offline.snapshots[a.id]?.primaryWindow)
+                offline.stop()
+                let personal = load(Probe(observedEmail: named ? a.accountIdentifier : "personal@example.test"))
+                XCTAssertNil(personal.history[a.id])
+                await personal.refreshAll()
+                personal.stop()
+                for _ in 0..<2 {
+                    let reopened = load(Probe())
+                    XCTAssertEqual(reopened.snapshots[a.id]?.state, .ok)
+                    XCTAssertEqual(reopened.history[a.id]?.map(\.primaryUsedPercent), [42])
+                    checkPaused(reopened.snapshots, reopened.history, "committed source")
+                    reopened.stop()
+                }
+            }
+        }
+    }
+
+    func testMissingSnapshotNeverVouchesForUntaggedSeriesAfterOfflinePoll() async throws {
+        for partial in [true, false] {
+            let folder = try seed([a, b])
+            let store = UsageHistoryStore(baseDirectory: folder)
+            var cache = try store.readCachedSnapshots()
+            cache[a.id] = nil
+            if partial { XCTAssertTrue(store.saveCachedSnapshots(cache)) }
+            else { try FileManager.default.removeItem(at: folder.appendingPathComponent("snapshot_cache.json")) }
+            let stale = open(folder, probe: Probe(offline: true))
+            XCTAssertNil(stale.history[a.id])
+            await stale.refreshAll()
+            stale.stop()
+            let current = open(folder)
+            XCTAssertNil(current.history[a.id])
+            await current.refreshAll()
+            current.stop()
+            for _ in 0..<2 {
+                let restored = open(folder)
+                XCTAssertEqual(restored.history[a.id]?.map(\.primaryUsedPercent), [42])
+                if partial { checkPaused(restored.snapshots, restored.history, "partial cache") }
+                restored.stop()
+            }
+        }
+    }
+
+    func testLegacyPendingIdentityWithoutSourceCannotAuthorizeSharedEmail() async throws {
+        let folder = try seed([a, b])
+        let store = ProfileStore(baseDirectory: folder)
+        var personal = a
+        personal.authSource = .customDirectory(path: "/fixture/personal")
+        try store.saveProfiles([personal, b])
+        try store.savePendingOwners([a.id: .init(provider: a.provider, identifier: "work@example.test")])
+        let restored = open(folder)
+        XCTAssertNil(restored.snapshots[a.id])
+        XCTAssertNil(restored.history[a.id])
+        await restored.refreshAll()
+        restored.stop()
+        XCTAssertTrue(try store.readPendingOwners().isEmpty)
+        XCTAssertEqual(open(folder).history[a.id]?.map(\.primaryUsedPercent), [42])
+    }
+}
+
+extension ReadingRecoveryTests {
+    func testLegacyCockpitKeyCannotAuthorizeEmailFromAnotherFile() async throws {
+        for cacheExists in [true, false] {
+            var row = a
+            row.provider = .antigravity
+            row.accountIdentifier = "Org"
+            row.authSource = .multiAccountFile(path: "/fixture/personal", accountKey: "Org")
+            let folder = try seed([row, b])
+            let store = UsageHistoryStore(baseDirectory: folder)
+            var snapshots = try store.readCachedSnapshots()
+            snapshots[a.id]?.accountEmail = "work@example.test"
+            snapshots[a.id]?.accountSelector = "Org"
+            if !cacheExists { snapshots[a.id] = nil }
+            XCTAssertTrue(store.saveCachedSnapshots(snapshots))
+            var points = try store.readHistory()
+            points[a.id]?[0].recoveryOwner = .init(provider: row.provider, identifier: "Org", selector: "Org")
+            XCTAssertTrue(store.saveHistory(points))
+            func load(offline: Bool) -> UsageMonitorEngine {
+                UsageMonitorEngine(profileStore: ProfileStore(baseDirectory: folder), historyStore: store,
+                                   probes: [.antigravity: Probe(offline: offline, observedEmail: "personal@example.test")],
+                                   deleteToken: { _ in false })
+            }
+            let first = load(offline: true)
+            XCTAssertNil(first.snapshots[a.id])
+            XCTAssertNil(first.history[a.id])
+            await first.refreshAll()
+            XCTAssertNil(first.snapshots[a.id]?.accountEmail)
+            XCTAssertNil(first.snapshots[a.id]?.primaryWindow)
+            first.stop()
+            let current = load(offline: false)
+            await current.refreshAll()
+            current.stop()
+            for _ in 0..<2 {
+                let reopened = load(offline: false)
+                XCTAssertEqual(reopened.snapshots[a.id]?.accountEmail, "personal@example.test")
+                XCTAssertEqual(reopened.history[a.id]?.map(\.primaryUsedPercent), [42])
+                checkPaused(reopened.snapshots, reopened.history, "legacy file selector")
+                reopened.stop()
+            }
+        }
+    }
+}

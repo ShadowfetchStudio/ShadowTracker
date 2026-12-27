@@ -109,6 +109,8 @@ public struct UsageSnapshot: Identifiable, Codable, Hashable, Sendable {
     public var accountEmail: String?
     /// A Cockpit entry may be selected by an opaque, case-sensitive ID even when it also has an email.
     var accountSelector: String?
+    // Set when persisting a checked local connection. Older formats omit it.
+    var sourceFingerprint: Data?
     public var windows: [QuotaWindow]
     public var credits: CreditsInfo?
     public var state: AccountHealthState
@@ -177,6 +179,9 @@ public struct UsageSample: Codable, Hashable, Sendable {
         }
     }
     var recoveryOwner: RecoveryOwner?
+    // A series carries its connection on the newest point, including exports
+    // with no email. Recovery observations can also carry their own owner.
+    var seriesSource: Data?
 
     public init(timestamp: Date, primaryUsedPercent: Double, paceZone: PaceZone) {
         self.timestamp = timestamp

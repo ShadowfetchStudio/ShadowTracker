@@ -230,9 +230,11 @@ struct AddEditAccountSheet: View {
         }
     }
 
+    private static let statusLineURL = Bundle.main.url(forResource: "claude-statusline", withExtension: "py")
+
     @ViewBuilder
     private var statusLineHelper: some View {
-        if let url = Bundle.main.url(forResource: "claude-statusline", withExtension: "py") {
+        if let url = Self.statusLineURL {
             LabeledContent("Requires Python 3") {
                 Button("Reveal in Finder") {
                     NSWorkspace.shared.activateFileViewerSelecting([url])
@@ -262,6 +264,9 @@ struct AddEditAccountSheet: View {
                 : "Choose Sign In Again to confirm which provider owns this older connection."
         }
         if draft.provider == .claude {
+            guard Self.statusLineURL != nil else {
+                return "Already exporting usage from Claude Code? Choose the folder containing \(ClaudeProbe.usageFileName). ShadowTracker reads only that file."
+            }
             return "Copy the helper command into Claude Code’s statusLine.command setting. Keep a copy of your previous command. Start a session to generate shadowtracker-usage.json in this folder. ShadowTracker reads only that file."
         }
         switch draft.source {

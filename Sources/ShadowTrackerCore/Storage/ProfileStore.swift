@@ -59,6 +59,16 @@ public final class ProfileStore: @unchecked Sendable {
 
     struct Conflict: Error {}
 
+    // Keep the check and the reading/profile commit under one lock. saveProfiles
+    // also rechecks the exact list when it promotes the replacement.
+    func withCurrentProfiles<T>(_ expected: [AccountProfile], _ operation: () throws -> T) throws -> T {
+        lock.lock()
+        defer { lock.unlock() }
+        guard try existingProfiles(requireFile: true) == expected else { throw Conflict() }
+        _ = try read(Cleanup.self, at: cleanupURL)
+        return try operation()
+    }
+
     private static func ownedKey(_ profile: AccountProfile) -> String? {
         switch profile.authSource {
         case .manualToken(let key), .webSession(let key): return key.isEmpty ? nil : key
