@@ -11,6 +11,7 @@ public final class LoopbackCallbackServer: @unchecked Sendable {
         case authorizationDenied(String)
         case missingCode
         case cancelled
+        case timedOut
 
         public var errorDescription: String? {
             switch self {
@@ -19,6 +20,7 @@ public final class LoopbackCallbackServer: @unchecked Sendable {
             case .authorizationDenied(let reason): return "Sign-in was denied: \(reason)"
             case .missingCode: return "OAuth callback did not include an authorization code."
             case .cancelled: return "Sign-in was cancelled."
+            case .timedOut: return "Browser sign-in timed out. Try signing in again."
             }
         }
     }
@@ -32,7 +34,8 @@ public final class LoopbackCallbackServer: @unchecked Sendable {
 
     private var continuation: CheckedContinuation<String, Error>?
     private let lock = NSLock()
-    private var isFinished = false
+    private var result: Result<String, Error>?
+    private var hasWaiter = false
 
     private init(listener: NWListener, port: UInt16, expectedState: String, callbackPath: String) {
         self.listener = listener
@@ -47,7 +50,7 @@ public final class LoopbackCallbackServer: @unchecked Sendable {
         path: String = "/callback"
     ) async throws -> LoopbackCallbackServer {
         let params = NWParameters.tcp
-        params.allowLocalEndpointReuse = true
+        params.requiredInterfaceType = .loopback
         params.acceptLocalOnly = true
 
         let listener: NWListener
@@ -74,11 +77,15 @@ public final class LoopbackCallbackServer: @unchecked Sendable {
             listener.stateUpdateHandler = { state in
                 switch state {
                 case .ready:
-                    if resumed.trySet(), let boundPort = listener.port?.rawValue {
-                        cont.resume(returning: boundPort)
+                    guard resumed.trySet() else { return }
+                    if let port = listener.port?.rawValue {
+                        cont.resume(returning: port)
+                    } else {
+                        cont.resume(throwing: CallbackError.bindFailed("No port available."))
                     }
-                case .failed(let error):
+                case .waiting(let error), .failed(let error):
                     if resumed.trySet() {
+                        listener.cancel()
                         cont.resume(throwing: CallbackError.bindFailed(error.localizedDescription))
                     }
                 case .cancelled:
@@ -89,9 +96,20 @@ public final class LoopbackCallbackServer: @unchecked Sendable {
                     break
                 }
             }
+            server.queue.asyncAfter(deadline: .now() + 5) {
+                if resumed.trySet() {
+                    listener.cancel()
+                    cont.resume(throwing: CallbackError.bindFailed("Timed out."))
+                }
+            }
             listener.start(queue: server.queue)
         }
 
+        listener.stateUpdateHandler = nil
+        if Task.isCancelled {
+            server.cancel()
+            throw CancellationError()
+        }
         server.port = actualPort
         return server
     }
@@ -102,17 +120,29 @@ public final class LoopbackCallbackServer: @unchecked Sendable {
         }
     }
 
-    public func waitForCode() async throws -> String {
+    deinit { listener.cancel() }
+
+    public func waitForCode(timeout: TimeInterval = 300) async throws -> String {
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { cont in
                 lock.lock()
-                if isFinished {
+                guard !hasWaiter else {
                     lock.unlock()
                     cont.resume(throwing: CallbackError.cancelled)
                     return
                 }
-                self.continuation = cont
+                hasWaiter = true
+                // A browser with a remembered login can return before the UI calls wait.
+                if let result {
+                    lock.unlock()
+                    cont.resume(with: result)
+                    return
+                }
+                continuation = cont
                 lock.unlock()
+                queue.asyncAfter(deadline: .now() + min(max(timeout, 0), 3600)) { [weak self] in
+                    self?.finish(with: .failure(CallbackError.timedOut))
+                }
             }
         } onCancel: {
             self.cancel()
@@ -125,94 +155,73 @@ public final class LoopbackCallbackServer: @unchecked Sendable {
 
     private func finish(with result: Result<String, Error>) {
         lock.lock()
-        guard !isFinished else {
+        guard self.result == nil else {
             lock.unlock()
             return
         }
-        isFinished = true
+        self.result = result
         let cont = continuation
         continuation = nil
         lock.unlock()
-
         listener.cancel()
         cont?.resume(with: result)
     }
 
     private func handleConnection(_ connection: NWConnection) {
         connection.start(queue: queue)
-        connection.receive(minimumIncompleteLength: 1, maximumLength: 16_384) { [weak self] data, _, _, _ in
-            guard let self else {
+        queue.asyncAfter(deadline: .now() + 5) { [weak connection] in connection?.cancel() }
+        receiveRequestLine(connection, prefix: Data())
+    }
+
+    private func receiveRequestLine(_ connection: NWConnection, prefix: Data) {
+        let limit = 16_384
+        connection.receive(minimumIncompleteLength: 1, maximumLength: limit - prefix.count) {
+            [weak self] data, _, complete, error in
+            guard let self, let data, !data.isEmpty, error == nil else {
                 connection.cancel()
                 return
             }
-            guard let data, let requestText = String(data: data, encoding: .utf8),
-                  let firstLine = requestText.components(separatedBy: "\r\n").first else {
-                connection.cancel()
+            let request = prefix + data
+            guard let end = request.range(of: Data([13, 10])) else {
+                if request.count < limit && !complete {
+                    self.receiveRequestLine(connection, prefix: request)
+                } else {
+                    self.sendHTTP(connection, status: "400 Bad Request", body: "Invalid request.")
+                }
                 return
             }
+            let line = String(decoding: request[..<end.lowerBound], as: UTF8.self)
+            self.respond(to: line, on: connection)
+        }
+    }
 
-            let parts = firstLine.split(separator: " ")
-            guard parts.count >= 2 else {
-                connection.cancel()
-                return
-            }
-
-            let target = String(parts[1])
-            guard let components = URLComponents(string: "http://localhost\(target)") else {
-                connection.cancel()
-                return
-            }
-
-            if components.path != self.callbackPath {
-                self.sendHTTP(connection, status: "404 Not Found", body: "Not found")
-                return
-            }
-
-            let queryItems = components.queryItems ?? []
-            let queryMap = Dictionary(uniqueKeysWithValues: queryItems.compactMap { item in
-                item.value.map { (item.name, $0) }
-            })
-
-            if let errorMsg = queryMap["error_description"] ?? queryMap["error"] {
-                self.sendHTML(
-                    connection,
-                    title: "Sign-In Cancelled",
-                    heading: "ShadowTracker could not complete sign-in",
-                    detail: errorMsg
-                )
-                self.finish(with: .failure(CallbackError.authorizationDenied(errorMsg)))
-                return
-            }
-
-            guard queryMap["state"] == self.expectedState else {
-                self.sendHTML(
-                    connection,
-                    title: "Invalid Request",
-                    heading: "Sign-in state mismatch",
-                    detail: "Please return to ShadowTracker and try signing in again."
-                )
-                self.finish(with: .failure(CallbackError.invalidState))
-                return
-            }
-
-            guard let code = queryMap["code"], !code.isEmpty else {
-                self.sendHTML(
-                    connection,
-                    title: "Missing Code",
-                    heading: "No authorization code received",
-                    detail: "Please return to ShadowTracker and try again."
-                )
-                self.finish(with: .failure(CallbackError.missingCode))
-                return
-            }
-
-            self.sendHTML(
-                connection,
-                title: "Signed In",
-                heading: "Signed in to ShadowTracker",
-                detail: "Your account is being verified. You can close this browser tab."
-            )
-            self.finish(with: .success(code))
+    private func respond(to line: String, on connection: NWConnection) {
+        let parts = line.split(separator: " ")
+        guard parts.count == 3, parts[0] == "GET",
+              let url = URLComponents(string: String(parts[1])), url.scheme == nil,
+              url.host == nil, url.path == callbackPath else {
+            sendHTTP(connection, status: "404 Not Found", body: "Not found.")
+            return
+        }
+        let items = url.queryItems ?? []
+        func values(_ key: String) -> [URLQueryItem] { items.filter { $0.name == key } }
+        let states = values("state"), codes = values("code"), errors = values("error")
+        // Ignore unrelated tabs and malformed requests without ending a legitimate login.
+        guard states.count == 1, states.first?.value == expectedState,
+              codes.count + errors.count == 1 else {
+            sendHTTP(connection, status: "400 Bad Request", body: "Invalid sign-in request. Return to ShadowTracker.")
+            return
+        }
+        if !errors.isEmpty {
+            sendHTML(connection, title: "Sign-In Cancelled", heading: "Sign-in was not approved",
+                     detail: "Return to ShadowTracker to try again.")
+            finish(with: .failure(CallbackError.authorizationDenied("Authorization was not granted.")))
+        } else if let code = codes.first?.value, !code.isEmpty {
+            sendHTML(connection, title: "Return to ShadowTracker", heading: "Approval received",
+                     detail: "Return to ShadowTracker to check account verification. You can close this tab.")
+            finish(with: .success(code))
+        } else {
+            sendHTTP(connection, status: "400 Bad Request", body: "Missing code. Return to ShadowTracker.")
         }
     }
 
@@ -232,7 +241,7 @@ public final class LoopbackCallbackServer: @unchecked Sendable {
 
     private func sendHTTP(_ connection: NWConnection, status: String, contentType: String = "text/plain", body: String) {
         let bodyData = Data(body.utf8)
-        let header = "HTTP/1.1 \(status)\r\nContent-Type: \(contentType)\r\nContent-Length: \(bodyData.count)\r\nConnection: close\r\n\r\n"
+        let header = "HTTP/1.1 \(status)\r\nContent-Type: \(contentType)\r\nContent-Length: \(bodyData.count)\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'\r\nConnection: close\r\n\r\n"
         var response = Data(header.utf8)
         response.append(bodyData)
         connection.send(content: response, completion: .contentProcessed { _ in
