@@ -235,7 +235,8 @@ public final class UsageHistoryStore: @unchecked Sendable {
         into history: inout [UUID: [UsageSample]],
         persist: Bool = true,
         seriesSource: Data? = nil,
-        seriesIdentity: Data? = nil
+        seriesIdentity: Data? = nil,
+        windowUsage: [String: Double]? = nil
     ) {
         let cutoff = now.addingTimeInterval(-48 * 3600)
         var series = history[accountID] ?? []
@@ -243,9 +244,11 @@ public final class UsageHistoryStore: @unchecked Sendable {
         var sample = UsageSample(timestamp: now, primaryUsedPercent: usedPercent, paceZone: paceZone)
         sample.seriesSource = seriesSource
         sample.seriesIdentity = seriesIdentity
+        sample.windowUsage = windowUsage
         if let last = series.indices.last {
             series[last].seriesSource = nil
             series[last].seriesIdentity = nil
+            series[last].windowUsage = nil
         }
         // Keep the newest reading in each 20-minute interval. Rolling the last
         // timestamp forward every minute used to erase long stretches of steady use.

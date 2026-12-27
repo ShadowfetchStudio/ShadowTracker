@@ -481,3 +481,139 @@ extension SeriesRecoveryTests {
         XCTAssertLessThan(reason.count, 60)
     }
 }
+
+extension SeriesRecoveryTests {
+    // CX29. An expired window can coincidentally match the last chart point.
+    // An unrelated, still-live window must not change at the same capture time.
+    func testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption() async throws {
+        enum Gap: CaseIterable { case invalid, removed, cacheLost }
+        for mode in [MenuBarStyle.iconAndPinned, .iconAndLowest] {
+            for gap in Gap.allCases {
+                for fastExpired in [true, false] {
+                    let fixture = try exportFixture()
+                    let file = fixture.root.appendingPathComponent(ClaudeProbe.usageFileName)
+                    let now = Int(Date().timeIntervalSince1970)
+                    func emit(_ weekly: Int, delta: Int = 0) throws {
+                        let data: [String: Any] = [
+                            "captured_at": now - 120 + delta,
+                            "rate_limits": [
+                                "five_hour": ["used_percentage": 38, "resets_at": now + (fastExpired ? -60 : 3600)],
+                                "seven_day": ["used_percentage": weekly, "resets_at": now + 7200]
+                            ]
+                        ]
+                        try JSONSerialization.data(withJSONObject: data).write(to: file, options: .atomic)
+                    }
+                    let initial = fixture.open()
+                    initial.settings.menuBarStyle = mode
+                    try emit(38)
+                    await initial.refreshAll()
+                    XCTAssertEqual(initial.menuBarSummary.label, "62%")
+                    switch gap {
+                    case .invalid:
+                        try Data("invalid".utf8).write(to: file)
+                        await initial.refreshAll()
+                    case .removed:
+                        try FileManager.default.removeItem(at: file)
+                        await initial.refreshAll()
+                    case .cacheLost: break
+                    }
+                    initial.stop()
+                    if gap == .cacheLost { try FileManager.default.removeItem(at: fixture.cache) }
+                    try emit(24)
+                    let conflict = fixture.open()
+                    await conflict.refreshAll()
+                    XCTAssertNil(conflict.menuBarSummary.label)
+                    conflict.stop()
+                    for _ in 0..<2 {
+                        let reopened = fixture.open()
+                        XCTAssertNil(reopened.menuBarSummary.label)
+                        XCTAssertEqual(reopened.history[fixture.profile.id]?.last?.primaryUsedPercent, 38)
+                        reopened.stop()
+                    }
+                    let restored = fixture.open()
+                    try emit(38)
+                    await restored.refreshAll()
+                    XCTAssertEqual(restored.menuBarSummary.label, "62%")
+                    try emit(46, delta: 1)
+                    await restored.refreshAll()
+                    XCTAssertEqual(restored.menuBarSummary.label, "54%")
+                    restored.stop()
+                    let final = fixture.open()
+                    XCTAssertEqual(final.menuBarSummary.label, "54%")
+                    final.stop()
+                }
+            }
+        }
+    }
+}
+
+extension SeriesRecoveryTests {
+    // REL-33. A newer active sample can reach disk while a previous inactive
+    // response is still cached. The older plan status is no longer reliable.
+    func testReactivatedMuseDoesNotReopenAnEarlierInactivePlan() throws {
+        for source in [AuthSource.webSession(keychainAccount: "websession-muse-\(UUID())"),
+                       .manualToken(keychainAccount: "account-muse-\(UUID())")] {
+            for offset in [-59.75, 0, 1] {
+                let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+                addTeardownBlock { try FileManager.default.removeItem(at: root) }
+                let row = AccountProfile(provider: .muse, label: "Work", authSource: source)
+                let profiles = ProfileStore(baseDirectory: root)
+                try profiles.saveProfiles([row])
+                let disk = UsageHistoryStore(baseDirectory: root)
+                let time = Date().addingTimeInterval(-10)
+                let inactive = UsageSnapshot(accountID: row.id, provider: .muse,
+                                             state: .localOnly(reason: "No active subscription"),
+                                             fetchedAt: time.addingTimeInterval(offset))
+                let active = UsageSample(timestamp: time, primaryUsedPercent: 91, paceZone: .critical)
+                XCTAssertTrue(disk.saveCachedSnapshots([row.id: inactive]))
+                XCTAssertTrue(disk.saveHistory([row.id: [active]]))
+                for _ in 0..<2 {
+                    let engine = UsageMonitorEngine(profileStore: profiles, historyStore: disk, probes: [:],
+                                                    deleteToken: { _ in XCTFail("Unexpected credential operation"); return false })
+                    let snapshot = try XCTUnwrap(engine.snapshots[row.id])
+                    if offset > 0 {
+                        XCTAssertEqual(snapshot.state, inactive.state)
+                    } else if case .error(let message) = snapshot.state {
+                        XCTAssertTrue(message.contains("Refresh"))
+                    } else {
+                        XCTFail("Superseded inactive plan displayed after interrupted reactivation")
+                    }
+                    XCTAssertEqual(engine.history[row.id]?.last?.primaryUsedPercent, 91)
+                    engine.stop()
+                }
+            }
+        }
+    }
+}
+
+extension SeriesRecoveryTests {
+    func testSampleSerializationPreservesEveryOptionalFieldAndLegacyShape() throws {
+        let bytes = Data(repeating: 42, count: 32)
+        let encoder = JSONEncoder()
+        let decoder = JSONDecoder()
+        encoder.dateEncodingStrategy = .iso8601
+        decoder.dateDecodingStrategy = .iso8601
+        for zone in [PaceZone.healthy, .warning, .critical] {
+            for mask in 0..<32 {
+                var point = UsageSample(timestamp: Date(timeIntervalSince1970: 1_790_000_000),
+                                        primaryUsedPercent: 61.5, paceZone: zone)
+                if mask & 1 != 0 { point.observationFraction = 0.125 }
+                if mask & 2 != 0 { point.seriesSource = bytes }
+                if mask & 4 != 0 { point.seriesIdentity = bytes }
+                if mask & 8 != 0 {
+                    point.recoveryOwner = .init(provider: .antigravity, identifier: "owner@example.test",
+                                                selector: "Org", sourceFingerprint: bytes)
+                }
+                if mask & 16 != 0 { point.windowUsage = ["session": 61.5, "weekly": 49] }
+                let data = try encoder.encode(point)
+                let restored = try decoder.decode(UsageSample.self, from: data)
+                XCTAssertEqual(restored, point)
+                if mask == 0 {
+                    let object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+                    XCTAssertEqual(Set(object.keys), ["timestamp", "primaryUsedPercent", "paceZone"])
+                    XCTAssertEqual(object["paceZone"] as? String, zone.rawValue)
+                }
+            }
+        }
+    }
+}

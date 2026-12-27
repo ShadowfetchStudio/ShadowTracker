@@ -390,12 +390,22 @@ public final class UsageMonitorEngine: ObservableObject {
         return sample?.seriesIdentity == identityFingerprint(for: profile)
     }
 
+    // Keep only provider window identifiers and amounts. The Claude
+    // helper may report just one of its two limits at any given instant.
+    private static func windowUsage(_ item: UsageSnapshot) -> [String: Double]? {
+        guard item.windows.count > 1 || item.provider == .claude else { return nil }
+        return Dictionary(item.windows.map { ($0.id, $0.usedPercent) }, uniquingKeysWith: max)
+    }
+
     // Failed probes replace the snapshot but do not invalidate the last
     // confirmed observation. A different window can become primary when
     // a shorter limit resets before the first read or between checks.
     private func inconsistentReading(_ item: UsageSnapshot, for profile: AccountProfile,
                                      latest: UsageSample?) -> UsageSnapshot? {
-        guard item.state == .ok else { return nil }
+        let inactive: Bool
+        if case .localOnly = item.state, item.provider == .muse { inactive = true }
+        else if item.state == .ok { inactive = false }
+        else { return nil }
         var known = latest
         let id = profile.id
         if cacheNeedsReload, let held = withheldHistory[id]?.last,
@@ -404,16 +414,25 @@ public final class UsageMonitorEngine: ObservableObject {
             known = held
         }
         guard let known, known.timestamp >= item.fetchedAt else { return nil }
-        let now = Date()
-        guard let window = item.currentWindow(now: now) else { return nil }
-        // A legacy cache may round a capture down to the whole second.
-        if known.timestamp.timeIntervalSince(item.fetchedAt) < 1 {
-            let used = known.primaryUsedPercent
-            if used == window.usedPercent { return nil }
-            // The trend can still describe the higher, now expired window.
-            if used > window.usedPercent, item.windows.contains(where: {
-                $0.usedPercent == used && !$0.isCurrent(now: now)
-            }) { return nil }
+        // An inactive plan is authoritative only if it postdates the
+        // active reading. An interrupted cache update can leave both.
+        if !inactive {
+            let now = Date()
+            guard let window = item.currentWindow(now: now) else { return nil }
+            // A legacy cache may round a capture down to the whole second.
+            if known.timestamp.timeIntervalSince(item.fetchedAt) < 1 {
+                if let values = known.windowUsage {
+                    if values == Self.windowUsage(item) { return nil }
+                } else {
+                    // Earlier formats saved only the peak. Preserve compatible
+                    // snapshots, including a peak that has since reset.
+                    let used = known.primaryUsedPercent
+                    if used == window.usedPercent { return nil }
+                    if used > window.usedPercent, item.windows.contains(where: {
+                        $0.usedPercent == used && !$0.isCurrent(now: now)
+                    }) { return nil }
+                }
+            }
         }
         var waiting = item
         // A conflict says nothing about the user's subscription. Only the
@@ -602,8 +621,10 @@ public final class UsageMonitorEngine: ObservableObject {
             // A status line can export twice in one second. A conflicting
             // value at the same capture time cannot advance the trend.
             if self.startsSeparateSeries(result, for: current) {
-                self.history[current.id] = nil
-                self.pendingHistoryWrite = true
+                if self.history[current.id] != nil {
+                    self.history[current.id] = nil
+                    self.pendingHistoryWrite = true
+                }
             } else if result.state == .ok, let saved = self.snapshots[current.id],
                saved.fetchedAt >= result.fetchedAt, saved.hasCurrentUsage() {
                 result = saved
@@ -711,7 +732,8 @@ public final class UsageMonitorEngine: ObservableObject {
                 into: &history,
                 persist: false,
                 seriesSource: recovery == nil ? checkedSources[id] : nil,
-                seriesIdentity: recovery == nil && checkedSources[id] != nil ? identityFingerprint(for: resolved) : nil
+                seriesIdentity: recovery == nil && checkedSources[id] != nil ? identityFingerprint(for: resolved) : nil,
+                windowUsage: Self.windowUsage(snapshot)
             )
             if let recovery, let index = history[id]?.indices.last {
                 history[id]?[index].recoveryOwner = recovery

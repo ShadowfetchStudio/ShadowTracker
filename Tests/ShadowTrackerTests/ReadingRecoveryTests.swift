@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import XCTest
 @testable import ShadowTrackerCore
@@ -1245,5 +1246,29 @@ extension ReadingRecoveryTests {
                 }
             }
         }
+    }
+}
+
+extension ReadingRecoveryTests {
+    // An unbound account with no prior readings has nothing to clear.
+    // The first visible change should contain its verified observation.
+    func testFirstEmailPublishesTheNewReadingWithoutClearingAbsentHistory() async throws {
+        var profile = a
+        profile.accountIdentifier = nil
+        let root = try seed([profile])
+        let disk = UsageHistoryStore(baseDirectory: root)
+        XCTAssertTrue(disk.saveHistory([:]))
+        XCTAssertTrue(disk.saveCachedSnapshots([:]))
+        let engine = open(root, probe: Probe(observedEmail: "work@example.test"))
+        var changes = [[Double]]()
+        let observations = engine.$history.dropFirst().sink { map in
+            changes.append(map[profile.id]?.map(\.primaryUsedPercent) ?? [])
+        }
+        await engine.refreshAll()
+        engine.stop()
+        observations.cancel()
+        XCTAssertEqual(changes, [[42]])
+        XCTAssertEqual(try ProfileStore(baseDirectory: root).readProfiles().first?.accountIdentifier, "work@example.test")
+        XCTAssertEqual(open(root).history[profile.id]?.last?.primaryUsedPercent, 42)
     }
 }
