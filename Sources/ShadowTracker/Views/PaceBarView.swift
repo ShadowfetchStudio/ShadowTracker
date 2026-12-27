@@ -1,97 +1,77 @@
 import ShadowTrackerCore
 import SwiftUI
 
-/// Control Center-inspired quota bar with an even-pace reference tick and monospaced countdown.
 struct PaceBarView: View {
     let window: QuotaWindow
     let percentageMode: DisplayPercentageMode
     let now: Date
-
-    private var assessment: PaceAssessment {
-        PaceCalculator.assess(window: window, now: now)
-    }
-
-    private var barColor: Color {
-        ProviderTheme.paceColor(for: assessment.zone)
-    }
-
-    private var primaryPercentText: String {
-        switch percentageMode {
-        case .remaining:
-            return "\(Int(round(window.remainingPercent)))% left"
-        case .used:
-            return "\(Int(round(window.usedPercent)))% used"
-        }
-    }
-
-    private var resetText: String? {
-        PaceCalculator.formatResetCountdown(to: window.resetsAt, now: now)
-    }
+    let isHistorical: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        let value = QuotaPresentation(window: window, mode: percentageMode, now: now)
+        let dimmed = isHistorical || value.isExpired
+        let color = dimmed ? Color.secondary : ProviderTheme.paceColor(for: value.zone)
+        VStack(alignment: .leading, spacing: 5) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(window.title)
-                    .font(.system(size: 11.5, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-
-                if let detail = window.detail, !detail.isEmpty {
-                    Text("· \(detail)")
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(.tertiary)
-                        .lineLimit(1)
-                }
-
-                Spacer(minLength: 4)
-
-                if let resetText {
-                    HStack(spacing: 2.5) {
-                        Image(systemName: "arrow.clockwise")
-                            .font(.system(size: 8.5, weight: .semibold))
-                        Text(resetText)
+                    .font(.callout.weight(.medium))
+                    .lineLimit(2)
+                Spacer(minLength: 0)
+                if let reset = value.reset {
+                    HStack(spacing: 3) {
+                        if !value.isExpired {
+                            Image(systemName: "clock").imageScale(.small)
+                        }
+                        Text(reset)
                     }
-                    .font(.system(size: 10.5, weight: .medium, design: .rounded).monospacedDigit())
-                    .foregroundStyle(resetColor)
+                    .font(.caption)
+                    .foregroundStyle(.primary.opacity(0.86))
+                    .help(window.resetsAt?.formatted(date: .abbreviated, time: .shortened) ?? reset)
+                    .fixedSize()
                 }
-
-                Text(primaryPercentText)
-                    .font(.system(size: 11.5, weight: .semibold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(assessment.zone == .healthy ? Color.primary : barColor)
-                    .frame(minWidth: 52, alignment: .trailing)
+                Text(value.label)
+                    .font(.body.weight(.semibold))
+                    .frame(minWidth: 60, alignment: .trailing)
+                    .fixedSize()
             }
-
-            GeometryReader { geo in
-                let width = max(geo.size.width, 1)
-                let fillFraction = min(max(window.usedPercent / 100.0, 0), 1)
-
+            .monospacedDigit()
+            GeometryReader { bounds in
+                let width = max(0, bounds.size.width)
                 ZStack(alignment: .leading) {
-                    Capsule(style: .continuous)
-                        .fill(Color.primary.opacity(0.09))
-
-                    Capsule(style: .continuous)
-                        .fill(barColor.gradient)
-                        .frame(width: max(fillFraction > 0 ? 4 : 0, width * fillFraction))
-
-                    // Delicate vertical even-pace marker
-                    if let expected = assessment.expectedUsedPercent, expected > 2, expected < 98 {
-                        RoundedRectangle(cornerRadius: 1)
-                            .fill(Color.primary.opacity(0.55))
-                            .frame(width: 1.5, height: 10)
-                            .offset(x: width * (expected / 100.0) - 0.75)
-                            .help("Even pace target: \(Int(round(expected)))% used")
+                    Capsule().fill(.primary.opacity(0.10))
+                    Capsule().fill(color)
+                        .frame(width: width * value.percent / 100)
+                    if let expected = value.expected, !dimmed, (2...98).contains(expected) {
+                        Capsule().fill(.primary)
+                            .frame(width: 2, height: 10)
+                            .offset(x: width * expected / 100 - 1)
+                            .help("Even pace · \(QuotaPresentation.number(expected)) \(percentageMode == .remaining ? "left" : "used")")
                     }
                 }
+                .frame(height: 6)
             }
             .frame(height: 6)
+            if window.detail?.isEmpty == false || (!dimmed && value.status != nil) {
+                HStack(spacing: 5) {
+                    if let status = value.status, !dimmed {
+                        Image(systemName: value.zone == .critical ? "exclamationmark.triangle.fill" : "gauge.with.dots.needle.67percent")
+                            .foregroundStyle(color)
+                        Text(status).fontWeight(.medium)
+                    }
+                    if let detail = window.detail, !detail.isEmpty {
+                        Spacer(minLength: 0)
+                        Text(detail).foregroundStyle(.primary.opacity(0.86))
+                    }
+                }
+                .font(.caption)
+            }
         }
-    }
-
-    private var resetColor: Color {
-        guard let resetsAt = window.resetsAt else { return .secondary }
-        let remaining = resetsAt.timeIntervalSince(now)
-        if remaining < 3600 { return Color(nsColor: .systemRed) }
-        if remaining < 6 * 3600 { return Color(nsColor: .systemOrange) }
-        return .secondary
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isStaticText)
+        .accessibilityLabel(window.title)
+        .accessibilityValue([dimmed ? "Last reading" : nil, value.label, dimmed ? nil : value.status,
+                             dimmed ? nil : value.expected.map { "Even pace \(QuotaPresentation.number($0)) \(percentageMode == .remaining ? "left" : "used")" },
+                             window.detail, value.reset.map { value.isExpired ? $0 : "Resets in \($0)" }]
+            .compactMap { $0 }.joined(separator: ", "))
     }
 }

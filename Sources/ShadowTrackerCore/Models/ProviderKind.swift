@@ -54,7 +54,7 @@ public enum ProviderKind: String, CaseIterable, Codable, Sendable, Identifiable 
     public var authSourceHint: String {
         switch self {
         case .codex: return "Directory containing auth.json (e.g. ~/.codex or ~/.codex-work)"
-        case .claude: return "Directory containing .credentials.json (e.g. ~/.claude) or Keychain"
+        case .claude: return "Folder containing shadowtracker-usage.json from the Claude Code status line"
         case .antigravity: return "Path to credentials.json, account email, or macOS Keychain"
         case .grok: return "Directory containing auth.json (e.g. ~/.grok or ~/.grok-work)"
         case .muse: return "CLI profile home directory for `muse usage --json`"
@@ -100,4 +100,8 @@ public enum ProviderKind: String, CaseIterable, Codable, Sendable, Identifiable 
         case .muse: return "muse login"
         }
     }
+}
+
+public extension ProviderKind {
+    var usesLocalUsage: Bool { self == .antigravity || self == .claude }
 }

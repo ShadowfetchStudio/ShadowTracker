@@ -37,11 +37,14 @@ public struct AccountSetupDraft {
         isEnabled = existing?.isEnabled ?? true
         switch existing?.authSource {
         case nil: source = .browser
-        case .webSession where kind != .antigravity: source = .browser
         case .autoDetect: source = .local
         case .customDirectory(let path):
             source = .folder
             folder = path
+        case _ where kind == .claude:
+            // Legacy credentials stay untouched until a status-line reading is verified.
+            source = .local
+        case .webSession where kind != .antigravity: source = .browser
         case .multiAccountFile(let path, let key) where kind == .antigravity:
             source = .cockpit
             cockpitFile = path
@@ -57,6 +60,7 @@ public struct AccountSetupDraft {
     }
 
     public var sources: [Source] {
+        if provider == .claude { return [.local, .folder] }
         var choices: [Source] = provider == .antigravity ? [.local, .cockpit] : [.browser, .local]
         choices.append(.folder)
         if provider == .muse { choices.append(.cli) }
@@ -74,7 +78,7 @@ public struct AccountSetupDraft {
             label = Self.suggestedLabel(kind, profiles: profiles)
         }
         provider = kind
-        source = kind == .antigravity ? .local : .browser
+        source = kind == .antigravity || kind == .claude ? .local : .browser
         folder = ""
         accountKey = ""
         executable = ""
@@ -82,12 +86,13 @@ public struct AccountSetupDraft {
     }
 
     public var hasStoredToken: Bool {
+        guard provider != .claude else { return false }
         if case .manualToken(let key) = original?.authSource { return !key.isEmpty }
         return false
     }
 
     public var requiresBrowser: Bool {
-        guard source == .browser else { return false }
+        guard source == .browser, sources.contains(.browser) else { return false }
         if case .webSession(let key) = original?.authSource { return key.isEmpty }
         return true
     }
@@ -142,9 +147,23 @@ public struct AccountSetupDraft {
         return nil
     }
 
+    /// This is shown to the user for their Claude Code configuration. The app never runs it.
+    public func statusLineCommand(helper: URL) -> String? {
+        guard provider == .claude, sources.contains(source), helper.isFileURL else { return nil }
+        func quote(_ value: String) -> String {
+            "'" + value.replacingOccurrences(of: "'", with: "'\\''") + "'"
+        }
+        var command = "python3 " + quote(helper.path)
+        if source == .folder {
+            guard folder.isAbsolute else { return nil }
+            command += " --directory " + quote(ProbeUtilities.expandPath(folder.trimmed))
+        }
+        return command
+    }
+
     public func profile() -> AccountProfile {
         let auth: AuthSource
-        switch source {
+        switch sources.contains(source) ? source : .local {
         case .browser:
             if case .webSession = original?.authSource, let original { auth = original.authSource }
             else { auth = .webSession(keychainAccount: WebSessionPayload.keychainAccount(for: id)) }

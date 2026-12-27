@@ -3,6 +3,7 @@ import Foundation
 /// Persists multi-account profiles and user settings atomically to Application Support.
 public final class ProfileStore: @unchecked Sendable {
     public let baseDirectory: URL
+    private let appOwnedDirectory: Bool
     private let profilesURL: URL
     private let settingsURL: URL
     private let encoder: JSONEncoder
@@ -10,6 +11,7 @@ public final class ProfileStore: @unchecked Sendable {
     private let lock = NSLock()
 
     public init(baseDirectory: URL? = nil) {
+        appOwnedDirectory = baseDirectory == nil
         if let baseDirectory {
             self.baseDirectory = baseDirectory
         } else {
@@ -83,6 +85,9 @@ public final class ProfileStore: @unchecked Sendable {
     private func write<T: Encodable>(_ value: T, at url: URL) throws {
         try FileManager.default.createDirectory(at: baseDirectory, withIntermediateDirectories: true,
                                                 attributes: [.posixPermissions: 0o700])
+        if appOwnedDirectory {
+            try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: baseDirectory.path)
+        }
         try encoder.encode(value).write(to: url, options: .atomic)
     }
 }

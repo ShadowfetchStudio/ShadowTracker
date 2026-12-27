@@ -108,10 +108,10 @@ final class ProviderSafetyTests: XCTestCase {
         XCTAssertNil(ProbeCredentials.bearer("Bearer abc"))
     }
 
-    func testDraftManualTokensReachAllFiveUsageParsersWithoutKeychainOrCLI() async {
+    func testDraftManualTokensReachSupportedParsersWithoutKeychainOrCLI() async {
         let session = makeSession()
         defer { session.invalidateAndCancel() }
-        let probes: [any ProviderProbe] = [CodexProbe(), ClaudeProbe(), GrokProbe(), MuseProbe(), AntigravityProbe()]
+        let probes: [any ProviderProbe] = [CodexProbe(), GrokProbe(), MuseProbe(), AntigravityProbe()]
         for probe in probes {
             let profile = AccountProfile(provider: probe.kind, label: "Test", authSource: .manualToken(keychainAccount: ""))
             let credential = ProbeCredentials.manualToken(id: profile.id, provider: profile.provider, token: "offline-fixture")
@@ -173,7 +173,7 @@ final class ProviderSafetyTests: XCTestCase {
         try Data(#"{"access_token":"offline-fixture","email":"one@example.org"}"#.utf8).write(to: file)
         let session = makeSession()
         defer { session.invalidateAndCancel() }
-        let probes: [any ProviderProbe] = [CodexProbe(), ClaudeProbe(), GrokProbe(), AntigravityProbe()]
+        let probes: [any ProviderProbe] = [CodexProbe(), GrokProbe(), AntigravityProbe()]
         await ProbeUtilities.$scopedSession.withValue(session) {
             for probe in probes {
                 var profile = AccountProfile(provider: probe.kind, label: "Legacy")
@@ -186,7 +186,7 @@ final class ProviderSafetyTests: XCTestCase {
         }
     }
 
-    func testLegacyClaudeUsesSelectedOrganizationAndGrokRequiresBearer() async {
+    func testLegacyClaudeAndGrokCookiesAreRejected() async {
         let session = makeSession()
         defer { session.invalidateAndCancel() }
         let probes: [any ProviderProbe] = [ClaudeProbe(), GrokProbe()]
@@ -197,12 +197,7 @@ final class ProviderSafetyTests: XCTestCase {
                 let result = await ProbeCredentials.$draft.withValue(.webSession(id: profile.id, provider: profile.provider, payload: payload)) {
                     await probe.fetchUsage(for: profile)
                 }
-                if probe.kind == .claude {
-                    XCTAssertEqual(result.state, .ok)
-                    XCTAssertEqual(result.sourceLabel, "Claude Web")
-                } else {
-                    guard case .authRequired = result.state else { return XCTFail("Cookie reused as bearer") }
-                }
+                guard case .authRequired = result.state else { return XCTFail("Legacy cookie reused") }
             }
         }
     }
@@ -250,16 +245,12 @@ private final class FixtureProtocol: URLProtocol {
 
     override func startLoading() {
         let auth = request.value(forHTTPHeaderField: "Authorization") ?? ""
-        let cookie = request.value(forHTTPHeaderField: "Cookie")
-        let legacy = request.url?.host == "claude.ai" && request.url?.path.hasSuffix("/usage") == true
-            && cookie == "session=offline-fixture" && auth.isEmpty
-        let status = auth == "Bearer offline-fixture" || legacy ? 200 : Int(auth.split(separator: "-").last ?? "") ?? 401
+        let status = auth == "Bearer offline-fixture" ? 200 : Int(auth.split(separator: "-").last ?? "") ?? 401
         let data: String
         if status != 200 { data = #"{"error":"private-error"}"# }
         else {
             switch request.url?.host {
             case "chatgpt.com": data = #"{"rate_limit":{"primary_window":{"used_percent":25}}}"#
-            case "api.anthropic.com", "claude.ai": data = #"{"five_hour":{"utilization":25}}"#
             case "daily-cloudcode-pa.googleapis.com": data = #"{"models":{"gemini":{"quotaInfo":{"remainingFraction":0.75}}}}"#
             case "api.meta.ai": data = #"{"subs_usage":{"weekly":{"used_percent":25}}}"#
             case "cli-chat-proxy.grok.com": data = #"{"weekly":{"used_percent":25}}"#

@@ -12,7 +12,7 @@ final class ShadowTrackerAppDelegate: NSObject, NSApplicationDelegate {
         let delegate = ShadowTrackerAppDelegate()
         app.delegate = delegate
         app.setActivationPolicy(.accessory)
-        app.run()
+        withExtendedLifetime(delegate) { app.run() }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -21,6 +21,9 @@ final class ShadowTrackerAppDelegate: NSObject, NSApplicationDelegate {
         self.engine = engine
         self.statusBarController = controller
         engine.start()
+        if engine.profiles.isEmpty {
+            Task { @MainActor in controller.showDashboard() }
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {

@@ -3,8 +3,16 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP_NAME="ShadowTracker"
-DIST_DIR="$ROOT/dist"
-APP_BUNDLE="$DIST_DIR/$APP_NAME.app"
+DIST_DIR="${SHADOWTRACKER_DIST:-$ROOT/dist}"
+mkdir -p "$DIST_DIR"
+FINAL_BUNDLE="$DIST_DIR/$APP_NAME.app"
+if [[ -e "$FINAL_BUNDLE" || -L "$FINAL_BUNDLE" ]]; then
+  echo "Set SHADOWTRACKER_DIST to an empty output directory to preserve the existing bundle." >&2
+  exit 1
+fi
+STAGE="$(mktemp -d "$DIST_DIR/.shadowtracker.XXXXXXXX")"
+trap 'rm -rf "$STAGE"' EXIT
+APP_BUNDLE="$STAGE/$APP_NAME.app"
 CONTENTS="$APP_BUNDLE/Contents"
 MACOS_DIR="$CONTENTS/MacOS"
 RESOURCES_DIR="$CONTENTS/Resources"
@@ -19,15 +27,14 @@ if [[ ! -x "$BIN_PATH" ]]; then
   exit 1
 fi
 
-rm -rf "$APP_BUNDLE"
 mkdir -p "$MACOS_DIR" "$RESOURCES_DIR"
 cp "$BIN_PATH" "$MACOS_DIR/$APP_NAME"
 
 # Generate AppIcon.icns from master artwork
-ICONSET_TMP="$(mktemp -d)/AppIcon.iconset"
-swift "$ROOT/Scripts/render-icon.swift" "$ROOT/Resources/AppIcon-source.jpg" "$ICONSET_TMP" "$ROOT/Resources/AppIcon.png"
+ICONSET_TMP="$STAGE/AppIcon.iconset"
+swift "$ROOT/Scripts/render-icon.swift" "$ROOT/Resources/AppIcon-source.jpg" "$ICONSET_TMP"
 iconutil -c icns "$ICONSET_TMP" -o "$RESOURCES_DIR/AppIcon.icns"
-rm -rf "$(dirname "$ICONSET_TMP")"
+cp "$ROOT/Scripts/claude-statusline.py" "$RESOURCES_DIR/"
 
 cat > "$CONTENTS/Info.plist" << 'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -64,6 +71,10 @@ cat > "$CONTENTS/Info.plist" << 'PLIST'
 </plist>
 PLIST
 
-codesign --force --deep --sign - "$APP_BUNDLE" 2>/dev/null || true
+plutil -lint "$CONTENTS/Info.plist"
+codesign --force --options runtime --sign - "$APP_BUNDLE"
+codesign --verify --strict --verbose=2 "$APP_BUNDLE"
 
-echo "Built native macOS app bundle: $APP_BUNDLE"
+mv -n "$APP_BUNDLE" "$FINAL_BUNDLE"
+[[ ! -e "$APP_BUNDLE" ]] || exit 1
+echo "Built local ad hoc macOS app bundle: $FINAL_BUNDLE"

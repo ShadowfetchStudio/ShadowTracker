@@ -8,8 +8,14 @@ public final class UsageHistoryStore: @unchecked Sendable {
     private let encoder: JSONEncoder
     private let decoder: JSONDecoder
     private let lock = NSLock()
+    private let didSaveHistory: (@Sendable () -> Void)?
 
-    public init(baseDirectory: URL? = nil) {
+    public convenience init(baseDirectory: URL? = nil) {
+        self.init(baseDirectory: baseDirectory, didSaveHistory: nil)
+    }
+
+    init(baseDirectory: URL?, didSaveHistory: (@Sendable () -> Void)?) {
+        self.didSaveHistory = didSaveHistory
         if let baseDirectory {
             self.baseDirectory = baseDirectory
         } else {
@@ -33,19 +39,54 @@ public final class UsageHistoryStore: @unchecked Sendable {
         (try? readCachedSnapshots()) ?? [:]
     }
 
+    private struct SnapshotCache: Codable {
+        let format: Int
+        let readings: [UsageSnapshot]
+    }
+
     func readCachedSnapshots() throws -> [UUID: UsageSnapshot] {
         lock.lock()
         defer { lock.unlock() }
-        let array = try read([UsageSnapshot].self, at: cacheURL) ?? []
-        // An interrupted migration or duplicate entry must not crash launch.
-        return Dictionary(array.map { ($0.accountID, $0) }, uniquingKeysWith: {
+        let data: Data
+        do { data = try Data(contentsOf: cacheURL) }
+        catch CocoaError.fileReadNoSuchFile { return [:] }
+        let safe: [UsageSnapshot]
+        let legacy: Bool
+        if let cache = try? decoder.decode(SnapshotCache.self, from: data) {
+            guard cache.format == 2 else { throw CocoaError(.fileReadCorruptFile) }
+            safe = cache.readings
+            legacy = false
+        } else {
+            safe = try decoder.decode([UsageSnapshot].self, from: data).map(Self.redacted)
+            legacy = true
+        }
+        let unique = Dictionary(safe.map { ($0.accountID, $0) }, uniquingKeysWith: {
             $0.fetchedAt >= $1.fetchedAt ? $0 : $1
         })
+        if legacy || unique.count != safe.count {
+            try writeLocked(SnapshotCache(format: 2, readings: Array(unique.values)), at: cacheURL)
+        }
+        return unique
+    }
+
+    // Old versions stored raw HTTP and CLI diagnostics. Keep the state and
+    // timestamp but never trust an old message as displayable text.
+    private static func redacted(_ value: UsageSnapshot) -> UsageSnapshot {
+        var result = value
+        switch value.state {
+        case .authRequired: result.state = .authRequired(message: "Check this account’s connection.")
+        case .error: result.state = .error(message: "The last usage check failed. Try refreshing.")
+        case .localOnly:
+            result.state = .localOnly(reason: "Waiting for a current reading.")
+            if value.provider == .codex { result.windows = [] }
+        case .ok: break
+        }
+        return result
     }
 
     @discardableResult
     public func saveCachedSnapshots(_ snapshots: [UUID: UsageSnapshot]) -> Bool {
-        write(Array(snapshots.values), at: cacheURL)
+        write(SnapshotCache(format: 2, readings: Array(snapshots.values)), at: cacheURL)
     }
 
     public func loadHistory() -> [UUID: [UsageSample]] {
@@ -64,6 +105,8 @@ public final class UsageHistoryStore: @unchecked Sendable {
                 if !recent.isEmpty { result[id] = Array(recent.suffix(144)) }
             }
         }
+        let filtered = Self.keyed(result)
+        if filtered != raw { try writeLocked(filtered, at: historyURL) }
         return result
     }
 
@@ -92,8 +135,13 @@ public final class UsageHistoryStore: @unchecked Sendable {
 
     @discardableResult
     public func saveHistory(_ history: [UUID: [UsageSample]]) -> Bool {
-        let keyed = Dictionary(uniqueKeysWithValues: history.map { ($0.key.uuidString, $0.value) })
-        return write(keyed, at: historyURL)
+        guard write(Self.keyed(history), at: historyURL) else { return false }
+        didSaveHistory?()
+        return true
+    }
+
+    private static func keyed(_ history: [UUID: [UsageSample]]) -> [String: [UsageSample]] {
+        Dictionary(uniqueKeysWithValues: history.map { ($0.key.uuidString, $0.value) })
     }
 
     private func read<T: Decodable>(_ type: T.Type, at url: URL) throws -> T? {
@@ -108,12 +156,17 @@ public final class UsageHistoryStore: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         do {
-            try FileManager.default.createDirectory(at: baseDirectory, withIntermediateDirectories: true,
-                                                    attributes: [.posixPermissions: 0o700])
-            try encoder.encode(value).write(to: url, options: .atomic)
+            try writeLocked(value, at: url)
             return true
         } catch {
             return false
         }
+    }
+
+    private func writeLocked<T: Encodable>(_ value: T, at url: URL) throws {
+        try FileManager.default.createDirectory(at: baseDirectory, withIntermediateDirectories: true,
+                                                attributes: [.posixPermissions: 0o700])
+        try encoder.encode(value).write(to: url, options: .atomic)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
     }
 }

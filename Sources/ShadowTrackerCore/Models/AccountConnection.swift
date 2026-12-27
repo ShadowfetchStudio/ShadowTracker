@@ -52,6 +52,14 @@ public struct AccountConnection {
         }
 
         try checkCurrent()
+        if proposed.provider == .claude {
+            let message = "Choose a local Claude Code status-line folder."
+            guard credential == nil else { throw Failure(message) }
+            switch proposed.authSource {
+            case .autoDetect, .customDirectory: break
+            default: throw Failure(message)
+            }
+        }
         // A new key protects the previous session if storing the replacement profile fails.
         switch credential {
         case .webSession(proposed.id, proposed.provider, let payload):

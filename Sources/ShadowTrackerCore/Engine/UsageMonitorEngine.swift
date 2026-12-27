@@ -34,6 +34,7 @@ public final class UsageMonitorEngine: ObservableObject {
     private let probes: [ProviderKind: any ProviderProbe]
     private let deleteToken: (String) -> Bool
     private var timerTask: Task<Void, Never>?
+    private var retentionTask: Task<Void, Never>?
     private var isRunning = false
     private var requests: [UUID: Task<UsageSnapshot?, Never>] = [:]
     private var lastAttempt: [UUID: Date] = [:]
@@ -95,6 +96,7 @@ public final class UsageMonitorEngine: ObservableObject {
     private static let accountReadError = "Couldn’t read accounts.json. Your file is untouched. Restore it and reopen ShadowTracker before editing accounts."
 
     deinit {
+        retentionTask?.cancel()
         timerTask?.cancel()
         for task in requests.values { task.cancel() }
     }
@@ -105,12 +107,14 @@ public final class UsageMonitorEngine: ObservableObject {
 
     public func start() {
         isRunning = true
+        scheduleExpiry()
         restartTimer()
         refreshEnabledProfiles()
     }
 
     public func stop() {
         isRunning = false
+        retentionTask?.cancel()
         timerTask?.cancel()
         timerTask = nil
         cancelRequests()
@@ -124,6 +128,34 @@ public final class UsageMonitorEngine: ObservableObject {
                now.timeIntervalSince(checked) < maxAge { continue }
             enqueue(profile)
         }
+    }
+
+    // A paused profile still ages out. Sleep until the oldest sample expires,
+    // independently of network polling, without writing on idle ticks.
+    private func scheduleExpiry() {
+        retentionTask?.cancel()
+        guard isRunning, let oldest = (liveData?.history ?? history).values.compactMap({ $0.first?.timestamp }).min() else { return }
+        let delay = min(172_800, max(1, oldest.timeIntervalSinceNow + 172_801))
+        retentionTask = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+            self?.expireHistory()
+        }
+    }
+
+    func expireHistory(now: Date = Date()) {
+        let current = liveData?.history ?? history
+        let pruned = current.compactMapValues { samples -> [UsageSample]? in
+            let recent = samples.filter { now.timeIntervalSince($0.timestamp) <= 172_800 }
+            return recent.isEmpty ? nil : recent
+        }
+        if current != pruned {
+            if liveData != nil { liveData?.history = pruned } else { history = pruned }
+            if !historyStore.saveHistory(pruned) {
+                pendingHistoryWrite = true
+                persistenceError = "Couldn’t remove expired readings. Check storage and permissions."
+            }
+        }
+        scheduleExpiry()
     }
 
     private func restartTimer() {
@@ -234,11 +266,14 @@ public final class UsageMonitorEngine: ObservableObject {
         lastRefreshAt = now
         lastAttempt[id] = now
         pendingCacheWrite = true
-        if let primary = snapshot.currentWindow() {
+        if let primary = snapshot.currentWindow(),
+           (history[id]?.last?.timestamp ?? .distantPast) < snapshot.fetchedAt {
+
             historyStore.recordSample(
                 accountID: id,
                 usedPercent: primary.usedPercent,
                 paceZone: PaceCalculator.assess(window: primary).zone,
+                now: snapshot.fetchedAt,
                 into: &history,
                 persist: false
             )
@@ -250,7 +285,10 @@ public final class UsageMonitorEngine: ObservableObject {
     private func flushReadings() {
         guard liveData == nil else { return }
         if pendingCacheWrite { pendingCacheWrite = !historyStore.saveCachedSnapshots(snapshots) }
-        if pendingHistoryWrite { pendingHistoryWrite = !historyStore.saveHistory(history) }
+        if pendingHistoryWrite {
+            pendingHistoryWrite = !historyStore.saveHistory(history)
+            scheduleExpiry()
+        }
         if pendingCacheWrite || pendingHistoryWrite {
             persistenceError = "Some readings couldn’t be saved. Check available storage and refresh."
         }
@@ -292,7 +330,8 @@ public final class UsageMonitorEngine: ObservableObject {
     }
 
     private func verification(for profile: AccountProfile, snapshot: UsageSnapshot) -> AccountVerificationResult {
-        let verified = snapshot.state == .ok && !snapshot.isStale()
+        let verified = snapshot.currentWindow() != nil ||
+            (snapshot.state == .ok && snapshot.credits != nil && !snapshot.isStale())
         let summary: String
         if verified {
             let parts = [
@@ -329,7 +368,8 @@ public final class UsageMonitorEngine: ObservableObject {
         var updated = profiles
         let previous = updated[index]
         updated[index] = profile
-        let changed = previous.authSource != profile.authSource || previous.provider != profile.provider
+        guard previous.provider == profile.provider else { return false }
+        let changed = previous.authSource != profile.authSource
             || previous.accountIdentifier != profile.accountIdentifier
         if changed {
             // Clear the prior identity's disk readings before making the new
@@ -428,12 +468,6 @@ public final class UsageMonitorEngine: ObservableObject {
         guard !additions.isEmpty, persist(merged) else { return 0 }
         for profile in additions { enqueue(profile) }
         return additions.count
-    }
-
-    @discardableResult
-    public func scanLocalAccounts() -> Int {
-        guard !isDemoMode else { return 0 }
-        return importProfiles(AccountDiscovery.discoverLocalAccounts())
     }
 
     private static func normalized(_ proposed: [AccountProfile], preferring preferred: AccountProfile? = nil) -> [AccountProfile] {
@@ -647,7 +681,7 @@ public final class UsageMonitorEngine: ObservableObject {
         ]
         for (id, values) in curves {
             history[id] = values.enumerated().map { idx, val in
-                let ts = now.addingTimeInterval(-Double(values.count - 1 - idx) * 3600 * 4)
+                let ts = now.addingTimeInterval(-Double(values.count - 1 - idx) * 1200)
                 let zone: PaceZone = val >= 80 ? .critical : (val >= 60 ? .warning : .healthy)
                 return UsageSample(timestamp: ts, primaryUsedPercent: val, paceZone: zone)
             }

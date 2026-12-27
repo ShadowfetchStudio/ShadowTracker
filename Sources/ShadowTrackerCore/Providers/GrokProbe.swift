@@ -20,11 +20,11 @@ public struct GrokProbe: ProviderProbe {
             )
         }
 
-        async let billingResult = fetchBilling(profile: profile, creds: creds)
-        async let resetsResult = fetchBankedResets(accessToken: creds.accessToken)
-        var snapshot = await billingResult
-        guard snapshot.state == .ok else { return snapshot }
-        if let bankedResets = await resetsResult, bankedResets > 0 {
+        // The extra reset count is useful only for an accepted, matching account.
+        // A rejection, malformed bill or cancelled poll must stop at the billing call.
+        var snapshot = await fetchBilling(profile: profile, creds: creds)
+        guard !Task.isCancelled, snapshot.state == .ok else { return snapshot }
+        if let bankedResets = await fetchBankedResets(accessToken: creds.accessToken), bankedResets > 0 {
             var credits = snapshot.credits ?? CreditsInfo()
             credits.bankedResets = bankedResets
             snapshot.credits = credits
@@ -106,7 +106,7 @@ public struct GrokProbe: ProviderProbe {
     }
 
     private func fetchBankedResets(accessToken: String) async -> Int? {
-        guard let url = URL(string: Self.remainingResetsURL) else { return nil }
+        guard !Task.isCancelled, let url = URL(string: Self.remainingResetsURL) else { return nil }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")

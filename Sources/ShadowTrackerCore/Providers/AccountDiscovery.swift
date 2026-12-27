@@ -5,21 +5,25 @@ import Foundation
 /// and multi-account credential files (e.g., `~/.antigravity_cockpit/credentials.json`).
 public enum AccountDiscovery {
     public static func discoverLocalAccounts() -> [AccountProfile] {
-        scan(homeDirectory: NSHomeDirectory(), includeSystemSources: true)
+        (try? scan()) ?? []
     }
 
     /// A directory-only scan never falls through to the signed-in user's Keychain or CLI.
     public static func discoverLocalAccounts(homeDirectory: String) -> [AccountProfile] {
-        scan(homeDirectory: homeDirectory, includeSystemSources: false)
+        (try? scan(homeDirectory: homeDirectory, includeSystemSources: false)) ?? []
     }
 
-    private static func scan(homeDirectory: String, includeSystemSources: Bool) -> [AccountProfile] {
+    public static func scan() throws -> [AccountProfile] {
+        try scan(homeDirectory: NSHomeDirectory(), includeSystemSources: true)
+    }
+
+    static func scan(homeDirectory: String, includeSystemSources: Bool) throws -> [AccountProfile] {
         var found: [AccountProfile] = []
         let fm = FileManager.default
 
-        guard let entries = try? fm.contentsOfDirectory(
+        let entries = try fm.contentsOfDirectory(
             at: URL(fileURLWithPath: homeDirectory), includingPropertiesForKeys: nil
-        ) else { return [] }
+        )
 
         // 1. Codex: ~/.codex and any ~/.codex-* / ~/.codex_* directories containing auth.json
         let codexDirs = matchingDotDirectories(in: entries, prefix: ".codex", requiredFile: "auth.json", fm: fm)
@@ -35,8 +39,8 @@ public enum AccountDiscovery {
             ))
         }
 
-        // 2. Claude: ~/.claude and sibling ~/.claude-* directories, plus macOS Keychain
-        let claudeDirs = matchingDotDirectories(in: entries, prefix: ".claude", requiredFile: ".credentials.json", fm: fm)
+        // 2. Claude: ~/.claude and sibling profiles with an exported, credential-free status line
+        let claudeDirs = matchingDotDirectories(in: entries, prefix: ".claude", requiredFile: ClaudeProbe.usageFileName, fm: fm)
         for dir in claudeDirs {
             let suffix = profileSuffix(fromDirName: dir.lastPathComponent, base: ".claude")
             let label = suffix.isEmpty ? "Claude · Default" : "Claude · \(suffix)"
@@ -48,15 +52,6 @@ public enum AccountDiscovery {
                 sortOrder: found.count
             ))
         }
-        if includeSystemSources, claudeDirs.isEmpty, KeychainHelper.containsSecret(service: "Claude Code-credentials") {
-            found.append(AccountProfile(
-                provider: .claude,
-                label: "Claude · Keychain",
-                authSource: .keychain(service: "Claude Code-credentials", account: nil),
-                sortOrder: found.count
-            ))
-        }
-
         // 3. Antigravity: multi-account ~/.antigravity_cockpit/credentials.json + macOS Keychain
         let cockpitPath = "\(homeDirectory)/.antigravity_cockpit/credentials.json"
         let agyAccounts = discoverAntigravityAccounts(atPath: cockpitPath)

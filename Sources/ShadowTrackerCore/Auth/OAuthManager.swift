@@ -30,7 +30,7 @@ public enum OAuthFlowError: LocalizedError, Sendable {
 }
 
 /// Implements real OAuth 2.0 PKCE (loopback callback) and RFC 8628 Device Authorization flows
-/// in the user's default macOS browser for Codex, Claude, Grok, and Muse — plus automatic token renewal.
+/// in the user's default macOS browser for Codex, Grok, and Muse — plus automatic token renewal.
 public enum OAuthManager {
     // Public OAuth client configurations matching official CLIs
     public enum Client {
@@ -42,12 +42,6 @@ public enum OAuthManager {
         public static let codexDeviceTokenURL = URL(string: "https://auth.openai.com/api/accounts/deviceauth/token")!
         public static let codexDeviceVerifyURL = URL(string: "https://auth.openai.com/codex/device")!
         public static let codexScopes = "openid profile email offline_access"
-
-        // Anthropic Claude Code public OAuth client
-        public static let claudeClientID = "9d1c250a-e61b-44d9-88ed-5944d1962f5e"
-        public static let claudeAuthorizeURL = URL(string: "https://claude.ai/oauth/authorize")!
-        public static let claudeTokenURL = URL(string: "https://platform.claude.com/v1/oauth/token")!
-        public static let claudeScopes = "user:profile user:inference"
 
         // xAI Grok CLI public OAuth client (RFC 8628 device flow)
         public static let grokClientID = "b1a00492-073a-47ea-816f-4c329264a828"
@@ -73,7 +67,7 @@ public enum OAuthManager {
         case .codex:
             payload = try await signInCodex(onStep: onStep)
         case .claude:
-            payload = try await signInClaude(onStep: onStep)
+            throw OAuthFlowError.unsupported("Choose the folder with the Claude Code status line export instead.")
         case .grok:
             payload = try await signInGrok(onStep: onStep)
         case .muse:
@@ -114,9 +108,12 @@ public enum OAuthManager {
                 server.cancel()
                 throw OAuthFlowError.invalidResponse("Failed to construct OpenAI authorize URL.")
             }
+            try Task.checkCancellation()
             await onStep(.openingBrowser(url: authURL))
             let code = try await server.waitForCode()
+            try Task.checkCancellation()
             await onStep(.exchangingToken)
+            try Task.checkCancellation()
             return try await exchangeCodexCode(code: code, verifier: pkce.verifier, redirectURI: server.redirectURI)
         }
 
@@ -135,6 +132,7 @@ public enum OAuthManager {
             throw OAuthFlowError.invalidResponse("Unexpected response starting OpenAI device sign-in.")
         }
         let interval = try pollingInterval(startJSON["interval"])
+        try Task.checkCancellation()
         await onStep(.waitingForDeviceApproval(
             userCode: userCode,
             verificationURL: Client.codexDeviceVerifyURL,
@@ -162,7 +160,9 @@ public enum OAuthManager {
                let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                let authCode = json["authorization_code"] as? String,
                let verifier = json["code_verifier"] as? String {
+                try Task.checkCancellation()
                 await onStep(.exchangingToken)
+                try Task.checkCancellation()
                 return try await exchangeCodexCode(
                     code: authCode,
                     verifier: verifier,
@@ -186,67 +186,6 @@ public enum OAuthManager {
             ("code_verifier", verifier),
         ])
         return try decodeTokenPayload(data: data)
-    }
-
-    // MARK: - Claude (Anthropic PKCE Loopback)
-
-    private static func signInClaude(
-        onStep: @escaping @Sendable (OAuthLoginStep) async -> Void
-    ) async throws -> WebSessionPayload {
-        let pkce = PKCE.generate()
-        let state = UUID().uuidString
-        let server = try await LoopbackCallbackServer.start(expectedState: state, preferredPort: nil, path: "/callback")
-
-        defer { server.cancel() }
-        try Task.checkCancellation()
-        var comps = URLComponents(url: Client.claudeAuthorizeURL, resolvingAgainstBaseURL: false)!
-        comps.queryItems = [
-            URLQueryItem(name: "code", value: "true"),
-            URLQueryItem(name: "client_id", value: Client.claudeClientID),
-            URLQueryItem(name: "response_type", value: "code"),
-            URLQueryItem(name: "redirect_uri", value: server.redirectURI),
-            URLQueryItem(name: "scope", value: Client.claudeScopes),
-            URLQueryItem(name: "code_challenge", value: pkce.challenge),
-            URLQueryItem(name: "code_challenge_method", value: "S256"),
-            URLQueryItem(name: "state", value: state),
-        ]
-        guard let authURL = comps.url else {
-            server.cancel()
-            throw OAuthFlowError.invalidResponse("Failed to construct Claude authorize URL.")
-        }
-
-        await onStep(.openingBrowser(url: authURL))
-        let code = try await server.waitForCode()
-        await onStep(.exchangingToken)
-
-        let data = try await postJSON(url: Client.claudeTokenURL, body: [
-            "grant_type": "authorization_code",
-            "client_id": Client.claudeClientID,
-            "code": code,
-            "state": state,
-            "redirect_uri": server.redirectURI,
-            "code_verifier": pkce.verifier,
-        ])
-        var payload = try decodeTokenPayload(data: data)
-
-        // Fetch verified Claude profile (email + org)
-        if let token = payload.accessToken,
-           let profileURL = URL(string: "https://api.anthropic.com/api/oauth/profile") {
-            var req = URLRequest(url: profileURL)
-            req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-            req.setValue("oauth-2025-04-20", forHTTPHeaderField: "anthropic-beta")
-            req.setValue("claude-code/2.1.0", forHTTPHeaderField: "User-Agent")
-            if let (pData, pResp) = try? await ProbeUtilities.session.data(for: req),
-               let http = pResp as? HTTPURLResponse, (200...299).contains(http.statusCode),
-               let json = try? JSONSerialization.jsonObject(with: pData) as? [String: Any] {
-                let account = json["account"] as? [String: Any]
-                payload.email = (account?["email"] as? String) ?? (json["email"] as? String) ?? payload.email
-                let org = json["organization"] as? [String: Any]
-                payload.organizationID = org?["uuid"] as? String
-                payload.planName = (org?["rate_limit_tier"] as? String) ?? (org?["organization_type"] as? String)
-            }
-        }
-        return payload
     }
 
     // MARK: - Grok (xAI RFC 8628 Device Grant)
@@ -308,32 +247,49 @@ public enum OAuthManager {
         } else {
             openURL = verifyURL
         }
-        var interval = try pollingInterval(startJSON["interval"])
+        let interval = try pollingInterval(startJSON["interval"])
         let expiresIn = ProbeUtilities.doubleValue(startJSON["expires_in"]) ?? 600.0
         let deadline = Date().addingTimeInterval(min(expiresIn, 600.0))
 
+        try Task.checkCancellation()
         await onStep(.waitingForDeviceApproval(
             userCode: userCode,
             verificationURL: verifyURL,
             openURL: openURL
         ))
 
-        while Date() < deadline {
-            try Task.checkCancellation()
-            guard deadline.timeIntervalSinceNow >= interval else { throw OAuthFlowError.expired }
-            try await Task.sleep(nanoseconds: UInt64(interval * 1_000_000_000))
-            guard Date() < deadline else { throw OAuthFlowError.expired }
-
-            let (data, httpStatus) = try await postFormRaw(url: tokenURL, fields: [
+        let data = try await pollDeviceApproval(interval: interval, deadline: deadline) {
+            try await postFormRaw(url: tokenURL, fields: [
                 ("grant_type", "urn:ietf:params:oauth:grant-type:device_code"),
                 ("device_code", deviceCode),
                 ("client_id", clientID),
             ])
+        }
+        try Task.checkCancellation()
+        await onStep(.exchangingToken)
+        try Task.checkCancellation()
+        return try decodeTokenPayload(data: data)
+    }
 
-            if (200...299).contains(httpStatus) {
-                await onStep(.exchangingToken)
-                return try decodeTokenPayload(data: data)
-            }
+    /// Clock and request injection keep retry and cancellation tests offline and deterministic.
+    static func pollDeviceApproval(
+        interval initialInterval: TimeInterval,
+        deadline: Date,
+        now: @Sendable () -> Date = { Date() },
+        wait: @Sendable (TimeInterval) async throws -> Void = { try await Task.sleep(nanoseconds: UInt64($0 * 1_000_000_000)) },
+        request: @Sendable () async throws -> (Data, Int)
+    ) async throws -> Data {
+        var interval = initialInterval
+        while now() < deadline {
+            try Task.checkCancellation()
+            guard interval > 0, interval < deadline.timeIntervalSince(now()) else { throw OAuthFlowError.expired }
+            try await wait(interval)
+            try Task.checkCancellation()
+            guard now() < deadline else { throw OAuthFlowError.expired }
+            let (data, httpStatus) = try await request()
+            try Task.checkCancellation()
+            guard now() < deadline else { throw OAuthFlowError.expired }
+            if (200...299).contains(httpStatus) { return data }
 
             if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                let err = json["error"] as? String {
@@ -341,6 +297,7 @@ public enum OAuthManager {
                 case "authorization_pending":
                     continue
                 case "slow_down":
+                    // RFC 8628 §3.5 increases this and all later polling intervals by five seconds.
                     interval += 5.0
                     continue
                 case "expired_token":
@@ -385,7 +342,7 @@ public enum OAuthManager {
         payload: WebSessionPayload,
         keychainAccount: String
     ) async -> WebSessionPayload {
-        guard !Task.isCancelled, ProbeCredentials.draft == nil, !keychainAccount.isEmpty,
+        guard provider != .claude, !Task.isCancelled, ProbeCredentials.draft == nil, !keychainAccount.isEmpty,
               payload.provider == nil || payload.provider == provider else { return payload }
         // Only refresh if expiring within 2 minutes and a refresh token is present.
         guard let refreshToken = payload.refreshToken, !refreshToken.isEmpty else {
@@ -401,32 +358,19 @@ public enum OAuthManager {
         case .codex:
             tokenURL = Client.codexTokenURL
             clientID = Client.codexClientID
-        case .claude:
-            tokenURL = Client.claudeTokenURL
-            clientID = Client.claudeClientID
         case .grok:
             tokenURL = Client.grokTokenURL
             clientID = Client.grokClientID
-        case .muse, .antigravity:
+        case .claude, .muse, .antigravity:
             return payload
         }
 
         do {
-            let data: Data
-            if provider == .claude {
-                data = try await postJSON(url: tokenURL, body: [
-                    "grant_type": "refresh_token",
-                    "client_id": clientID,
-                    "refresh_token": refreshToken,
-                    "scope": Client.claudeScopes,
-                ])
-            } else {
-                data = try await postForm(url: tokenURL, fields: [
-                    ("grant_type", "refresh_token"),
-                    ("client_id", clientID),
-                    ("refresh_token", refreshToken),
-                ])
-            }
+            let data = try await postForm(url: tokenURL, fields: [
+                ("grant_type", "refresh_token"),
+                ("client_id", clientID),
+                ("refresh_token", refreshToken),
+            ])
             var refreshed = try decodeTokenPayload(data: data)
             refreshed.refreshToken = refreshed.refreshToken ?? refreshToken
             refreshed.email = refreshed.email ?? payload.email

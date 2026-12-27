@@ -1,7 +1,6 @@
 import ShadowTrackerCore
 import SwiftUI
 
-/// Primary dropdown popover anchored to the macOS menu bar.
 struct PopoverDashboardView: View {
     @ObservedObject var engine: UsageMonitorEngine
     let onOpenSettings: () -> Void
@@ -9,386 +8,271 @@ struct PopoverDashboardView: View {
     let onEditAccount: (AccountProfile) -> Void
     let onSignInAccount: (AccountProfile) -> Void
     let onQuit: () -> Void
+    var onFindAccounts: () -> Void = {}
+    var onManageAccounts: () -> Void = {}
 
-    @State private var selectedFilter: ProviderKind? = nil
-    @State private var expandedAccountIDs: Set<UUID> = []
-    @State private var scanFeedback: String? = nil
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var filter: ProviderKind?
+    @State private var search = ""
+    @State private var expanded: Set<UUID> = []
+    @FocusState private var searching: Bool
 
-    private var activeProfiles: [AccountProfile] {
-        let base = engine.displayedProfiles
-        let filtered = selectedFilter.map { kind in base.filter { $0.provider == kind } } ?? base
-
-        switch engine.settings.groupingMode {
-        case .byProvider:
-            return filtered.sorted {
-                if $0.provider != $1.provider {
-                    let order = ProviderKind.allCases
-                    return (order.firstIndex(of: $0.provider) ?? 0) < (order.firstIndex(of: $1.provider) ?? 0)
-                }
-                return ($0.sortOrder, $0.label) < ($1.sortOrder, $1.label)
-            }
-        case .byUrgency:
-            return filtered.sorted { lhs, rhs in
-                let lu = engine.snapshots[lhs.id]?.primaryWindow?.usedPercent ?? -1
-                let ru = engine.snapshots[rhs.id]?.primaryWindow?.usedPercent ?? -1
-                if lu != ru { return lu > ru }
-                return lhs.label < rhs.label
-            }
-        case .customOrder:
-            return filtered.sorted { ($0.sortOrder, $0.label) < ($1.sortOrder, $1.label) }
-        }
-    }
-
-    private var availableProviders: [ProviderKind] {
-        let present = Set(engine.displayedProfiles.map(\.provider))
-        return ProviderKind.allCases.filter { present.contains($0) }
-    }
-
-    private var criticalAccounts: [AccountProfile] {
-        engine.displayedProfiles.filter { profile in
-            guard let snap = engine.snapshots[profile.id], snap.state.isUsable else { return false }
-            return PaceCalculator.worstZone(for: snap) == .critical
-        }
+    private var profiles: [AccountProfile] { engine.displayedProfiles }
+    private var providers: [ProviderKind] {
+        let available = Set(profiles.map(\.provider))
+        return ProviderKind.allCases.filter(available.contains)
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            headerBar
-            Divider().opacity(0.6)
-
-            if !availableProviders.isEmpty {
-                filterStrip
+            header
+            Divider()
+            if let error = engine.persistenceError {
+                StorageNotice(text: error, dismiss: engine.dismissPersistenceError)
             }
-
-            if !criticalAccounts.isEmpty {
-                redZoneBanner
-            }
-
-            if let scanFeedback {
-                HStack(spacing: 6) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 11))
-                        .foregroundStyle(Color(nsColor: .systemGreen))
-                    Text(scanFeedback)
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 6)
-                .background(Color.primary.opacity(0.035))
-            }
-
-            if activeProfiles.isEmpty {
-                emptyState
+            if profiles.isEmpty {
+                welcome
             } else {
-                ScrollView(.vertical, showsIndicators: false) {
-                    LazyVStack(spacing: 8) {
-                        if engine.settings.groupingMode == .byProvider && selectedFilter == nil {
-                            groupedAccountList
-                        } else {
-                            ForEach(activeProfiles) { profile in
-                                accountCard(for: profile)
+                TimelineView(.periodic(from: .now, by: 30)) { context in
+                    accounts(at: context.date)
+                }
+            }
+            Divider()
+            footer
+        }
+        .frame(width: 398)
+        .background(.regularMaterial)
+        .onChange(of: profiles.map(\.id)) { _, ids in
+            clearFilters()
+            expanded.formIntersection(ids)
+        }
+        .onChange(of: engine.settings.privateDashboard) { clearFilters() }
+    }
+
+    private var header: some View {
+        HStack(spacing: 8) {
+            Text("ShadowTracker").font(.headline).fixedSize().accessibilityAddTraits(.isHeader)
+            Spacer()
+            if engine.isDemoMode {
+                Label("Preview", systemImage: "eye").labelStyle(.titleAndIcon)
+                    .font(.callout.weight(.medium))
+                    .foregroundStyle(.secondary)
+                Button("Exit Preview") { engine.settings.setPreview(false) }.buttonStyle(.bordered)
+                    .controlSize(.small)
+            } else if !profiles.isEmpty {
+                if engine.isRefreshing {
+                    ProgressView("Refreshing accounts").controlSize(.small).labelsHidden()
+                } else if let last = engine.lastRefreshAt {
+                    Text("Checked \(last, style: .time)").font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                        .help("Last check")
+                }
+                Button {
+                    Task { await engine.refreshAll(force: true) }
+                } label: {
+                    Label("Refresh all accounts", systemImage: "arrow.clockwise")
+                }
+                .keyboardShortcut("r")
+                .disabled(engine.isRefreshing)
+                .help("Refresh all accounts (⌘R)")
+                Button {
+                    engine.settings.privateDashboard.toggle()
+                } label: {
+                    Label(engine.settings.privateDashboard ? "Show account details" : "Hide account details",
+                          systemImage: engine.settings.privateDashboard ? "eye.slash.fill" : "eye")
+                }
+                .help("Hide or show identifying details on the dashboard")
+                Button(action: onAddAccount) { Label("Add Account", systemImage: "plus") }
+                    .keyboardShortcut("n")
+                    .help("Add account (⌘N)")
+            }
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.borderless)
+        .padding(.horizontal, 16)
+        .frame(height: 44)
+    }
+
+    @ViewBuilder private func accounts(at now: Date) -> some View {
+        let rows = DashboardAccount.rows(profiles: profiles, snapshots: engine.snapshots,
+                                         privateMode: engine.settings.privateDashboard, filter: filter,
+                                         search: search, grouping: engine.settings.groupingMode, now: now)
+        VStack(spacing: 0) {
+            if profiles.count > 1 { filters }
+            if rows.isEmpty {
+                VStack(spacing: 10) {
+                    Text("No matching accounts").font(.headline)
+                    Button("Clear Filters", action: clearFilters)
+                }
+                .frame(height: 160)
+            } else {
+                ScrollViewReader { proxy in
+                    if search.isEmpty && filter == nil && profiles.count > 1 {
+                        if let id = engine.menuBarProfile?.id, let row = rows.first(where: { $0.id == id }),
+                           let window = row.snapshot?.currentWindow(now: now) {
+                            Button {
+                                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
+                                    proxy.scrollTo(row.id, anchor: .top)
+                                }
+                            } label: {
+                                headline(row, window, now: now)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityHint("Scroll to this account")
+                        } else if engine.settings.menuBarStyle == .iconAndPinned {
+                            Text("Pinned quota unavailable. Check the pinned account.")
+                                .font(.callout).padding(.vertical, 6)
+                        }
+                    }
+                    ScrollView {
+                        LazyVStack(spacing: 10) {
+                            ForEach(rows) { row in
+                                AccountCardView(
+                                    row: row, samples: engine.history[row.id] ?? [], settings: engine.settings,
+                                    now: now, demo: engine.isDemoMode, isExpanded: expanded.contains(row.id),
+                                    onToggleExpand: {
+                                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.16)) {
+                                            if !expanded.insert(row.id).inserted { expanded.remove(row.id) }
+                                        }
+                                    },
+                                    onRefresh: { await engine.refreshAccount(row.profile) },
+                                    onSignIn: { onSignInAccount(row.profile) },
+                                    onTogglePin: { engine.togglePin(for: row.id) },
+                                    onEdit: { onEditAccount(row.profile) }
+                                )
+                                .id(row.id)
                             }
                         }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 10)
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 10)
+                    .frame(height: rows.count == 1 && !expanded.contains(rows[0].id) ? singleHeight(rows[0]) : 406)
+                    .onChange(of: rows.map(\.id)) { old, new in
+                        if Set(old) != Set(new), let first = new.first { proxy.scrollTo(first, anchor: .top) }
+                    }
                 }
-                .frame(maxHeight: 460)
             }
-
-            Divider().opacity(0.6)
-            footerBar
         }
-        .frame(width: 372)
-        .background(.ultraThinMaterial)
     }
 
-    // MARK: - Header
-
-    private var headerBar: some View {
-        HStack(spacing: 8) {
-            HStack(spacing: 6) {
-                Image(systemName: "gauge.with.dots.needle.67percent")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.primary)
-                Text("ShadowTracker")
-                    .font(.system(size: 13.5, weight: .semibold))
-            }
-
-            if engine.settings.forceDemoMode {
-                Text("DEMO")
-                    .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(Color(nsColor: .systemBlue))
-                    .padding(.horizontal, 5.5)
-                    .padding(.vertical, 2)
-                    .background(
-                        Capsule().fill(Color(nsColor: .systemBlue).opacity(0.14))
-                    )
-            }
-
-            Spacer()
-
-            if engine.isRefreshing {
-                ProgressView()
-                    .controlSize(.mini)
-                    .padding(.trailing, 2)
-            } else if let last = engine.lastRefreshAt {
-                Text(PaceCalculator.formatRelativeAge(since: last))
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(.tertiary)
-            }
-
-            Button {
-                Task { await engine.refreshAll(force: true) }
-            } label: {
-                Image(systemName: "arrow.clockwise")
-                    .font(.system(size: 12, weight: .medium))
-                    .frame(width: 24, height: 24)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .help("Refresh All Accounts (⌘R)")
-            .keyboardShortcut("r", modifiers: .command)
-
-            Button(action: onAddAccount) {
-                Image(systemName: "plus")
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .frame(width: 24, height: 24)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .help("Add AI Account")
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+    private func singleHeight(_ row: DashboardAccount) -> CGFloat {
+        let count = row.snapshot?.windows.count ?? 0
+        return CGFloat(min(406, 110 + count * 53))
     }
 
-    // MARK: - Filter Strip
+    private func headline(_ row: DashboardAccount, _ window: QuotaWindow, now: Date) -> some View {
+        let value = QuotaPresentation(window: window, mode: engine.settings.percentageMode, now: now)
+        let pinned = engine.settings.menuBarStyle == .iconAndPinned
+        return HStack(spacing: 9) {
+            Image(systemName: pinned ? "pin.fill" : "gauge.with.dots.needle.67percent")
+                .foregroundStyle(Color.accentColor).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(pinned ? "Pinned account" : "Tightest quota").font(.caption).foregroundStyle(.secondary)
+                Text("\(row.title) · \(window.title)").lineLimit(1).truncationMode(.middle)
+                    .font(.callout.weight(.medium))
+            }
+            Spacer(minLength: 2)
+            Text(value.label).font(.title3.weight(.semibold)).monospacedDigit().fixedSize()
+            Image(systemName: "arrow.down").imageScale(.small).foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .contentShape(Rectangle())
+    }
 
-    private var filterStrip: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+    private var filters: some View {
+        HStack(spacing: 10) {
             HStack(spacing: 5) {
-                filterPill(title: "All", count: engine.displayedProfiles.count, isSelected: selectedFilter == nil) {
-                    withAnimation(.snappy(duration: 0.18)) { selectedFilter = nil }
-                }
-                ForEach(availableProviders) { kind in
-                    let count = engine.displayedProfiles.filter { $0.provider == kind }.count
-                    filterPill(title: kind.displayName, count: count > 1 ? count : nil, isSelected: selectedFilter == kind) {
-                        withAnimation(.snappy(duration: 0.18)) {
-                            selectedFilter = (selectedFilter == kind) ? nil : kind
-                        }
-                    }
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
+                TextField("Find an account", text: $search)
+                    .textFieldStyle(.plain).focused($searching)
+                    .onExitCommand { clearFilters() }
+                if !search.isEmpty {
+                    Button { search = "" } label: {
+                        Label("Clear search", systemImage: "xmark.circle.fill")
+                    }.buttonStyle(.borderless).labelStyle(.iconOnly)
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-        }
-        .background(Color.primary.opacity(0.02))
-    }
-
-    private func filterPill(title: String, count: Int?, isSelected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 4) {
-                Text(title)
-                    .font(.system(size: 11, weight: isSelected ? .semibold : .medium))
-                if let count {
-                    Text("\(count)")
-                        .font(.system(size: 9.5, weight: .semibold, design: .rounded).monospacedDigit())
-                        .padding(.horizontal, 4.5)
-                        .padding(.vertical, 1)
-                        .background(
-                            Capsule().fill(isSelected ? Color.white.opacity(0.24) : Color.primary.opacity(0.08))
-                        )
+            .padding(.horizontal, 8)
+            .frame(height: 27)
+            .background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 7))
+            .overlay(RoundedRectangle(cornerRadius: 7).stroke(searching ? Color.accentColor : .clear))
+            if providers.count > 1 {
+                Picker("Filter by provider", selection: $filter) {
+                    Text("All providers").tag(nil as ProviderKind?)
+                    ForEach(providers) { kind in Text(kind.displayName).tag(Optional(kind)) }
                 }
-            }
-            .foregroundStyle(isSelected ? Color.white : Color.primary.opacity(0.85))
-            .padding(.horizontal, 9)
-            .padding(.vertical, 4)
-            .background(
-                Capsule(style: .continuous)
-                    .fill(isSelected ? Color.accentColor : Color.primary.opacity(0.06))
-            )
-        }
-        .buttonStyle(.plain)
-    }
-
-    // MARK: - Red Zone Banner
-
-    private var redZoneBanner: some View {
-        let names = criticalAccounts.prefix(2).map(\.label).joined(separator: ", ")
-        let suffix = criticalAccounts.count > 2 ? " +\(criticalAccounts.count - 2) more" : ""
-        return HStack(spacing: 7) {
-            Image(systemName: "flame.fill")
-                .font(.system(size: 11))
-                .foregroundStyle(Color(nsColor: .systemRed))
-            Text("High usage pace: \(names)\(suffix)")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.primary)
-                .lineLimit(1)
-            Spacer()
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 6.5)
-        .background(Color(nsColor: .systemRed).opacity(0.11))
-    }
-
-    // MARK: - Grouped Account List
-
-    @ViewBuilder
-    private var groupedAccountList: some View {
-        let grouped = Dictionary(grouping: activeProfiles, by: \.provider)
-        ForEach(ProviderKind.allCases) { provider in
-            if let list = grouped[provider], !list.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Text(provider.displayName.uppercased())
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(.tertiary)
-                            .tracking(0.5)
-                        if list.count > 1 {
-                            Text("· \(list.count) accounts")
-                                .font(.system(size: 10, weight: .medium))
-                                .foregroundStyle(.tertiary)
-                        }
-                        Spacer()
-                    }
-                    .padding(.horizontal, 4)
-                    .padding(.top, 2)
-
-                    ForEach(list) { profile in
-                        accountCard(for: profile)
-                    }
-                }
+                .labelsHidden().fixedSize()
             }
         }
+        .padding(.horizontal, 14).padding(.vertical, 7)
     }
 
-    private func accountCard(for profile: AccountProfile) -> some View {
-        AccountCardView(
-            profile: profile,
-            snapshot: engine.snapshots[profile.id],
-            samples: engine.history[profile.id] ?? [],
-            percentageMode: engine.settings.percentageMode,
-            showSparkline: engine.settings.showSparklines,
-            isExpanded: expandedAccountIDs.contains(profile.id),
-            onToggleExpand: {
-                withAnimation(.snappy(duration: 0.22)) {
-                    if expandedAccountIDs.contains(profile.id) {
-                        expandedAccountIDs.remove(profile.id)
-                    } else {
-                        expandedAccountIDs.insert(profile.id)
-                    }
-                }
-            },
-            onRefresh: {
-                Task { await engine.refreshAccount(profile) }
-            },
-            onSignIn: {
-                onSignInAccount(profile)
-            },
-            onTogglePin: {
-                engine.togglePin(for: profile.id)
-            },
-            onEdit: {
-                onEditAccount(profile)
-            }
-        )
+    private func clearFilters() {
+        search = ""
+        filter = nil
+        searching = false
     }
 
-    // MARK: - Empty State
-
-    private var emptyState: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "gauge.with.dots.needle.33percent")
-                .font(.system(size: 30, weight: .light))
-                .foregroundStyle(.secondary)
-            Text("No AI Accounts Added Yet")
-                .font(.system(size: 13, weight: .semibold))
-            Text("Track Muse, Grok, Codex, Antigravity, and Claude — including multiple separate accounts per provider.")
-                .font(.system(size: 11.5))
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 18)
-
-            HStack(spacing: 8) {
-                Button("Scan Local Accounts") {
-                    triggerScan()
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
-
-                Button("Add Account") {
-                    onAddAccount()
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+    private var welcome: some View {
+        let paused = !engine.profiles.isEmpty
+        return VStack(spacing: 14) {
+            Image(systemName: paused ? "pause.circle" : "gauge.with.dots.needle.67percent")
+                .font(.system(size: 36, weight: .medium))
+                .foregroundStyle(Color.accentColor)
+                .accessibilityHidden(true)
+            VStack(spacing: 6) {
+                Text(paused ? "Tracking is paused" : "Know what’s left").font(.title2.weight(.semibold))
+                Text(paused ? "Turn on an account in Settings to resume updates." :
+                        "See usage and reset times for Codex, Claude, Antigravity, Grok and Muse in your menu bar.")
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-
-            Button("Preview with Demo Data") {
-                engine.settings.forceDemoMode = true
+            if paused {
+                Button("Manage Accounts…", action: onManageAccounts).buttonStyle(.borderedProminent)
+            } else {
+                HStack(spacing: 10) {
+                    Button("Add Account…", action: onAddAccount)
+                        .buttonStyle(.borderedProminent).keyboardShortcut("n")
+                    Button("Find Local Accounts…", action: onFindAccounts)
+                }
+                Text("Only accounts you choose will be checked.")
+                    .font(.callout).foregroundStyle(.secondary)
+                Button("Explore with Sample Data") { engine.settings.setPreview(true) }
+                    .buttonStyle(.link)
             }
-            .buttonStyle(.link)
-            .font(.system(size: 11))
         }
-        .padding(.vertical, 32)
+        .multilineTextAlignment(.center).padding(.horizontal, 28)
+        .padding(.vertical, 24)
         .frame(maxWidth: .infinity)
     }
 
-    // MARK: - Footer
-
-    private var footerBar: some View {
-        HStack(spacing: 10) {
-            Button {
-                triggerScan()
-            } label: {
-                Label("Scan", systemImage: "magnifyingglass")
-                    .font(.system(size: 11.5, weight: .medium))
+    private var footer: some View {
+        HStack(spacing: 14) {
+            Button(action: onOpenSettings) { Label("Settings…", systemImage: "gearshape") }
+                .keyboardShortcut(",")
+            if !engine.isDemoMode && !profiles.isEmpty {
+                Button("Find Accounts…", action: onFindAccounts)
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
-
-            if engine.settings.forceDemoMode {
-                Button("Exit Demo") {
-                    engine.settings.forceDemoMode = false
-                }
-                .buttonStyle(.plain)
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(Color(nsColor: .systemBlue))
-            }
-
             Spacer()
-
-            Button(action: onOpenSettings) {
-                Label("Settings…", systemImage: "gearshape")
-                    .font(.system(size: 11.5, weight: .medium))
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
-            .keyboardShortcut(",", modifiers: .command)
-
-            Button(action: onQuit) {
-                Text("Quit")
-                    .font(.system(size: 11.5, weight: .medium))
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
-            .keyboardShortcut("q", modifiers: .command)
+            Button("Quit", action: onQuit).keyboardShortcut("q")
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 9)
+        .font(.callout)
+        .buttonStyle(.borderless)
+        .padding(.horizontal, 16)
+        .frame(height: 38)
     }
+}
 
-    private func triggerScan() {
-        let added = engine.scanLocalAccounts()
-        withAnimation {
-            scanFeedback = added > 0
-                ? "Found \(added) new local account\(added == 1 ? "" : "s")."
-                : "All local accounts are already tracked."
+struct StorageNotice: View {
+    let text: String
+    let dismiss: () -> Void
+    var body: some View {
+        HStack {
+            Label(text, systemImage: "exclamationmark.triangle")
+                .font(.callout).fixedSize(horizontal: false, vertical: true)
+            Spacer()
+            Button("Dismiss", action: dismiss).controlSize(.small)
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) {
-            withAnimation { scanFeedback = nil }
-        }
+        .padding(10).background(.orange.opacity(0.1))
     }
 }

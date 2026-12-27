@@ -34,13 +34,15 @@ final class AccountSetupTests: XCTestCase {
         var draft = AccountSetupDraft(profiles: [])
         for provider in ProviderKind.allCases {
             draft.select(provider, profiles: [])
-            XCTAssertEqual(draft.sources.contains(.browser), provider != .antigravity)
+            XCTAssertEqual(draft.sources.contains(.browser), provider != .antigravity && provider != .claude)
+            XCTAssertEqual(draft.sources.contains(.token), provider != .claude)
             XCTAssertEqual(draft.sources.contains(.cli), provider == .muse)
             XCTAssertEqual(draft.sources.contains(.cockpit), provider == .antigravity)
             draft.source = .token
             XCTAssertNotNil(draft.validationError(among: [], token: ""))
             XCTAssertNotNil(draft.validationError(among: [], token: "Bearer credential"))
-            XCTAssertNil(draft.validationError(among: [], token: "fixture"))
+            if provider == .claude { XCTAssertNotNil(draft.validationError(among: [], token: "fixture")) }
+            else { XCTAssertNil(draft.validationError(among: [], token: "fixture")) }
             draft.source = .folder
             draft.folder = "relative/path"
             XCTAssertNotNil(draft.validationError(among: [], token: ""))
@@ -51,6 +53,43 @@ final class AccountSetupTests: XCTestCase {
                 token: ""
             ))
         }
+    }
+
+    func testClaudeReplacesLegacySourcesWithStatusLineOptionsOnly() {
+        let sources: [AuthSource] = [
+            .webSession(keychainAccount: "fixture"),
+            .manualToken(keychainAccount: "fixture"),
+            .keychain(service: "fixture", account: nil),
+            .cliProfile(executablePath: nil, environment: [:]),
+            .multiAccountFile(path: "fixture", accountKey: "test")
+        ]
+        for source in sources {
+            let legacy = AccountProfile(provider: .claude, label: "Work", authSource: source)
+            var draft = AccountSetupDraft(existing: legacy, profiles: [legacy])
+            XCTAssertEqual(draft.sources, [.local, .folder])
+            XCTAssertEqual(draft.source, .local)
+            XCTAssertEqual(draft.profile().authSource, .autoDetect)
+            XCTAssertEqual(draft.original, legacy)
+            XCTAssertFalse(draft.hasStoredToken)
+            draft.source = .browser
+            XCTAssertFalse(draft.requiresBrowser)
+            XCTAssertNotNil(draft.validationError(among: [legacy], token: ""))
+            XCTAssertEqual(draft.profile().authSource, .autoDetect)
+        }
+    }
+
+    func testClaudeHelperCommandMatchesSelectedFolderAndQuotesPaths() {
+        let helper = URL(fileURLWithPath: "/My App/claude-statusline.py")
+        var draft = AccountSetupDraft(profiles: [])
+        XCTAssertNil(draft.statusLineCommand(helper: helper))
+        draft.select(.claude, profiles: [])
+        XCTAssertEqual(draft.statusLineCommand(helper: helper), "python3 '/My App/claude-statusline.py'")
+        draft.source = .folder
+        XCTAssertNil(draft.statusLineCommand(helper: helper))
+        draft.folder = "/Custom Folder/Owner's"
+        XCTAssertEqual(draft.statusLineCommand(helper: helper),
+                       "python3 '/My App/claude-statusline.py' --directory '/Custom Folder/Owner'\\''s'")
+        XCTAssertEqual(draft.profile().authSource, .customDirectory(path: draft.folder))
     }
 
     func testCannotConnectSameDefaultFolderTwiceUnderDifferentNames() {
@@ -207,6 +246,24 @@ final class AccountSetupConnectionTests: XCTestCase {
         XCTAssertTrue(engine.snapshots.isEmpty)
         XCTAssertEqual(secrets.writes.count, 1)
         XCTAssertTrue(secrets.removals.isEmpty)
+    }
+
+    func testClaudeRejectsCredentialsBeforeVerificationOrStorage() async throws {
+        let (engine, _, secrets, _) = try fixture()
+        var draft = AccountSetupDraft(profiles: [])
+        draft.select(.claude, profiles: [])
+        let account = draft.profile()
+        let connection = AccountConnection(engine: engine, storage: secrets.storage)
+        for credential in [session(for: account), .manualToken(id: account.id, provider: .claude, token: "fixture")] {
+            do {
+                _ = try await connection.save(account, replacing: nil, credential: credential)
+                XCTFail("Claude must never accept account credentials")
+            } catch let error as AccountConnection.Failure {
+                XCTAssertTrue(error.localizedDescription.contains("status-line"))
+            }
+        }
+        XCTAssertTrue(secrets.writes.isEmpty)
+        XCTAssertTrue(engine.profiles.isEmpty)
     }
 
     func testDeletedAccountIsNotRecreatedWhenSignInFinishes() async throws {

@@ -2,263 +2,230 @@ import ServiceManagement
 import ShadowTrackerCore
 import SwiftUI
 
-/// Native macOS Settings window using grouped forms and standard preference tabs.
 struct SettingsView: View {
+    enum Tab { case general, accounts, display, help }
     @ObservedObject var engine: UsageMonitorEngine
     let onSignInAccount: (AccountProfile) -> Void
-    @State private var launchAtLogin: Bool = (SMAppService.mainApp.status == .enabled)
-    @State private var editingProfile: AccountProfile? = nil
-    @State private var showingAddSheet: Bool = false
+    let onEdit: (AccountProfile?) -> Void
+    let onFind: () -> Void
+    @State var tab: Tab = .general
+    @State private var loginStatus = SMAppService.mainApp.status
+    @State private var loginError: String?
+    @State private var removal: AccountProfile?
 
     var body: some View {
-        TabView {
-            generalTab
-                .tabItem { Label("General", systemImage: "gearshape") }
-
-            accountsTab
-                .tabItem { Label("Accounts", systemImage: "person.2") }
-
-            displayTab
-                .tabItem { Label("Display", systemImage: "menubar.rectangle") }
-
-            aboutTab
-                .tabItem { Label("About", systemImage: "info.circle") }
+        VStack(spacing: 0) {
+            if let message = engine.persistenceError {
+                StorageNotice(text: message, dismiss: engine.dismissPersistenceError)
+            }
+            TabView(selection: $tab) {
+                general.tabItem { Label("General", systemImage: "gearshape") }.tag(Tab.general)
+                accounts.tabItem { Label("Accounts", systemImage: "person.2") }.tag(Tab.accounts)
+                display.tabItem { Label("Display", systemImage: "menubar.rectangle") }.tag(Tab.display)
+                help.tabItem { Label("Help & About", systemImage: "questionmark.circle") }.tag(Tab.help)
+            }
         }
-        .frame(width: 560, height: 430)
-        .sheet(isPresented: $showingAddSheet) {
-            AddEditAccountSheet(
-                engine: engine,
-                existingProfile: nil,
-                onSave: { profile in
-                    engine.addProfile(profile)
-                    showingAddSheet = false
-                },
-                onSignIn: { draft in
-                    showingAddSheet = false
-                    onSignInAccount(draft)
-                },
-                onCancel: { showingAddSheet = false }
-            )
-        }
-        .sheet(item: $editingProfile) { profile in
-            AddEditAccountSheet(
-                engine: engine,
-                existingProfile: profile,
-                onSave: { updated in
-                    engine.updateProfile(updated)
-                    editingProfile = nil
-                },
-                onSignIn: { draft in
-                    editingProfile = nil
-                    onSignInAccount(draft)
-                },
-                onCancel: { editingProfile = nil }
-            )
+        .frame(width: 630, height: 480)
+        .background(Color(nsColor: .windowBackgroundColor))
+        .alert("Remove \(removal?.label ?? "account")?", isPresented: Binding(
+            get: { removal != nil }, set: { if !$0 { removal = nil } }
+        ), presenting: removal) { account in
+            Button("Cancel", role: .cancel) {}
+            Button("Remove Account", role: .destructive) {
+                guard engine.profiles.contains(account) else { return }
+                engine.deleteProfile(id: account.id)
+            }
+        } message: { account in
+            Text("\(account.provider.displayName) · \(account.accountIdentifier ?? account.authSource.summary)\n\nThis removes the profile, usage history and any connection saved by ShadowTracker. Your provider subscription and external sign-ins stay active.")
         }
     }
 
-    // MARK: - General
-
-    private var generalTab: some View {
+    private var general: some View {
         Form {
-            Section("Polling & Updates") {
-                Picker("Refresh Frequency", selection: $engine.settings.refreshIntervalSeconds) {
+            Section {
+                Picker("Refresh usage", selection: $engine.settings.refreshIntervalSeconds) {
                     ForEach(AppSettings.availableRefreshIntervals, id: \.seconds) { option in
                         Text(option.label).tag(option.seconds)
                     }
                 }
-                Text("ShadowTracker also refreshes automatically when your Mac wakes from sleep or when you open the menu bar dropdown.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            } footer: {
+                Text("ShadowTracker also checks for updates on wake and when you open the menu after 20 seconds.")
             }
-
-            Section("System") {
-                Toggle("Launch ShadowTracker at Login", isOn: $launchAtLogin)
-                    .onChange(of: launchAtLogin) { _, enabled in
-                        do {
-                            if enabled {
-                                try SMAppService.mainApp.register()
-                            } else {
-                                try SMAppService.mainApp.unregister()
-                            }
-                        } catch {
-                            launchAtLogin = (SMAppService.mainApp.status == .enabled)
-                        }
-                    }
-
-                Toggle("Preview with Demo Data", isOn: $engine.settings.forceDemoMode)
+            Section {
+                Toggle("Launch at login", isOn: Binding(
+                    get: { loginStatus == .enabled || loginStatus == .requiresApproval },
+                    set: setLogin
+                ))
+                if loginStatus == .requiresApproval || loginError != nil {
+                    Text(loginError ?? "Allow ShadowTracker in System Settings → General → Login Items & Extensions.")
+                    Button("Open Login Items…") { SMAppService.openSystemSettingsLoginItems() }
+                }
+                Toggle("Preview with sample data", isOn: Binding(
+                    get: { engine.isDemoMode }, set: { engine.settings.setPreview($0) }
+                ))
+            } footer: {
+                Text("Preview pauses real updates and keeps sample accounts separate.")
             }
         }
         .formStyle(.grouped)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            loginStatus = SMAppService.mainApp.status
+        }
     }
 
-    // MARK: - Accounts (Multi-Account Manager)
+    private func setLogin(_ enabled: Bool) {
+        loginError = nil
+        do {
+            if enabled { try SMAppService.mainApp.register() }
+            else { try SMAppService.mainApp.unregister() }
+        } catch {
+            loginError = "Couldn’t change launch at login. Check that ShadowTracker is installed in Applications and allowed in Login Items."
+        }
+        loginStatus = SMAppService.mainApp.status
+    }
 
-    private var accountsTab: some View {
+    private var accounts: some View {
         VStack(spacing: 0) {
-            HStack {
-                Text("Track separate personal, work, or team accounts for each AI provider.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Button("Scan Local") {
-                    engine.scanLocalAccounts()
+            if engine.isDemoMode {
+                ContentUnavailableView {
+                    Label("Preview is on", systemImage: "eye")
+                } description: {
+                    Text("Exit preview to manage your real accounts.")
+                } actions: {
+                    Button("Exit Preview") { engine.settings.setPreview(false) }
                 }
-                .controlSize(.small)
-
-                Button {
-                    showingAddSheet = true
-                } label: {
-                    Label("Add Account", systemImage: "plus")
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
-            }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 12)
-
-            Divider()
-
-            if engine.profiles.isEmpty {
-                VStack(spacing: 10) {
-                    Image(systemName: "person.crop.circle.badge.plus")
-                        .font(.system(size: 28, weight: .light))
-                        .foregroundStyle(.secondary)
-                    Text("No accounts configured")
-                        .font(.headline)
-                    Text("Click Scan Local to detect installed CLIs or Add Account to configure multiple profiles.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                List {
-                    ForEach(engine.profiles) { profile in
-                        HStack(spacing: 10) {
-                            Image(systemName: profile.provider.symbolName)
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(ProviderTheme.accentColor(for: profile.provider))
-                                .frame(width: 22)
-
-                            VStack(alignment: .leading, spacing: 2) {
-                                HStack(spacing: 5) {
-                                    Text(profile.label)
-                                        .font(.system(size: 12.5, weight: .semibold))
-                                    if profile.isPinnedToMenuBar {
-                                        Image(systemName: "pin.fill")
-                                            .font(.system(size: 9))
-                                            .foregroundStyle(.secondary)
-                                    }
-                                }
-                                Text("\(profile.provider.displayName) · \(profile.authSource.summary)")
-                                    .font(.system(size: 10.5))
-                                    .foregroundStyle(.secondary)
-                            }
-
-                            Spacer()
-
-                            let isVerified = engine.snapshots[profile.id]?.state.isUsable == true
-                            Image(systemName: isVerified ? "checkmark.seal.fill" : "exclamationmark.circle")
-                                .font(.system(size: 12))
-                                .foregroundStyle(isVerified ? Color(nsColor: .systemGreen) : Color(nsColor: .systemOrange))
-                                .help(isVerified ? "Verified" : "Sign in to verify")
-
-                            Button("Sign In") {
-                                onSignInAccount(profile)
-                            }
-                            .controlSize(.small)
-
-                            Button {
-                                engine.togglePin(for: profile.id)
-                            } label: {
-                                Image(systemName: profile.isPinnedToMenuBar ? "pin.slash" : "pin")
-                            }
-                            .buttonStyle(.borderless)
-                            .help("Pin to Menu Bar")
-
-                            Button("Edit") {
-                                editingProfile = profile
-                            }
-                            .controlSize(.small)
-
-                            Button(role: .destructive) {
-                                engine.deleteProfile(id: profile.id)
-                            } label: {
-                                Image(systemName: "trash")
-                            }
-                            .buttonStyle(.borderless)
-                            .help("Remove Account")
-                        }
-                        .padding(.vertical, 3)
-                    }
-                    .onMove { source, dest in
-                        engine.moveProfiles(from: source, to: dest)
-                    }
+                HStack {
+                    Text("Accounts (\(engine.profiles.count))").font(.headline)
+                    Spacer()
+                    Button("Find Local Accounts…", action: onFind)
+                    Button("Add Account…") { onEdit(nil) }.buttonStyle(.borderedProminent).keyboardShortcut("n")
                 }
-                .listStyle(.inset(alternatesRowBackgrounds: true))
+                .padding(.horizontal, 18).padding(.vertical, 12)
+                if engine.profiles.isEmpty {
+                    ContentUnavailableView("No accounts yet", systemImage: "person.crop.circle.badge.plus",
+                                           description: Text("Add an account or select profiles already on your Mac."))
+                } else {
+                    List {
+                        ForEach(engine.profiles) { profile in
+                            accountRow(profile)
+                        }
+                        .onMove { engine.moveProfiles(from: $0, to: $1) }
+                    }
+                    .listStyle(.inset(alternatesRowBackgrounds: true))
+                    Text("Drag accounts to reorder them. Choose Custom Order in Display to use this order in the menu.")
+                        .font(.caption).foregroundStyle(.secondary).padding(10)
+                }
             }
         }
     }
 
-    // MARK: - Display
+    private func accountRow(_ profile: AccountProfile) -> some View {
+        let id = profile.id
+        let loaded = engine.snapshots[id]
+        let identifier = loaded?.accountEmail ?? profile.accountIdentifier ?? profile.authSource.summary
+        let spoken = "\(profile.provider.displayName), \(profile.label), \(identifier), row \(profile.sortOrder + 1)"
+        let pinned = profile.isPinnedToMenuBar
+        return HStack(spacing: 10) {
+            Image(systemName: profile.provider.symbolName)
+                .foregroundStyle(ProviderTheme.accentColor(for: profile.provider))
+                .frame(width: 22).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(profile.label).font(.headline)
+                Text("\(profile.provider.displayName) · \(identifier)").font(.caption).foregroundStyle(.secondary)
+            }
+            .lineLimit(1).truncationMode(.middle).help(spoken)
+            .accessibilityElement(children: .ignore).accessibilityLabel(spoken)
+            Spacer()
+            Text(accountStatus(profile, loaded))
+                .font(.callout).fixedSize()
+                .help(loaded?.state.statusMessage ?? profile.authSource.summary)
+            Button(profile.isEnabled ? "Pause" : "Resume") {
+                var changed = profile
+                changed.isEnabled.toggle()
+                engine.updateProfile(changed)
+            }
+            .accessibilityLabel("\(profile.isEnabled ? "Pause" : "Resume") \(spoken)")
+            Button("Edit…") { onEdit(profile) }.accessibilityLabel("Edit \(spoken)")
+            Menu {
+                if profile.isEnabled && !profile.provider.usesLocalUsage {
+                    Button("Sign In…") { onSignInAccount(profile) }
+                }
+                Button(pinned ? "Unpin" : "Pin to Menu Bar") { engine.togglePin(for: id) }
+                    .disabled(!profile.isEnabled)
+                Button("Move Up") { engine.moveProfiles(from: IndexSet(integer: profile.sortOrder), to: profile.sortOrder - 1) }
+                    .disabled(profile.sortOrder == 0)
+                Button("Move Down") { engine.moveProfiles(from: IndexSet(integer: profile.sortOrder), to: profile.sortOrder + 2) }
+                    .disabled(profile.sortOrder >= engine.profiles.count - 1)
+                Divider()
+                Button("Remove Account…", role: .destructive) { removal = profile }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+            }
+            .menuStyle(.borderlessButton).fixedSize()
+            .accessibilityLabel("More actions for \(spoken)").help("Sign-in, pin, move or remove")
+        }
+        .controlSize(.small)
+        .buttonStyle(.borderless)
+        .padding(.vertical, 5)
+    }
 
-    private var displayTab: some View {
+    private func accountStatus(_ profile: AccountProfile, _ reading: UsageSnapshot?) -> String {
+        guard profile.isEnabled else { return "Paused" }
+        guard let reading else { return "Checking…" }
+        switch reading.state {
+        case .ok:
+            guard reading.currentWindow() != nil || (!reading.isStale() && reading.credits != nil) else { return "Out of date" }
+            return profile.isPinnedToMenuBar ? "Pinned" : "Tracking"
+        case .localOnly: return "Local only"
+        case .authRequired: return profile.provider.usesLocalUsage ? "Check setup" : "Sign in"
+        case .error: return "Check failed"
+        }
+    }
+
+    private var display: some View {
         Form {
             Section("Menu Bar") {
-                Picker("Menu Bar Style", selection: $engine.settings.menuBarStyle) {
+                Picker("Show", selection: $engine.settings.menuBarStyle) {
                     ForEach(MenuBarStyle.allCases, id: \.self) { style in
                         Text(style.title).tag(style)
                     }
                 }
-            }
-
-            Section("Dropdown Popover") {
-                Picker("Quota Format", selection: $engine.settings.percentageMode) {
-                    ForEach(DisplayPercentageMode.allCases, id: \.self) { mode in
-                        Text(mode.title).tag(mode)
+                if engine.settings.menuBarStyle == .iconAndPinned {
+                    if let pin = engine.profiles.first(where: \.isPinnedToMenuBar) {
+                        LabeledContent("Pinned account", value: pin.label)
+                    } else {
+                        Button("Choose an account to pin…") { tab = .accounts }
                     }
                 }
-                Picker("Account Organization", selection: $engine.settings.groupingMode) {
-                    ForEach(AccountGroupingMode.allCases, id: \.self) { mode in
-                        Text(mode.title).tag(mode)
-                    }
+                Picker("Quota", selection: $engine.settings.percentageMode) {
+                    ForEach(DisplayPercentageMode.allCases, id: \.self) { mode in Text(mode.title).tag(mode) }
                 }
-                Toggle("Show 48-Hour Trend Sparklines", isOn: $engine.settings.showSparklines)
             }
-        }
-        .formStyle(.grouped)
+            Section {
+                Picker("Order", selection: $engine.settings.groupingMode) {
+                    ForEach(AccountGroupingMode.allCases, id: \.self) { mode in Text(mode.title).tag(mode) }
+                }
+                Toggle("Show usage trends", isOn: $engine.settings.showSparklines)
+                Toggle("Hide account details on the dashboard", isOn: $engine.settings.privateDashboard)
+            } footer: {
+                Text("Hides labels, email addresses and sources in the menu and tooltip. Settings and setup windows still show identifying details.")
+            }
+        }.formStyle(.grouped)
     }
 
-    // MARK: - About
-
-    private var aboutTab: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "gauge.with.dots.needle.67percent")
-                .font(.system(size: 42, weight: .regular))
-                .foregroundStyle(.primary)
-
-            Text("ShadowTracker")
-                .font(.title2.weight(.semibold))
-
-            Text("Native macOS AI Usage & Multi-Account Monitor")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-
-            Text("Tracks Muse, Grok, Codex, Antigravity, and Claude with separate per-account quotas, even-pace bars, and live reset countdowns.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 360)
-
-            Divider()
-                .frame(width: 240)
-                .padding(.vertical, 4)
-
-            Text("Built by ShadowfetchStudio · Open Source (MIT)")
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding()
+    private var help: some View {
+        Form {
+            Section("ShadowTracker · \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "Development")") {
+                Text("The gauge follows the tightest current quota or your pinned account. A dash means there’s no current reading. A bar’s vertical mark shows even usage over the reset period.")
+                Text("Choose an account to see its trend and connection. Sign in after a session expires. For connection errors, try Refresh. To stop checking without removing a profile, use Pause.")
+                Text("Claude reads a local status line. Antigravity model pools share one subscription. Removing an account here never cancels a provider plan.")
+            }
+            Section("Privacy and support") {
+                Text("ShadowTracker saves settings and readings on this Mac. It checks selected profiles with their providers and stores its own connection secrets in Keychain.")
+                Link("Project help on GitHub", destination: URL(string: "https://github.com/ShadowfetchStudio/ShadowTracker")!)
+                Text("ShadowfetchStudio · MIT License").foregroundStyle(.secondary)
+            }
+        }.formStyle(.grouped)
     }
 }

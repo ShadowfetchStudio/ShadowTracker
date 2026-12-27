@@ -9,7 +9,7 @@ public enum ProbeCredentials: Sendable {
     @TaskLocal public static var draft: ProbeCredentials?
 
     static func manualToken(for profile: AccountProfile) -> String? {
-        guard case .manualToken(let key) = profile.authSource else { return nil }
+        guard profile.provider != .claude, case .manualToken(let key) = profile.authSource else { return nil }
         if let draft {
             guard case .manualToken(profile.id, profile.provider, let token) = draft else { return nil }
             return bearer(token)
@@ -19,7 +19,7 @@ public enum ProbeCredentials: Sendable {
     }
 
     static func webSession(for profile: AccountProfile) async -> WebSessionPayload? {
-        guard case .webSession(let key) = profile.authSource else { return nil }
+        guard profile.provider != .claude, case .webSession(let key) = profile.authSource else { return nil }
         if let draft {
             guard case .webSession(profile.id, profile.provider, let payload) = draft,
                   payload.provider == nil || payload.provider == profile.provider else { return nil }

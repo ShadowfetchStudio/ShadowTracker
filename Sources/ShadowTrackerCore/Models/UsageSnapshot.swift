@@ -156,3 +156,24 @@ public struct UsageSample: Codable, Hashable, Sendable {
         self.paceZone = paceZone
     }
 }
+
+public extension UsageSample {
+    func positionInHistory(now: Date) -> Double {
+        min(1, max(0, 1 - now.timeIntervalSince(timestamp) / (48 * 3600)))
+    }
+}
+
+public extension Collection where Element == UsageSample {
+    /// Leave a break after a missed sampling interval rather than interpolating an outage.
+    var contiguousReadings: [[UsageSample]] {
+        var segments: [[UsageSample]] = []
+        for item in self {
+            if let previous = segments.last?.last, item.timestamp.timeIntervalSince(previous.timestamp) <= 2400 {
+                segments[segments.count - 1].append(item)
+            } else {
+                segments.append([item])
+            }
+        }
+        return segments
+    }
+}

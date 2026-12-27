@@ -13,6 +13,7 @@ struct AddEditAccountSheet: View {
     @State private var token = ""
     @State private var errorMessage: String?
     @State private var saveTask: Task<Void, Never>?
+    @State private var copiedCommand = false
 
     init(
         engine: UsageMonitorEngine,
@@ -35,7 +36,21 @@ struct AddEditAccountSheet: View {
         return draft.validationError(among: engine.profiles, token: token)
     }
 
+    private var subtitle: String {
+        if let original = draft.original, original.provider == .claude {
+            switch original.authSource {
+            case .autoDetect, .customDirectory: break
+            default: return "Choose a Claude Code status line folder to replace this sign-in."
+            }
+        }
+        return draft.original?.accountIdentifier ?? "Give each account a name you’ll recognize in the menu bar."
+    }
+
     private var primaryAction: String {
+        if draft.provider == .claude {
+            if draft.original == nil { return "Check File & Add" }
+            return draft.original?.authSource == draft.profile().authSource ? "Save Changes" : "Check File & Save"
+        }
         if draft.requiresBrowser { return "Continue in Browser" }
         if draft.original == nil { return "Verify & Add Account" }
         if draft.original?.authSource != draft.profile().authSource || !token.isEmpty {
@@ -57,7 +72,7 @@ struct AddEditAccountSheet: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(draft.original == nil ? "Connect an account" : "Account details")
                         .font(.headline)
-                    Text(draft.original?.accountIdentifier ?? "Give each account a name you’ll recognize in the menu bar.")
+                    Text(subtitle)
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                 }
@@ -89,9 +104,13 @@ struct AddEditAccountSheet: View {
                 }
 
                 Section {
-                    Picker("Connect using", selection: $draft.source) {
+                    Picker(draft.provider == .claude ? "Usage folder" : "Connect using", selection: $draft.source) {
                         ForEach(draft.sources) { source in
-                            Text(source.rawValue).tag(source)
+                            if draft.provider == .claude {
+                                Text(source == .local ? "Default (~/.claude)" : "Custom folder").tag(source)
+                            } else {
+                                Text(source.rawValue).tag(source)
+                            }
                         }
                     }
                     .onChange(of: draft.source) {
@@ -99,6 +118,7 @@ struct AddEditAccountSheet: View {
                         errorMessage = nil
                     }
                     sourceOptions
+                    if draft.provider == .claude { statusLineHelper }
                 } footer: {
                     Text(sourceHelp)
                         .fixedSize(horizontal: false, vertical: true)
@@ -114,7 +134,10 @@ struct AddEditAccountSheet: View {
             }
             .formStyle(.grouped)
             .disabled(saveTask != nil)
-            .onChange(of: draft.profile()) { errorMessage = nil }
+            .onChange(of: draft.profile()) {
+                errorMessage = nil
+                copiedCommand = false
+            }
             .onChange(of: token) { errorMessage = nil }
 
             if let message = validationError ?? errorMessage {
@@ -146,8 +169,9 @@ struct AddEditAccountSheet: View {
             .padding(.horizontal, 20)
             .padding(.vertical, 14)
         }
-        .frame(width: 500, height: draft.original == nil ? 430 : 490)
+        .frame(width: 500, height: draft.original == nil ? 430 : (draft.provider == .claude ? 520 : 490))
         .background(Color(nsColor: .windowBackgroundColor))
+        .background(AccountWindowCloseObserver(action: cancel))
         .onDisappear(perform: cancel)
     }
 
@@ -200,7 +224,32 @@ struct AddEditAccountSheet: View {
         }
     }
 
+    @ViewBuilder
+    private var statusLineHelper: some View {
+        if let url = Bundle.main.url(forResource: "claude-statusline", withExtension: "py") {
+            LabeledContent("Status line helper") {
+                Button("Reveal in Finder") {
+                    NSWorkspace.shared.activateFileViewerSelecting([url])
+                }
+                let command = draft.statusLineCommand(helper: url)
+                Button(copiedCommand ? "Copied" : "Copy Command") {
+                    guard let command else { return }
+                    let clipboard = NSPasteboard.general
+                    clipboard.clearContents()
+                    copiedCommand = clipboard.setString(command, forType: .string)
+                }
+                .disabled(command == nil)
+            }
+        } else {
+            Text("Open the bundled ShadowTracker app to use the Claude Code helper.")
+                .font(.callout)
+        }
+    }
+
     private var sourceHelp: String {
+        if draft.provider == .claude {
+            return "Copy the helper command into Claude Code’s statusLine.command setting. Keep a copy of your previous command. Start a session to generate shadowtracker-usage.json in this folder. ShadowTracker reads only that file."
+        }
         switch draft.source {
         case .browser:
             return draft.requiresBrowser
@@ -211,7 +260,7 @@ struct AddEditAccountSheet: View {
             case .antigravity:
                 return "Use your existing Antigravity sign-in on this Mac. For multiple accounts, choose Antigravity Cockpit and enter the account key."
             case .muse: return "Reads usage from the Muse CLI on this Mac. Sign in to Muse first."
-            case .claude: return "Use the default Claude Code credentials file or its entry in Keychain."
+            case .claude: return draft.provider.authSourceHint
             case .codex, .grok:
                 return "Read auth.json from the default \(draft.provider.displayName) folder. Choose Profile folder for another account."
             }
@@ -272,5 +321,31 @@ struct AddEditAccountSheet: View {
     private func cancel() {
         saveTask?.cancel()
         token = ""
+    }
+}
+
+/// A retained hosting window can close without immediately removing its SwiftUI view.
+struct AccountWindowCloseObserver: NSViewRepresentable {
+    let action: () -> Void
+
+    func makeNSView(context: Context) -> Anchor { Anchor() }
+
+    func updateNSView(_ view: Anchor, context: Context) {
+        view.action = action
+    }
+
+    final class Anchor: NSView {
+        var action: (() -> Void)?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            let center = NotificationCenter.default
+            center.removeObserver(self, name: NSWindow.willCloseNotification, object: nil)
+            if let window {
+                center.addObserver(self, selector: #selector(windowClosing), name: NSWindow.willCloseNotification, object: window)
+            }
+        }
+
+        @objc private func windowClosing() { action?() }
     }
 }

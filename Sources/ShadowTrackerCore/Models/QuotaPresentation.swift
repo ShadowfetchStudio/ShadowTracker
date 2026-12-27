@@ -3,7 +3,7 @@ import Foundation
 public extension UsageSnapshot {
     /// A reset ends a window's validity, even if the cache itself is still fresh.
     func currentWindow(now: Date = Date()) -> QuotaWindow? {
-        guard state == .ok, !isStale(now: now) else { return nil }
+        guard state == .ok, fetchedAt <= now.addingTimeInterval(60), !isStale(now: now) else { return nil }
         return windows.filter { $0.isCurrent(now: now) }.max { $0.usedPercent < $1.usedPercent }
     }
 }
@@ -67,7 +67,7 @@ public struct DashboardAccount: Identifiable {
             counts[provider, default: 0] += 1
             guard filter == nil || filter == provider else { continue }
             let snapshot = snapshots[profile.id]
-            let title = privateMode ? "\(provider.displayName) \(counts[provider]!)" : profile.label
+            let title = privateMode ? "\(provider.displayName) \(counts[provider, default: 0])" : profile.label
             let identifier = privateMode ? nil : (snapshot?.accountEmail ?? profile.accountIdentifier)
             guard query.isEmpty || [title, provider.displayName, identifier ?? ""].contains(where: {
                 $0.localizedStandardContains(query)

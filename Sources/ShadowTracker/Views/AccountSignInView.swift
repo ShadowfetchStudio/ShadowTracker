@@ -69,7 +69,7 @@ struct AccountSignInView: View {
                     onClose()
                 }
                 .keyboardShortcut(.cancelAction)
-                if errorMessage != nil, profile.provider != .antigravity {
+                if errorMessage != nil, profile.provider != .antigravity, profile.provider != .claude {
                     Button("Try Again", action: start)
                         .keyboardShortcut(.defaultAction)
                 }
@@ -82,6 +82,7 @@ struct AccountSignInView: View {
         .onAppear {
             if signInTask == nil && errorMessage == nil { start() }
         }
+        .background(AccountWindowCloseObserver(action: cancel))
         .onDisappear(perform: cancel)
     }
 
@@ -142,6 +143,10 @@ struct AccountSignInView: View {
     }
 
     private func start() {
+        guard profile.provider != .claude else {
+            errorMessage = "Use Edit Account to set up the local Claude Code status line."
+            return
+        }
         guard profile.provider != .antigravity else {
             errorMessage = "Use Edit Account to choose your local Antigravity account or Cockpit file."
             return

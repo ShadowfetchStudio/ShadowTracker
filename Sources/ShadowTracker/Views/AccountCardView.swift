@@ -1,266 +1,204 @@
 import ShadowTrackerCore
 import SwiftUI
 
-/// Translucent Control Center-style card representing one individual AI account.
 struct AccountCardView: View {
-    let profile: AccountProfile
-    let snapshot: UsageSnapshot?
+    let row: DashboardAccount
     let samples: [UsageSample]
-    let percentageMode: DisplayPercentageMode
-    let showSparkline: Bool
+    let settings: AppSettings
+    let now: Date
+    let demo: Bool
     let isExpanded: Bool
     let onToggleExpand: () -> Void
-    let onRefresh: () -> Void
+    let onRefresh: () async -> Void
     let onSignIn: () -> Void
     let onTogglePin: () -> Void
     let onEdit: () -> Void
 
-    @State private var isHovering = false
-
-    private var accent: Color {
-        ProviderTheme.accentColor(for: profile.provider)
-    }
-
-    private var worstZone: PaceZone {
-        guard let snapshot, snapshot.state.isUsable else { return .healthy }
-        return PaceCalculator.worstZone(for: snapshot)
-    }
+    @State private var refreshing = false
+    private var profile: AccountProfile { row.profile }
+    private var snapshot: UsageSnapshot? { row.snapshot }
+    private var accent: Color { ProviderTheme.accentColor(for: profile.provider) }
+    private var pinned: Bool { profile.isPinnedToMenuBar }
+    private var reconnectTitle: String { profile.provider.usesLocalUsage ? "Edit Connection" : "Sign In" }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            // Card Header
-            HStack(spacing: 9) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(accent.opacity(0.14))
-                        .frame(width: 26, height: 26)
-                    Image(systemName: profile.provider.symbolName)
-                        .font(.system(size: 12.5, weight: .semibold))
-                        .foregroundStyle(accent)
-                }
-
-                VStack(alignment: .leading, spacing: 1) {
-                    HStack(spacing: 5) {
-                        Text(profile.label)
-                            .font(.system(size: 12.5, weight: .semibold))
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
-
-                        if profile.isPinnedToMenuBar {
-                            Image(systemName: "pin.fill")
-                                .font(.system(size: 8.5))
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-
-                    if let sub = subtitleText {
-                        Text(sub)
-                            .font(.system(size: 10.5))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                }
-
-                Spacer(minLength: 4)
-
-                if let plan = snapshot?.planName, !plan.isEmpty {
-                    Text(plan)
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 6.5)
-                        .padding(.vertical, 2)
-                        .background(
-                            Capsule(style: .continuous)
-                                .fill(Color.primary.opacity(0.065))
-                        )
-                }
-
-                Circle()
-                    .fill(statusDotColor)
-                    .frame(width: 7, height: 7)
-            }
-            .contentShape(Rectangle())
-            .onTapGesture {
-                onToggleExpand()
-            }
-
-            // Quota Windows or Status Message
+        VStack(alignment: .leading, spacing: 12) {
+            header
             if let snapshot {
-                if !snapshot.windows.isEmpty {
-                    VStack(spacing: 8) {
-                        ForEach(snapshot.windows) { window in
-                            PaceBarView(
-                                window: window,
-                                percentageMode: percentageMode,
-                                now: Date()
-                            )
-                        }
-                    }
+                if !demo { statusMessage(for: snapshot) }
+                ForEach(snapshot.windows) { window in
+                    PaceBarView(window: window, percentageMode: settings.percentageMode, now: now,
+                                isHistorical: snapshot.state != .ok || snapshot.isStale(now: now))
                 }
-
-                if let message = snapshot.state.statusMessage {
-                    HStack(spacing: 6) {
-                        Image(systemName: snapshot.state.isUsable ? "info.circle" : "exclamationmark.triangle.fill")
-                            .font(.system(size: 10.5))
-                            .foregroundStyle(snapshot.state.isUsable ? Color.secondary : Color.orange)
-                        Text(message)
-                            .font(.system(size: 10.5))
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        if !snapshot.state.isUsable {
-                            Spacer(minLength: 4)
-                            Button("Sign In") {
-                                onSignIn()
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .controlSize(.mini)
-                        }
-                    }
-                    .padding(.top, snapshot.windows.isEmpty ? 0 : 2)
+                if profile.provider == .antigravity && !snapshot.windows.isEmpty {
+                    Text("These model pools share your Antigravity subscription.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                if snapshot.windows.isEmpty, snapshot.state == .ok {
+                    if let credits = snapshot.credits { creditsRow(credits) }
+                    else { Text("No quota reported.").foregroundStyle(.secondary) }
                 }
             } else {
-                HStack(spacing: 6) {
-                    ProgressView()
-                        .controlSize(.mini)
-                    Text("Checking usage…")
-                        .font(.system(size: 11))
+                HStack {
+                    ProgressView().controlSize(.small)
+                    Text("Checking usage…").foregroundStyle(.secondary)
+                }
+            }
+            if isExpanded { details }
+        }
+        .padding(13)
+        .background(.background.opacity(0.76), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(.primary.opacity(0.10), lineWidth: 0.75))
+    }
+
+    private var header: some View {
+        HStack(spacing: 8) {
+            Button(action: onToggleExpand) {
+                HStack(spacing: 9) {
+                    Image(systemName: profile.provider.symbolName)
+                        .font(.body.weight(.semibold))
+                        .frame(width: 30, height: 30)
+                        .foregroundStyle(accent)
+                        .background(accent.opacity(0.13), in: RoundedRectangle(cornerRadius: 8))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(row.title)
+                            .font(.headline)
+                            .lineLimit(1).truncationMode(.middle)
+                        Text(subtitle)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1).truncationMode(.middle)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                 }
+                .contentShape(Rectangle())
             }
-
-            // Expandable Details (Sparkline, Credits, Source, Quick Actions)
-            if isExpanded {
-                Divider()
-                    .opacity(0.5)
-
-                VStack(alignment: .leading, spacing: 8) {
-                    if showSparkline, let snapshot, snapshot.state.isUsable {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("48-Hour Trend")
-                                .font(.system(size: 10, weight: .medium))
-                                .foregroundStyle(.tertiary)
-                            SparklineView(
-                                samples: samples,
-                                tint: ProviderTheme.paceColor(for: worstZone)
-                            )
-                        }
-                    }
-
-                    if let credits = snapshot?.credits {
-                        creditsRow(credits)
-                    }
-
-                    HStack(spacing: 6) {
-                        Image(systemName: "folder")
-                            .font(.system(size: 9.5))
-                            .foregroundStyle(.tertiary)
-                        Text(profile.authSource.summary)
-                            .font(.system(size: 10))
-                            .foregroundStyle(.tertiary)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                        Spacer()
-                        if let fetchedAt = snapshot?.fetchedAt {
-                            Text(PaceCalculator.formatRelativeAge(since: fetchedAt))
-                                .font(.system(size: 10))
-                                .foregroundStyle(.tertiary)
-                        }
-                    }
-
-                    HStack(spacing: 6) {
-                        actionButton(title: "Refresh", icon: "arrow.clockwise", action: onRefresh)
-                        actionButton(title: "Sign In", icon: "person.badge.key", action: onSignIn)
-                        actionButton(
-                            title: profile.isPinnedToMenuBar ? "Unpin" : "Pin",
-                            icon: profile.isPinnedToMenuBar ? "pin.slash" : "pin",
-                            action: onTogglePin
-                        )
-                        Spacer()
-                        actionButton(title: "Edit", icon: "slider.horizontal.3", action: onEdit)
-                    }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(row.title), \(subtitle)")
+            .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
+            .accessibilityHint("Show or hide account details")
+            .help("\(row.title) · \(subtitle)")
+            if !demo {
+                Button(action: onTogglePin) {
+                    Image(systemName: pinned ? "pin.fill" : "pin")
+                        .foregroundStyle(pinned ? Color.accentColor : Color.secondary)
+                        .frame(width: 24, height: 26)
+                        .contentShape(Rectangle())
                 }
-                .transition(.opacity.combined(with: .move(edge: .top)))
+                .buttonStyle(.plain)
+                .accessibilityLabel(pinned ? "Unpin \(row.title)" : "Pin \(row.title) to the menu bar")
+                .help(pinned ? "Unpin from menu bar" : "Pin to menu bar")
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color.primary.opacity(isHovering ? 0.065 : 0.045))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(borderColor, lineWidth: worstZone == .critical ? 1 : 0.5)
-        )
-        .onHover { hovering in
-            isHovering = hovering
-        }
     }
 
-    private var subtitleText: String? {
-        if let email = snapshot?.accountEmail, !email.isEmpty {
-            return email
-        }
-        if let id = profile.accountIdentifier, !id.isEmpty {
-            return id
-        }
-        return profile.provider.subtitle
+    private var subtitle: String {
+        var parts = [profile.provider.displayName]
+        if !settings.privateDashboard {
+            for part in [snapshot?.planName, row.identifier].compactMap({ $0 }) where !part.isEmpty && !parts.contains(part) {
+                parts.append(part)
+            }
+        } else { return "Account details hidden" }
+        if parts.count > 1, row.title.hasPrefix(profile.provider.displayName) { parts.removeFirst() }
+        return parts.joined(separator: " · ")
     }
 
-    private var statusDotColor: Color {
-        guard let snapshot else { return Color.secondary.opacity(0.4) }
-        switch snapshot.state {
+    @ViewBuilder private func statusMessage(for reading: UsageSnapshot) -> some View {
+        let age = PaceCalculator.formatRelativeAge(since: reading.fetchedAt, now: now)
+        switch reading.state {
         case .ok:
-            if snapshot.isStale() { return Color(nsColor: .systemYellow) }
-            return ProviderTheme.paceColor(for: worstZone)
+            if reading.isStale(now: now) || reading.windows.contains(where: { !$0.isCurrent(now: now) }) {
+                notice("Last reading · \(age)", login: false)
+            }
+        case .authRequired(let message):
+            notice(settings.privateDashboard ? "Sign-in required." : message, login: true)
         case .localOnly:
-            return Color(nsColor: .systemBlue)
-        case .authRequired:
-            return Color(nsColor: .systemOrange)
-        case .error:
-            return Color(nsColor: .systemRed)
+            notice(profile.provider == .claude ? "Use Claude Code, then refresh to see a newer reading." : "Local activity only. Live quota unavailable.", login: false)
+        case .error(let message):
+            let reason = settings.privateDashboard ? "Couldn’t refresh." : message
+            notice(reading.windows.isEmpty ? reason : "Last reading · \(age)\n\(reason)", login: false)
         }
     }
 
-    private var borderColor: Color {
-        if worstZone == .critical {
-            return Color(nsColor: .systemRed).opacity(0.45)
+    private func notice(_ message: String, login: Bool) -> some View {
+        HStack(alignment: .center, spacing: 8) {
+            Image(systemName: "exclamationmark.circle").accessibilityHidden(true)
+            Text(message).font(.callout).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            if login {
+                Button(reconnectTitle, action: onSignIn)
+            } else {
+                refreshButton("Retry")
+            }
         }
-        return Color.primary.opacity(0.085)
+        .controlSize(.small)
     }
 
-    @ViewBuilder
+    private func refreshButton(_ title: String) -> some View {
+        Button(refreshing ? "Checking…" : title) {
+            refreshing = true
+            Task {
+                await onRefresh()
+                refreshing = false
+            }
+        }
+        .disabled(refreshing)
+        .accessibilityLabel("\(title) \(row.title)")
+    }
+
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Divider()
+            if settings.showSparklines, let latest = samples.last, let first = samples.first, samples.count > 1 {
+                HStack {
+                    Text("Peak quota use · 48 hours")
+                    Spacer()
+                    Text("\(QuotaPresentation.number(first.primaryUsedPercent)) → \(QuotaPresentation.number(latest.primaryUsedPercent))")
+                }.font(.caption).foregroundStyle(.primary)
+                Text("Highest used percentage across windows · \(first.timestamp.formatted(date: .abbreviated, time: .shortened)) to \(latest.timestamp.formatted(date: .abbreviated, time: .shortened))")
+                    .font(.caption).fixedSize(horizontal: false, vertical: true)
+                SparklineView(samples: samples, tint: accent, now: now)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityAddTraits(.isStaticText)
+                    .accessibilityLabel("Highest usage trend")
+                    .accessibilityValue("First reading \(QuotaPresentation.number(first.primaryUsedPercent)) used, latest \(QuotaPresentation.number(latest.primaryUsedPercent)) used")
+            }
+            if let snapshot, !snapshot.windows.isEmpty, let credits = snapshot.credits { creditsRow(credits) }
+            if !demo {
+                if !settings.privateDashboard {
+                    Text(profile.authSource.summary)
+                        .lineLimit(2).truncationMode(.middle)
+                }
+                if let snapshot {
+                    Text("Reading from \(snapshot.fetchedAt.formatted(date: .abbreviated, time: .shortened))")
+                }
+                HStack {
+                    refreshButton("Refresh")
+                    if !profile.provider.usesLocalUsage { Button("Sign In…", action: onSignIn) }
+                    Spacer()
+                    Button("Edit…", action: onEdit)
+                }
+                .controlSize(.small)
+            }
+        }
+        .font(.caption)
+    }
+
     private func creditsRow(_ credits: CreditsInfo) -> some View {
-        HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 3) {
             if let remaining = credits.remainingUSD {
-                Label(String(format: "$%.2f left", remaining), systemImage: "creditcard")
-                    .font(.system(size: 10.5, weight: .medium, design: .rounded).monospacedDigit())
-                    .foregroundStyle(.secondary)
+                Text("\(remaining, format: .currency(code: "USD")) left")
+            } else if let used = credits.usedUSD {
+                Text("\(used, format: .currency(code: "USD")) spent")
             }
             if let resets = credits.bankedResets, resets > 0 {
-                Label("\(resets) banked reset\(resets == 1 ? "" : "s")", systemImage: "sparkles")
-                    .font(.system(size: 10.5, weight: .medium))
-                    .foregroundStyle(.secondary)
+                Text("\(resets) banked reset\(resets == 1 ? "" : "s")")
             }
-            if let note = credits.note, !note.isEmpty {
-                Text(note)
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    private func actionButton(title: String, icon: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: icon)
-                .font(.system(size: 10.5, weight: .medium))
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(Color.primary.opacity(0.06))
-                )
-        }
-        .buttonStyle(.plain)
+            if !settings.privateDashboard, let note = credits.note, !note.isEmpty { Text(note) }
+        }.font(.callout).monospacedDigit()
     }
 }
