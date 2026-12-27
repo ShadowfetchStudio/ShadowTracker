@@ -78,7 +78,10 @@ public enum PaceCalculator {
     }
 
     public static func formatRelativeAge(since date: Date, now: Date = Date()) -> String {
-        let seconds = max(0, Int(now.timeIntervalSince(date)))
+        let elapsed = now.timeIntervalSince(date)
+        if elapsed < -60 { return "Check your clock" }
+        guard elapsed.isFinite, elapsed < Double(Int.max) else { return "Unknown time" }
+        let seconds = max(0, Int(elapsed))
         if seconds < 10 { return "Just now" }
         if seconds < 60 { return "\(seconds)s ago" }
         let minutes = seconds / 60

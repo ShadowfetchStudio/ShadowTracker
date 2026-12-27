@@ -12,7 +12,10 @@ enum UsageRequest {
         let state: AccountHealthState
         do {
             let (data, response) = try await ProbeUtilities.session.data(for: request)
-            if let failure = failure(for: (response as? HTTPURLResponse)?.statusCode, provider: profile.provider) {
+            let http = response as? HTTPURLResponse
+            if let deadline = retryDeadline(for: http) {
+                return rateLimited(profile: profile, source: source, until: deadline)
+            } else if let failure = failure(for: http?.statusCode, provider: profile.provider) {
                 state = failure
             } else if let snapshot = parse(data) {
                 return checkingIdentity(snapshot, for: profile)
@@ -25,7 +28,36 @@ enum UsageRequest {
         return UsageSnapshot(accountID: profile.id, provider: profile.provider, state: state, sourceLabel: source)
     }
 
-    static func failure(for status: Int?, provider: ProviderKind) -> AccountHealthState? {
+    /// Retry-After accepts a delay in seconds or an HTTP date. An invalid or missing
+    /// header still warrants a pause. Never put raw response text in the snapshot.
+    static func retryDeadline(for response: HTTPURLResponse?, now: Date = Date()) -> Date? {
+        guard let response, response.statusCode == 429 else { return nil }
+        let value = response.value(forHTTPHeaderField: "Retry-After")?.trimmingCharacters(in: .whitespaces) ?? ""
+        if !value.isEmpty, value.utf8.allSatisfy({ (48...57).contains($0) }),
+           let seconds = TimeInterval(value), seconds <= 253_402_300_799 - now.timeIntervalSince1970 {
+            // The snapshot store encodes dates to whole seconds. Don't round down on relaunch.
+            return Date(timeIntervalSince1970: ceil(now.timeIntervalSince1970 + seconds))
+        }
+        if !value.isEmpty, value.utf8.count <= 64 {
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "en_US_POSIX")
+            formatter.timeZone = TimeZone(secondsFromGMT: 0)
+            formatter.dateFormat = "EEE, dd MMM yyyy HH:mm:ss 'GMT'"
+            if let date = formatter.date(from: value) { return max(now, date) }
+        }
+        return Date(timeIntervalSince1970: ceil(now.timeIntervalSince1970 + 120))
+    }
+
+    static func rateLimited(profile: AccountProfile, source: String, until deadline: Date) -> UsageSnapshot {
+        let time = deadline.formatted(date: .abbreviated, time: .standard)
+        let message = "\(profile.provider.displayName) is limiting requests. Try again after \(time)."
+        var snapshot = UsageSnapshot(accountID: profile.id, provider: profile.provider,
+                                     state: .error(message: message), sourceLabel: source)
+        snapshot.retryAfter = deadline
+        return snapshot
+    }
+
+    private static func failure(for status: Int?, provider: ProviderKind) -> AccountHealthState? {
         switch status ?? 0 {
         case 200...299:
             return nil
@@ -33,21 +65,25 @@ enum UsageRequest {
             return .authRequired(message: "\(provider.displayName) did not accept this session. Sign in again or update the account credentials.")
         case 403:
             return .authRequired(message: "\(provider.displayName) denied access to usage. Check the account and its permissions.")
-        case 429:
-            return .error(message: "\(provider.displayName) is limiting requests. Wait a few minutes before refreshing.")
         default:
             return .error(message: "\(provider.displayName) usage is unavailable. Try refreshing later.")
         }
     }
 
     static func checkingIdentity(_ snapshot: UsageSnapshot, for profile: AccountProfile) -> UsageSnapshot {
-        // An optional display handle is not necessarily an email. Only compare two emails.
-        guard let expected = profile.accountIdentifier, expected.contains("@"),
-              let actual = snapshot.accountEmail, actual.contains("@"),
-              expected.caseInsensitiveCompare(actual) != .orderedSame else { return snapshot }
+        // Other providers may use an arbitrary display handle. Only Cockpit also
+        // binds a credential-file selector, which must survive cache restoration.
+        let wrongEmail: Bool
+        if let expected = profile.accountIdentifier, expected.contains("@"),
+           let actual = snapshot.accountEmail, actual.contains("@") {
+            wrongEmail = expected.caseInsensitiveCompare(actual) != .orderedSame
+        } else {
+            wrongEmail = false
+        }
+        guard wrongEmail || !AntigravityProbe.matchesSelector(snapshot, for: profile) else { return snapshot }
         return UsageSnapshot(
             accountID: profile.id, provider: profile.provider,
-            state: .authRequired(message: "These credentials belong to a different account. Check the email or add a separate account."),
+            state: .authRequired(message: "These credentials belong to a different account. Check the account or add a separate one."),
             sourceLabel: snapshot.sourceLabel
         )
     }

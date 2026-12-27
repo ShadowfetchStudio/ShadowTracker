@@ -112,7 +112,7 @@ final class MultiAccountStoreTests: XCTestCase {
         let profile = AccountProfile(
             provider: .codex,
             label: "Codex · Work",
-            authSource: .webSession(keychainAccount: "test-key")
+            authSource: .webSession(keychainAccount: "websession-codex-\(UUID().uuidString)")
         )
         engine.addProfile(profile)
 

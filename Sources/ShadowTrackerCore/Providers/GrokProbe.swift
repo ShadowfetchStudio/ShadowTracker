@@ -24,7 +24,11 @@ public struct GrokProbe: ProviderProbe {
         // A rejection, malformed bill or cancelled poll must stop at the billing call.
         var snapshot = await fetchBilling(profile: profile, creds: creds)
         guard !Task.isCancelled, snapshot.state == .ok else { return snapshot }
-        if let bankedResets = await fetchBankedResets(accessToken: creds.accessToken), bankedResets > 0 {
+        // An optional reset request can rate-limit the next poll without
+        // invalidating a successful billing response.
+        let resets = await fetchBankedResets(accessToken: creds.accessToken)
+        snapshot.retryAfter = resets.retryAfter
+        if let bankedResets = resets.count, bankedResets > 0 {
             var credits = snapshot.credits ?? CreditsInfo()
             credits.bankedResets = bankedResets
             snapshot.credits = credits
@@ -105,8 +109,8 @@ public struct GrokProbe: ProviderProbe {
         }
     }
 
-    private func fetchBankedResets(accessToken: String) async -> Int? {
-        guard !Task.isCancelled, let url = URL(string: Self.remainingResetsURL) else { return nil }
+    private func fetchBankedResets(accessToken: String) async -> (count: Int?, retryAfter: Date?) {
+        guard !Task.isCancelled, let url = URL(string: Self.remainingResetsURL) else { return (nil, nil) }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
@@ -115,15 +119,15 @@ public struct GrokProbe: ProviderProbe {
 
         do {
             let (data, response) = try await ProbeUtilities.session.data(for: request)
-            guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
+            let http = response as? HTTPURLResponse
+            guard let http, (200...299).contains(http.statusCode),
                   let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-                return nil
+                return (nil, UsageRequest.retryDeadline(for: http))
             }
-            if let count = json["remainingResets"] as? Int { return count }
-            if let count = json["remaining_resets"] as? Int { return count }
-            return nil
+            let count = (json["remainingResets"] as? Int) ?? (json["remaining_resets"] as? Int)
+            return (count, nil)
         } catch {
-            return nil
+            return (nil, nil)
         }
     }
 

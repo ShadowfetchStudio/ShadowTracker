@@ -4,7 +4,17 @@ import Foundation
 public struct MuseProbe: ProviderProbe {
     public let kind: ProviderKind = .muse
 
-    public init() {}
+    private let timeoutSeconds: TimeInterval
+    private let resolveExecutable: @Sendable (String?) -> String?
+
+    public init() {
+        self.init(timeoutSeconds: 12) { ProbeUtilities.findExecutable(named: "muse", customPath: $0) }
+    }
+
+    init(timeoutSeconds: TimeInterval, resolveExecutable: @escaping @Sendable (String?) -> String?) {
+        self.timeoutSeconds = timeoutSeconds
+        self.resolveExecutable = resolveExecutable
+    }
 
     public func fetchUsage(for profile: AccountProfile) async -> UsageSnapshot {
         let token: String?
@@ -15,8 +25,13 @@ public struct MuseProbe: ProviderProbe {
             token = ProbeCredentials.manualToken(for: profile)
         case .keychain(let service, let account):
             token = ProbeCredentials.bearer(KeychainHelper.readSecret(service: service, account: account))
-        case .autoDetect, .customDirectory, .cliProfile, .multiAccountFile:
+        case .autoDetect, .customDirectory, .cliProfile:
             return await fetchCLIUsage(profile: profile)
+        case .multiAccountFile:
+            // Neither a parent folder nor the default CLI establishes which file entry to use.
+            return UsageSnapshot(accountID: profile.id, provider: .muse,
+                                 state: .authRequired(message: "Edit Connection and choose a Muse profile folder. Muse CLI can’t select an entry in this file."),
+                                 sourceLabel: "Not Connected")
         }
         guard let token else {
             return UsageSnapshot(
@@ -34,12 +49,6 @@ public struct MuseProbe: ProviderProbe {
         switch profile.authSource {
         case .customDirectory(let path):
             home = ProbeUtilities.expandPath(path)
-        case .multiAccountFile(let path, _):
-            guard !path.isEmpty else {
-                return UsageSnapshot(accountID: profile.id, provider: .muse,
-                                     state: .authRequired(message: "Choose a Muse profile folder."), sourceLabel: "Muse CLI")
-            }
-            home = URL(fileURLWithPath: ProbeUtilities.expandPath(path)).deletingLastPathComponent().path
         case .cliProfile(let executable, let env):
             executablePath = executable
             if let configured = env["MUSE_HOME"] { home = ProbeUtilities.expandPath(configured) }
@@ -51,50 +60,68 @@ public struct MuseProbe: ProviderProbe {
                 state: .authRequired(message: "Choose a valid Muse profile folder."), sourceLabel: "Muse CLI"
             )
         }
-        guard let executable = ProbeUtilities.findExecutable(named: "muse", customPath: executablePath) else {
+        guard let executable = resolveExecutable(executablePath) else {
             return UsageSnapshot(
                 accountID: profile.id,
                 provider: .muse,
-                state: .authRequired(message: "Check the Muse CLI path or sign in with your browser."),
+                state: .error(message: "Muse CLI wasn’t found. Check the executable path in Edit Connection."),
                 sourceLabel: "CLI Not Found"
             )
         }
 
-        guard let result = await ProbeUtilities.runProcess(
+        let process = await ProbeUtilities.processResult(
             executablePath: executable,
             arguments: ["usage", "--json"],
             environmentOverrides: ["MUSE_HOME": home],
-            timeoutSeconds: 12
-        ) else {
-            return UsageSnapshot(
-                accountID: profile.id,
-                provider: .muse,
-                state: .error(message: "Muse CLI didn’t complete. Check the executable or refresh again."),
-                sourceLabel: "Muse CLI"
-            )
+            timeoutSeconds: timeoutSeconds
+        )
+        let output: String
+        switch process {
+        case .failure(let failure):
+            let message: String
+            switch failure {
+            case .launch: message = "Muse CLI couldn’t start. Check its path and permissions in Edit Connection."
+            case .timedOut: message = "Muse CLI timed out. Check your connection and retry."
+            case .cancelled: message = "The Muse CLI check was cancelled."
+            case .read: message = "Couldn’t read the Muse CLI result. Try refreshing."
+            case .outputLimit: message = "Muse CLI returned too much data. Check the CLI version."
+            }
+            return UsageSnapshot(accountID: profile.id, provider: .muse, state: .error(message: message),
+                                 sourceLabel: "Muse CLI")
+        case .success(let result):
+            guard result.exitCode == 0 else {
+                return Self.cliFailure(profile: profile, stdout: result.stdout, stderr: result.stderr)
+            }
+            output = result.stdout
         }
-
-        guard result.exitCode == 0 else {
-            // CLI diagnostics can include sensitive headers or local file paths.
-            return UsageSnapshot(
-                accountID: profile.id, provider: .muse,
-                state: .authRequired(message: "Check the selected Muse profile and sign in again."),
-                sourceLabel: "Muse CLI"
-            )
-        }
-        guard let snapshot = Self.parseMuseUsageJSON(data: Data(result.stdout.utf8), accountID: profile.id) else {
+        guard let snapshot = Self.parseMuseUsageJSON(data: Data(output.utf8), accountID: profile.id) else {
             return UsageSnapshot(
                 accountID: profile.id, provider: .muse,
                 state: .error(message: "Muse CLI returned no readable usage data. Check the CLI version."),
                 sourceLabel: "Muse CLI"
             )
         }
-        if case .multiAccountFile(_, let key) = profile.authSource,
-           !ProbeCredentials.matches(key, identifiers: snapshot.accountEmail) {
-            return UsageSnapshot(accountID: profile.id, provider: .muse,
-                                 state: .authRequired(message: "Choose a matching Muse profile folder."), sourceLabel: "Muse CLI")
-        }
         return UsageRequest.checkingIdentity(snapshot, for: profile)
+    }
+
+    /// CLI output can contain secrets. Match explicit failure signals locally and
+    /// send only fixed advice to the UI and cache. Exit status alone proves no auth failure.
+    private static func cliFailure(profile: AccountProfile, stdout: String, stderr: String) -> UsageSnapshot {
+        let text = (stderr.prefix(4096) + "\n" + stdout.prefix(4096)).lowercased()
+        func mentions(_ signals: [String]) -> Bool { signals.contains { text.contains($0) } }
+        let state: AccountHealthState
+        if mentions(["http 429", "rate limited", "too many requests"]) {
+            return UsageRequest.rateLimited(profile: profile, source: "Muse CLI", until: Date().addingTimeInterval(120))
+        } else if mentions(["offline", "network", "connection refused", "could not resolve", "enotfound",
+                            "econnrefused", "econnreset", "enetunreach", "timed out", "timeout"]) {
+            state = .error(message: "Muse CLI couldn’t reach Muse. Check your connection and retry.")
+        } else if mentions(["not logged in", "not signed in", "unauthorized", "unauthenticated",
+                            "http 401", "invalid token", "expired token", "token expired", "authentication required"]) {
+            state = .authRequired(message: "Check the selected Muse profile and sign in again.")
+        } else {
+            state = .error(message: "Muse CLI couldn’t check usage. Retry or check the CLI version and profile folder.")
+        }
+        return UsageSnapshot(accountID: profile.id, provider: .muse, state: state, sourceLabel: "Muse CLI")
     }
 
     private func fetchMuseHTTPUsage(profile: AccountProfile, accessToken: String) async -> UsageSnapshot {

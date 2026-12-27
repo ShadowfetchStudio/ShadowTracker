@@ -226,7 +226,7 @@ struct SettingsView: View {
                 }
                 if engine.settings.menuBarStyle == .iconAndPinned {
                     if let pin = engine.profiles.first(where: \.isPinnedToMenuBar) {
-                        LabeledContent("Pinned account", value: pin.label)
+                        LabeledContent("Pinned account", value: engine.dashboardTitle(for: pin))
                     } else {
                         Button("Choose an account to pin…") { tab = .accounts }
                     }

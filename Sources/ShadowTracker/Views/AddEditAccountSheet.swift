@@ -264,7 +264,7 @@ struct AddEditAccountSheet: View {
         case .browser:
             return draft.requiresBrowser
                 ? "Approve access in your default browser. ShadowTracker checks your usage before saving the session in Keychain."
-                : "Your browser session is stored in Keychain. Sign in again if your session has expired."
+                : "Sign in again if your browser session is missing or has expired."
         case .local:
             switch draft.provider {
             case .antigravity:

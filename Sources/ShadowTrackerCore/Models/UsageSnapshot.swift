@@ -107,12 +107,16 @@ public struct UsageSnapshot: Identifiable, Codable, Hashable, Sendable {
     public var provider: ProviderKind
     public var planName: String?
     public var accountEmail: String?
+    /// A Cockpit entry may be selected by an opaque, case-sensitive ID even when it also has an email.
+    var accountSelector: String?
     public var windows: [QuotaWindow]
     public var credits: CreditsInfo?
     public var state: AccountHealthState
     public var fetchedAt: Date
     /// A failed check or a local export may retain a reading from an earlier time.
     public var checkedAt: Date?
+    /// Earliest next check after a provider rate limit, including across relaunches.
+    public var retryAfter: Date?
     public var sourceLabel: String
 
     public init(
@@ -152,6 +156,14 @@ public struct UsageSample: Codable, Hashable, Sendable {
     public var timestamp: Date
     public var primaryUsedPercent: Double
     public var paceZone: PaceZone
+
+    // Only a new observation made while its cache was unreadable needs
+    // independent ownership evidence. Older history remains decodable.
+    struct RecoveryOwner: Codable, Hashable, Sendable {
+        let provider: ProviderKind
+        let identifier: String
+    }
+    var recoveryOwner: RecoveryOwner?
 
     public init(timestamp: Date, primaryUsedPercent: Double, paceZone: PaceZone) {
         self.timestamp = timestamp

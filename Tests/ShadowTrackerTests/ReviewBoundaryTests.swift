@@ -122,3 +122,39 @@ final class ReviewBoundaryTests: XCTestCase {
         XCTAssertEqual(AccountDiscovery.merge(discovered: [draft.profile()], into: [original]), [original])
     }
 }
+
+extension ReviewBoundaryTests {
+    func testGrokCapExpiresIndependentlyOfTheWeeklyPool() throws {
+        let data = Data(#"{"monthly_used_cents":250,"monthly_limit_cents":1000,"billing_cycle_end":100}"#.utf8)
+        var snapshot = try XCTUnwrap(GrokProbe.parseBillingResponse(data: data, accountID: UUID(), now: now))
+        XCTAssertEqual(snapshot.credits?.remainingUSD, 7.5)
+        XCTAssertFalse(snapshot.hasCurrentUsage(now: now))
+        XCTAssertNil(snapshot.visibleCredits(privateMode: false, now: now))
+        snapshot.windows.append(QuotaWindow(id: "weekly", title: "Weekly", usedPercent: 11))
+        XCTAssertTrue(snapshot.hasCurrentUsage(now: now))
+        XCTAssertNil(snapshot.visibleCredits(privateMode: false, now: now))
+        snapshot.windows[0].resetsAt = now.addingTimeInterval(3600)
+        XCTAssertEqual(snapshot.visibleCredits(privateMode: true, now: now)?.remainingUSD, 7.5)
+    }
+
+    func testPrivacyHidesNoteOnlyCreditsAndFutureTimesNeverSayJustNow() {
+        let snapshot = UsageSnapshot(accountID: UUID(), provider: .muse, credits: CreditsInfo(note: "Contributor"))
+        XCTAssertNil(snapshot.visibleCredits(privateMode: true, now: now))
+        XCTAssertEqual(snapshot.visibleCredits(privateMode: false, now: now)?.note, "Contributor")
+        XCTAssertEqual(PaceCalculator.formatRelativeAge(since: now.addingTimeInterval(61), now: now), "Check your clock")
+        XCTAssertEqual(PaceCalculator.formatRelativeAge(since: now, now: now), "Just now")
+    }
+
+    func testGeneratedTitleCannotCollideWithLiteralLabelOrSuffix() {
+        let profiles = [AccountProfile(provider: .codex, label: "Work"),
+                        AccountProfile(provider: .claude, label: "Work"),
+                        AccountProfile(provider: .codex, label: "Codex · Work"),
+                        AccountProfile(provider: .codex, label: "codex · Work (2)")]
+        let names = DashboardAccount.titles(profiles, privateMode: false)
+        XCTAssertEqual(names[profiles[2].id], "Codex · Work (2)")
+        XCTAssertEqual(Set(names.values.map { $0.lowercased() }).count, 4)
+        let filtered = DashboardAccount.rows(profiles: profiles, snapshots: [:], privateMode: false, filter: .codex,
+                                              search: "", grouping: .customOrder, now: now)
+        XCTAssertTrue(filtered.allSatisfy { $0.title == names[$0.id] })
+    }
+}

@@ -123,7 +123,22 @@ public enum ProbeUtilities {
         environmentOverrides: [String: String] = [:],
         timeoutSeconds: TimeInterval = 12
     ) async -> (exitCode: Int32, stdout: String, stderr: String)? {
-        guard !Task.isCancelled, timeoutSeconds.isFinite, timeoutSeconds > 0 else { return nil }
+        try? await processResult(executablePath: executablePath, arguments: arguments,
+                                 environmentOverrides: environmentOverrides, timeoutSeconds: timeoutSeconds).get()
+    }
+
+    enum ProcessFailure: Error {
+        case launch, timedOut, cancelled, read, outputLimit
+    }
+
+    typealias ProcessResult = Result<(exitCode: Int32, stdout: String, stderr: String), ProcessFailure>
+
+    static func processResult(
+        executablePath: String, arguments: [String], environmentOverrides: [String: String],
+        timeoutSeconds: TimeInterval
+    ) async -> ProcessResult {
+        guard !Task.isCancelled else { return .failure(.cancelled) }
+        guard timeoutSeconds.isFinite, timeoutSeconds > 0 else { return .failure(.timedOut) }
         let cancellation = DispatchSemaphore(value: 0)
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
@@ -217,15 +232,17 @@ public enum ProbeUtilities {
     private static func run(
         _ path: String, arguments: [String], environment: [String: String],
         deadline: DispatchTime, cancellation: DispatchSemaphore
-    ) -> (Int32, String, String)? {
-        guard cancellation.wait(timeout: .now()) == .timedOut else { return nil }
+    ) -> ProcessResult {
+        guard cancellation.wait(timeout: .now()) == .timedOut else { return .failure(.cancelled) }
         let pipes = [Pipe(), Pipe()]
         defer { for pipe in pipes { try? pipe.fileHandleForReading.close() } }
         let fds = pipes.map { $0.fileHandleForReading.fileDescriptor }
         for fd in fds {
-            guard fcntl(fd, F_SETFL, O_NONBLOCK) == 0 else { return nil }
+            guard fcntl(fd, F_SETFL, O_NONBLOCK) == 0 else { return .failure(.launch) }
         }
-        guard let pid = launch(path, arguments: arguments, environment: environment, pipes: pipes) else { return nil }
+        guard let pid = launch(path, arguments: arguments, environment: environment, pipes: pipes) else {
+            return .failure(.launch)
+        }
         defer { finish(pid) }
 
         var output = [Data(), Data()]
@@ -235,27 +252,27 @@ public enum ProbeUtilities {
             // Keep the PID reserved until finish() reaps it, including on error.
             guard waitid(P_PID, id_t(pid), &info, WEXITED | WNOHANG | WNOWAIT) == 0 else {
                 if errno == EINTR { continue }
-                return nil
+                return .failure(.read)
             }
             var received = false
             for (index, fd) in fds.enumerated() {
                 let count = read(fd, &buffer, buffer.count)
                 if count > 0 {
-                    guard output[index].count + count <= 1_048_576 else { return nil }
+                    guard output[index].count + count <= 1_048_576 else { return .failure(.outputLimit) }
                     output[index].append(contentsOf: buffer.prefix(count))
                     received = true
                 } else if count < 0 && errno != EAGAIN && errno != EINTR {
-                    return nil
+                    return .failure(.read)
                 }
             }
             if info.si_pid == pid && !received {
-                return (info.si_status, String(decoding: output[0], as: UTF8.self),
-                        String(decoding: output[1], as: UTF8.self))
+                return .success((info.si_status, String(decoding: output[0], as: UTF8.self),
+                                String(decoding: output[1], as: UTF8.self)))
             }
             let wait = received ? DispatchTime.now() : min(deadline, .now() + .milliseconds(20))
-            guard cancellation.wait(timeout: wait) == .timedOut else { return nil }
+            guard cancellation.wait(timeout: wait) == .timedOut else { return .failure(.cancelled) }
         }
-        return nil
+        return .failure(.timedOut)
     }
 }
 

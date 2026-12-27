@@ -92,6 +92,7 @@ final class ReadingRecoveryTests: XCTestCase {
         try manager.moveItem(at: original, to: url)
         engine.retryCleanup()
         XCTAssertFalse(engine.hasPendingCleanup)
+        XCTAssertNil(engine.persistenceError)
         checkPaused(try store.readCachedSnapshots(), try store.readHistory(), "disk after retry")
         checkPaused(engine.snapshots, engine.history, "memory after retry")
         XCTAssertNil(try store.readCachedSnapshots()[c.id])
@@ -243,5 +244,107 @@ final class ReadingRecoveryTests: XCTestCase {
             XCTAssertEqual(current.history[a.id]?.map(\.primaryUsedPercent), [42])
             checkPaused(current.snapshots, current.history, "after the first authorized reading")
         }
+    }
+}
+
+extension ReadingRecoveryTests {
+    func testLegacyPausedHistorySurvivesSiblingAndReopensUntilMatchingReconnect() async throws {
+        for web in [true, false] {
+            var legacy = b
+            let key = (web ? "websession-" : "account-") + legacy.id.uuidString
+            legacy.authSource = web ? .webSession(keychainAccount: key) : .manualToken(keychainAccount: key)
+            let folder = try seed([a, legacy])
+            let store = UsageHistoryStore(baseDirectory: folder)
+            let encoder = JSONEncoder()
+            encoder.dateEncodingStrategy = .iso8601
+            try encoder.encode(Array(store.readCachedSnapshots().values))
+                .write(to: folder.appendingPathComponent("snapshot_cache.json"))
+            for _ in 0..<2 {
+                let engine = open(folder)
+                XCTAssertNil(engine.history[legacy.id])
+                XCTAssertNil(engine.snapshots[legacy.id])
+                await engine.refreshAll()
+                engine.stop()
+                XCTAssertEqual(try store.readHistory()[legacy.id]?.map(\.primaryUsedPercent), [73])
+                XCTAssertEqual(try store.readCachedSnapshots()[legacy.id]?.accountEmail, legacy.accountIdentifier)
+            }
+            let engine = UsageMonitorEngine(profileStore: ProfileStore(baseDirectory: folder),
+                                            historyStore: store, probes: [:], deleteToken: { $0 == key })
+            var bound = legacy
+            bound.authSource = .manualToken(keychainAccount: "account-codex-\(UUID())")
+            bound.isEnabled = true
+            let verified = UsageSnapshot(accountID: bound.id, provider: .codex, accountEmail: bound.accountIdentifier,
+                                         windows: [QuotaWindow(id: "day", title: "Day", usedPercent: 80)])
+            XCTAssertTrue(engine.updateProfile(bound, verifiedSnapshot: verified))
+            engine.stop()
+            XCTAssertEqual(open(folder).history[bound.id]?.map(\.primaryUsedPercent), [73, 80])
+        }
+    }
+
+    func testUnboundHistoryOnlyNeverAppearsAndExpiresOrIsRemoved() async throws {
+        for shouldRemove in [false, true] {
+            var legacy = a
+            legacy.authSource = .webSession(keychainAccount: "websession-\(UUID())")
+            let folder = try seed([legacy, b])
+            try FileManager.default.removeItem(at: folder.appendingPathComponent("snapshot_cache.json"))
+            let store = UsageHistoryStore(baseDirectory: folder)
+            let engine = UsageMonitorEngine(profileStore: ProfileStore(baseDirectory: folder), historyStore: store,
+                                            probes: [.codex: Probe()], deleteToken: { _ in true })
+            XCTAssertNil(engine.history[a.id])
+            await engine.refreshAll()
+            XCTAssertNil(engine.history[a.id])
+            XCTAssertNil(engine.snapshots[a.id]?.primaryWindow)
+            XCTAssertEqual(try store.readHistory()[a.id]?.count, 1)
+            XCTAssertNil(open(folder).history[a.id])
+            if shouldRemove {
+                XCTAssertTrue(engine.deleteProfile(id: a.id))
+                XCTAssertEqual(try store.readHistory()[b.id]?.count, 1)
+            } else {
+                engine.expireHistory(now: Date().addingTimeInterval(172_801))
+            }
+            engine.stop()
+            XCTAssertNil(try store.readHistory()[a.id])
+        }
+    }
+
+    func testUnreadableThenConflictingCacheKeepsOnlyVerifiedWorkAfterTwoRestarts() async throws {
+        for restoreBeforeStop in [true, false] {
+            let folder = try mismatchedRestore()
+            let url = folder.appendingPathComponent("snapshot_cache.json")
+            let cache = try Data(contentsOf: url)
+            try Data("broken".utf8).write(to: url)
+            let engine = open(folder)
+            XCTAssertNil(engine.history[a.id])
+            await engine.refreshAll()
+            XCTAssertEqual(engine.history[a.id]?.map(\.primaryUsedPercent), [42])
+            XCTAssertTrue(engine.persistenceError?.contains("snapshot_cache.json") == true)
+            if restoreBeforeStop { try cache.write(to: url) }
+            engine.stop()
+            if !restoreBeforeStop { try cache.write(to: url) }
+            for _ in 0..<2 {
+                let reopened = open(folder)
+                XCTAssertEqual(reopened.history[a.id]?.map(\.primaryUsedPercent), [42])
+                checkPaused(reopened.snapshots, reopened.history, "restored paused series")
+                reopened.stop()
+            }
+        }
+    }
+
+    func testRecoveryClearsOnlyResolvedFileAdvice() async throws {
+        let folder = try seed([a])
+        let history = folder.appendingPathComponent("history_48h.json")
+        let original = try Data(contentsOf: history)
+        try Data("bad".utf8).write(to: history)
+        try Data("bad".utf8).write(to: folder.appendingPathComponent("settings.json"))
+        let engine = open(folder)
+        await engine.refreshAll()
+        XCTAssertTrue(engine.persistenceError?.contains("history_48h.json") == true)
+        XCTAssertTrue(engine.persistenceError?.contains("settings.json") == true)
+        try original.write(to: history)
+        engine.retryCleanup()
+        await engine.refreshAll()
+        XCTAssertFalse(engine.persistenceError?.contains("history_48h.json") == true)
+        XCTAssertTrue(engine.persistenceError?.contains("settings.json") == true)
+        XCTAssertEqual(try UsageHistoryStore(baseDirectory: folder).readHistory()[a.id]?.map(\.primaryUsedPercent), [11, 42])
     }
 }

@@ -86,7 +86,7 @@ private struct FixtureBillingProbe: ProviderProbe {
 }
 
 /// The synthetic bill deliberately remains in flight to expose accidental parallel requests.
-private final class OrderedBillingProtocol: URLProtocol, @unchecked Sendable {
+private final class OrderedBillingProtocol: URLProtocol {
     final class Trace: @unchecked Sendable {
         private let lock = NSLock()
         private var storage: [String] = []
@@ -154,16 +154,15 @@ private final class OrderedBillingProtocol: URLProtocol, @unchecked Sendable {
         }
         Self.trace.record("billing")
         if auth == "Bearer cancel" { return }
-        DispatchQueue.global().asyncAfter(deadline: .now() + .milliseconds(30)) { [self] in
-            Self.trace.record("response")
-            switch auth {
-            case "Bearer denied": finish(status: 401, body: "{}")
-            case "Bearer limited": finish(status: 429, body: "{}")
-            case "Bearer invalid": finish(status: 200, body: "{}")
-            case "Bearer wrong-email":
-                finish(status: 200, body: #"{"email":"other@example.org","weekly":{"used_percent":15}}"#)
-            default: finish(status: 200, body: #"{"weekly":{"used_percent":15}}"#)
-            }
+        // The held requests above establish ordering. These responses can finish inline.
+        Self.trace.record("response")
+        switch auth {
+        case "Bearer denied": finish(status: 401, body: "{}")
+        case "Bearer limited": finish(status: 429, body: "{}")
+        case "Bearer invalid": finish(status: 200, body: "{}")
+        case "Bearer wrong-email":
+            finish(status: 200, body: #"{"email":"other@example.org","weekly":{"used_percent":15}}"#)
+        default: finish(status: 200, body: #"{"weekly":{"used_percent":15}}"#)
         }
     }
 

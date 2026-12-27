@@ -31,12 +31,36 @@ public struct AntigravityProbe: ProviderProbe {
             )
         }
 
-        return await fetchAvailableModels(profile: profile, accessToken: creds.accessToken, email: creds.email)
+        return await fetchAvailableModels(profile: profile, credentials: creds)
     }
 
     struct ResolvedCredentials {
         let accessToken: String
         let email: String?
+        var selector: String?
+    }
+
+    /// Older caches put an ID-only match in accountEmail. IDs are case-sensitive
+    /// and must never inherit another entry's quota just because the UUID matches.
+    static func matchesSelector(_ snapshot: UsageSnapshot, for profile: AccountProfile) -> Bool {
+        guard profile.provider == .antigravity else { return true }
+        let key: String?
+        switch profile.authSource {
+        case .multiAccountFile(_, let selected): key = selected.isEmpty ? nil : selected
+        case .customDirectory, .autoDetect, .cliProfile: key = nil
+        default: return true
+        }
+        if snapshot.state != .ok, snapshot.windows.isEmpty, snapshot.credits == nil { return true }
+        // Some older profiles store the email or opaque ID in the file selection alone.
+        // If both are present, each must agree with the returned entry.
+        for expected in [profile.accountIdentifier, key].compactMap({ $0 }) where !expected.isEmpty {
+            if expected.contains("@") {
+                guard snapshot.accountEmail?.caseInsensitiveCompare(expected) == .orderedSame else { return false }
+            } else {
+                guard (snapshot.accountSelector ?? snapshot.accountEmail) == expected else { return false }
+            }
+        }
+        return true
     }
 
     private func resolveCredentials(for profile: AccountProfile) async -> ResolvedCredentials? {
@@ -102,7 +126,9 @@ public struct AntigravityProbe: ProviderProbe {
         guard matches.count == 1, let match = matches.first, let token = extractToken(from: match.fields) else { return nil }
         // AccountConnection saves this selector for the next poll, including ID-only arrays.
         let email = (match.fields["email"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
-        return ResolvedCredentials(accessToken: token, email: email?.isEmpty == false ? email : match.key)
+        let selector = accountKey ?? match.key
+        return ResolvedCredentials(accessToken: token, email: email?.isEmpty == false ? email : selector,
+                                   selector: selector?.contains("@") == false ? selector : nil)
     }
 
     private func defaultKeychainEntry(matching identifier: String?) -> ResolvedCredentials? {
@@ -131,17 +157,19 @@ public struct AntigravityProbe: ProviderProbe {
         return nil
     }
 
-    private func fetchAvailableModels(profile: AccountProfile, accessToken: String, email: String?) async -> UsageSnapshot {
+    private func fetchAvailableModels(profile: AccountProfile, credentials: ResolvedCredentials) async -> UsageSnapshot {
         let url = URL(string: Self.endpoint)!
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+        request.setValue("Bearer \(credentials.accessToken)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")
         request.httpBody = Data("{}".utf8)
 
         return await UsageRequest.fetch(request, profile: profile, source: "Antigravity Cloud") { data in
-            Self.parseFetchAvailableModelsResponse(data: data, accountID: profile.id, email: email)
+            var reading = Self.parseFetchAvailableModelsResponse(data: data, accountID: profile.id, email: credentials.email)
+            reading?.accountSelector = credentials.selector
+            return reading
         }
     }
 

@@ -11,10 +11,25 @@ public extension UsageSnapshot {
 
     func hasCurrentUsage(now: Date = Date()) -> Bool {
         if currentWindow(now: now) != nil { return true }
-        guard state == .ok, !isStale(now: now), let credits else { return false }
+        // Grok's monetary numbers describe its monthly window. They do not
+        // establish a separate balance once that window has expired.
+        guard provider != .grok, state == .ok, !isStale(now: now), let credits else { return false }
         // A mode label or an expired limit alone is not a current balance.
         return credits.unlimited == true ||
             [credits.usedUSD, credits.remainingUSD].compactMap { $0 }.contains { $0.isFinite && $0 >= 0 }
+    }
+
+    func visibleCredits(privateMode: Bool, now: Date) -> CreditsInfo? {
+        guard var value = credits else { return nil }
+        if provider == .grok, !windows.contains(where: { $0.id == "grok-monthly" && $0.isCurrent(now: now) }) {
+            value.usedUSD = nil
+            value.remainingUSD = nil
+            value.limitUSD = nil
+        }
+        if privateMode { value.note = nil }
+        guard value.unlimited == true || value.usedUSD != nil || value.remainingUSD != nil ||
+                (value.bankedResets ?? 0) > 0 || value.note?.isEmpty == false else { return nil }
+        return value
     }
 
     /// A reset ends a window's validity, even if the cache itself is still fresh.
@@ -90,6 +105,19 @@ public struct DashboardAccount: Identifiable {
             } else {
                 names[account.id] = account.label
             }
+        }
+        // A literal user label can also match a generated provider-prefixed title.
+        // Resolve the final text, including any suffixes the user already supplied.
+        var taken = Set<String>()
+        for account in active {
+            guard let base = names[account.id] else { continue }
+            var title = base
+            var suffix = 2
+            while !taken.insert(title.lowercased()).inserted {
+                title = "\(base) (\(suffix))"
+                suffix += 1
+            }
+            names[account.id] = title
         }
         return names
     }

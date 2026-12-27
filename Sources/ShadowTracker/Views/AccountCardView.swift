@@ -18,9 +18,12 @@ struct AccountCardView: View {
     private var profile: AccountProfile { row.profile }
     private var snapshot: UsageSnapshot? { row.snapshot }
     private var accent: Color { ProviderTheme.accentColor(for: profile.provider) }
+    private var displayedCredits: CreditsInfo? {
+        snapshot?.visibleCredits(privateMode: settings.privateDashboard, now: now)
+    }
     private var canExpand: Bool {
         !demo || (settings.showSparklines && samples.count > 1) ||
-            (snapshot?.windows.isEmpty == false && snapshot?.credits != nil)
+            (snapshot?.windows.isEmpty == false && displayedCredits != nil)
     }
     private var pinned: Bool { profile.isPinnedToMenuBar }
     private var reconnectTitle: String { profile.provider.usesLocalUsage ? "Edit Connection" : "Sign In" }
@@ -40,7 +43,7 @@ struct AccountCardView: View {
                         .foregroundStyle(.primary.opacity(0.88))
                 }
                 if snapshot.windows.isEmpty, snapshot.state == .ok {
-                    if let credits = snapshot.credits { creditsRow(credits) }
+                    if let credits = displayedCredits { creditsRow(credits) }
                     else { Text("No quota reported.").foregroundStyle(.primary.opacity(0.88)) }
                 }
             } else {
@@ -173,13 +176,16 @@ struct AccountCardView: View {
                 }.font(.caption).foregroundStyle(.primary)
                 Text("Highest used percentage across windows · \(first.timestamp.formatted(date: .abbreviated, time: .shortened)) to \(latest.timestamp.formatted(date: .abbreviated, time: .shortened))")
                     .font(.caption).fixedSize(horizontal: false, vertical: true)
+                let gaps = max(0, samples.contiguousReadings.count - 1)
+                let coverage = gaps == 0 ? "No gaps" : "\(gaps) gap\(gaps == 1 ? "" : "s") in readings"
+                if gaps > 0 { Text(coverage) }
                 SparklineView(samples: samples, tint: accent, now: now)
                     .accessibilityElement(children: .ignore)
                     .accessibilityAddTraits(.isStaticText)
                     .accessibilityLabel("Highest usage trend")
-                    .accessibilityValue("First reading \(QuotaPresentation.number(first.primaryUsedPercent)) used, latest \(QuotaPresentation.number(latest.primaryUsedPercent)) used")
+                    .accessibilityValue("First reading \(QuotaPresentation.number(first.primaryUsedPercent)) used, latest \(QuotaPresentation.number(latest.primaryUsedPercent)) used. \(coverage)")
             }
-            if let snapshot, !snapshot.windows.isEmpty, let credits = snapshot.credits { creditsRow(credits) }
+            if let snapshot, !snapshot.windows.isEmpty, let credits = displayedCredits { creditsRow(credits) }
             if !demo {
                 if !settings.privateDashboard {
                     Text(profile.authSource.summary)
@@ -204,14 +210,18 @@ struct AccountCardView: View {
         VStack(alignment: .leading, spacing: 3) {
             if credits.unlimited == true { Text("Unlimited credits") }
             else if let remaining = credits.remainingUSD {
-                Text("\(remaining, format: .currency(code: "USD")) left")
+                if profile.provider == .grok {
+                    Text("\(remaining, format: .currency(code: "USD")) left under monthly cap")
+                } else {
+                    Text("\(remaining, format: .currency(code: "USD")) left")
+                }
             } else if let used = credits.usedUSD {
                 Text("\(used, format: .currency(code: "USD")) spent")
             }
             if let resets = credits.bankedResets, resets > 0 {
                 Text("\(resets) banked reset\(resets == 1 ? "" : "s")")
             }
-            if credits.unlimited != true, !settings.privateDashboard, let note = credits.note, !note.isEmpty { Text(note) }
+            if credits.unlimited != true, let note = credits.note, !note.isEmpty { Text(note) }
         }.font(.callout).monospacedDigit()
     }
 }
