@@ -1,0 +1,14 @@
+Observation runner 01ea3e0b67e8adf64553a422047aae4a421274e6121357ad8ad39356a014782b
+1f4a040 Depth 25, offset -0.125 s, quota and trend 42.0% after two reopens
+1f4a040 Depth 25, offset 0.0 s, quota and trend 42.0% after two reopens
+1f4a040 Depth 25, offset 0.125 s, quota and trend 91.0% after two reopens
+c5bc2be Depth 25, offset -0.125 s, quota and trend 42.0% after two reopens
+c5bc2be Depth 25, offset 0.0 s, quota and trend 42.0% after two reopens
+c5bc2be Depth 25, offset 0.125 s, quota and trend 91.0% after two reopens
+1f4a040 Depth 144, offset -0.125 s, quota and trend 42.0% after two reopens
+1f4a040 Depth 144, offset 0.0 s, quota and trend 42.0% after two reopens
+1f4a040 Depth 144, offset 0.125 s, quota and trend 91.0% after two reopens
+c5bc2be Depth 144, offset -0.125 s, quota and trend 42.0% after two reopens
+c5bc2be Depth 144, offset 0.0 s, quota and trend 42.0% after two reopens
+c5bc2be Depth 144, offset 0.125 s, quota and trend 91.0% after two reopens
+12 scenarios passed with 576 account instances, precise chronology and expected ownership markers

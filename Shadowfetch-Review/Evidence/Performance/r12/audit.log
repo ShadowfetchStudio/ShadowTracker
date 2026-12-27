@@ -1,0 +1,27 @@
+Eight executable and sixteen input hashes match
+FAIL original/24/48-6-baseline/store-4 48 [('2026-12-27T18:08:40Z', '2026-12-27T18:08:41Z')]
+original/24 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 1
+original/144 Validated 288 stores with 6912 accounts, initial depth 144 Timestamp failures 0
+paired/24 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+paired/144 Validated 288 stores with 6912 accounts, initial depth 144 Timestamp failures 0
+previous/24 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+previous/144 Validated 288 stores with 6912 accounts, initial depth 144 Timestamp failures 0
+repeat/1f4a040/1 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/4c8e2c8/1 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/4c8e2c8/2 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/1f4a040/2 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/1f4a040/3 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/4c8e2c8/3 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/4c8e2c8/4 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/1f4a040/4 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/1f4a040/5 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/4c8e2c8/5 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/4c8e2c8/6 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/1f4a040/6 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+again-3dea6f5/24 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+again-4c8e2c8/144 Validated 288 stores with 6912 accounts, initial depth 144 Timestamp failures 0
+Audited 5760 stores and 138240 account instances
+5759 stores passed. 1 failed on 3dea6f5 with 48 timestamp mismatches
+All 2880 candidate stores passed
+R11 matched fractional timestamps in 27648 of 27648 rows
+R12 matched fractional timestamps in 69120 of 69120 rows

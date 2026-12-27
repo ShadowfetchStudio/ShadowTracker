@@ -1,0 +1,10 @@
+Frozen revision c5bc2be7453f61f7e3a187ec439ad57679d36e74
+Core tree b98e0bc9f63654c0a406ee2277a555d2600c3e73
+Only core change vs 1f4a040 Sources/ShadowTrackerCore/Engine/UsageMonitorEngine.swift 62bcbfa90f02d8379c6e4ca81f1787bda38e6e9b
+Engine source, object, archive mtime ns 1798394808411925529 1798394811300124615 1798394811340057954
+Live and preserved debug library SHA-256 b3b184478db1f965dabf61f2b7e4d3e5d96d873093cd6655900ede88afa312b5
+Archive member matches debug object SHA-256 d13dc0f0780df1646b7a91580b82058b702cb0792952aaa1932a1e5c287ba5e6
+ownsSeries present in engine and object
+startsSeparateSeries present in engine and object
+inconsistentReading present in engine and object
+All sixteen tagged input hashes and byte counts equal R11
