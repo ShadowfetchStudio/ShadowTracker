@@ -35,7 +35,7 @@ import SwiftUI
         // Enable AX tree creation only in this process. AppKit has no typed
         // setter for this attribute. No system preferences or AX clients.
         NSApp.accessibilitySetValue(true, forAttribute: .init(rawValue: "AXEnhancedUserInterface"))
-        for scenario in ["welcome", "paused", "compare", "expired"] {
+        for scenario in ["welcome", "paused", "compare", "expired", "unpaired"] {
             try exercise(scenario)
         }
         print("Checks", checks, "failures", failed)
@@ -64,9 +64,13 @@ import SwiftUI
         }
         precondition(history.saveCachedSnapshots(Dictionary(uniqueKeysWithValues: zip(accounts.map(\.id), snapshots))))
         if let first = accounts.first {
+            // The writer samples at fetchedAt. Test a separately dated
+            // peak-only history as a distinct, interrupted write.
+            let capture = snapshots[0].fetchedAt
+            let latest = scenario == "unpaired" ? capture.addingTimeInterval(0.125) : capture
             var series = [
                 UsageSample(timestamp: Date().addingTimeInterval(-3600), primaryUsedPercent: 18, paceZone: .healthy),
-                UsageSample(timestamp: Date(), primaryUsedPercent: 38, paceZone: .healthy)
+                UsageSample(timestamp: latest, primaryUsedPercent: 38, paceZone: .healthy)
             ]
             series[series.count - 1].seriesSource = first.authSource.readingFingerprint
             series[series.count - 1].seriesIdentity = first.readingIdentity
@@ -144,6 +148,11 @@ import SwiftUI
         case "paused":
             check(nodes().contains { $0.value == "Tracking is paused" } && item("Refresh all accounts") == nil, "paused state")
             press("Manage Accounts…", callback: "manage")
+        case "unpaired":
+            check(nodes().contains { $0.value.contains("Usage readings disagree") }, "unpaired timestamps warn")
+            check(item("Retry Alpine") != nil, "unpaired timestamps offer retry")
+            check(item("Weekly") == nil && item("5-Hour Session") == nil && engine.menuBarSummary.label == nil,
+                  "unpaired readings cannot claim a current quota")
         case "compare":
             check(item("Filter by provider")?.role == "AXPopUpButton" && item("Filter by provider")?.value == "All providers", "provider picker")
             check(item("Refresh all accounts")?.role == "AXButton", "refresh label")

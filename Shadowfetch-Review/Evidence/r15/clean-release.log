@@ -1,0 +1,35 @@
+Building for production...
+[Planning deferred tasks]
+[23 / 36]
+[24 / 37] ShadowTrackerCore
+[35 / 77]
+[40 / 77]
+[44 / 77]
+[45 / 77]
+[49 / 77]
+[52 / 77]
+[56 / 77]
+[59 / 77]
+[60 / 77]
+[61 / 77]
+[62 / 77]
+[65 / 77] ShadowTrackerCore
+[73 / 78] ShadowTracker-product
+[88 / 113]
+[95 / 113]
+[97 / 113]
+[98 / 113]
+[101 / 113]
+[103 / 113]
+[104 / 113]
+[105 / 113]
+[106 / 113]
+[107 / 113]
+[108 / 113]
+[109 / 113] ShadowTracker-product
+[111 / 113] ShadowTracker-product
+[112 / 113] ShadowTracker-product
+Build complete! (33.22 sec)
+real 34.32
+user 34.47
+sys 4.58

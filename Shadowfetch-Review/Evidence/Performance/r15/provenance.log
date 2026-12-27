@@ -1,0 +1,14 @@
+Frozen revision 8cf78de2a55f7b13420649414cdef574a9bd2384
+Core tree e5587ab8b605bd3f570bae94d8e925c91e7e8124
+Changed core input Sources/ShadowTrackerCore/Engine/UsageMonitorEngine.swift 92d6d13016f202deeabe46cd3b067ecbf96ad770
+Changed core input Sources/ShadowTrackerCore/Models/UsageSnapshot.swift c5acf193b4f9212b4482aaa107f78615a85c15ef
+Changed core input Sources/ShadowTrackerCore/Storage/UsageHistoryStore.swift 3d0a53a9606ac4ffe609075533e00444ea961f96
+Engine, sample, store, object, archive mtime ns 1798396149078909858 1798396125384379805 1798396125367904772 1798396160690185301 1798396160705650137
+Live and preserved debug library SHA-256 a4d77308ddee36ec677f6e0245a15141f6ed5814dacb28a88a720e824b741004
+Archive member matches debug object SHA-256 899c19f81d62cc7af9f354d76b42ad8961f16fafe3e8b251f38a4d44975b6777
+windowResets present in all three changed files and R15 object, absent in R14 archive
+Matched all four R14 seed files byte-for-byte 24 12
+Matched all four R14 seed files byte-for-byte 24 48
+Matched all four R14 seed files byte-for-byte 144 12
+Matched all four R14 seed files byte-for-byte 144 48
+All sixteen R14 and R15 input filenames, sizes, SHA-256 values and contents match

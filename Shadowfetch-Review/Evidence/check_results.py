@@ -1,4 +1,4 @@
-"""Audit the archived 86c73a2 receipts. This never runs an app or changes a store."""
+"""Audit the archived 8cf78de receipts. This never runs an app or changes a store."""
 from collections import Counter
 from hashlib import sha256
 from pathlib import Path
@@ -6,21 +6,21 @@ import re
 
 evidence = Path(__file__).resolve().parent
 reports = evidence.parent
-logs = evidence / "r14"
+logs = evidence / "r15"
 matrix = (reports / "14-TEST-MATRIX.md").read_text()
 cases = re.findall(r"\| X(\d+) \| \[?(\w+)(?:\]\([^)]+\))? \| `(test\w+)`", matrix)
-assert sorted(int(row) for row, _, _ in cases) == list(range(1, 226))
+assert sorted(int(row) for row, _, _ in cases) == list(range(1, 231))
 expected = Counter((suite, test) for _, suite, test in cases)
-assert len(expected) == 225
+assert len(expected) == 230
 for build in ("debug", "release", "thread", "address"):
     output = (logs / (build + ".log")).read_text()
     passed = re.findall(r"Test Case '-\[ShadowTrackerTests\.(\w+) (test\w+)\]' passed", output)
     assert Counter(passed) == expected, (build, expected - Counter(passed), Counter(passed) - expected)
-    assert "Executed 225 tests, with 0 failures" in output
+    assert "Executed 230 tests, with 0 failures" in output
     assert "warning:" not in output and "error:" not in output
     print(build, len(passed), "matched to the test matrix")
 
-for name, count in [("ax", 40), ("controls", 56), ("windows", 81), ("discovery", 15), ("disclosure", 24)]:
+for name, count in [("ax", 44), ("controls", 56), ("windows", 81), ("discovery", 15), ("disclosure", 24)]:
     log = (logs / (name + ".log")).read_text()
     assert f"Checks {count} failures 0" in log
     assert log.count("PASS negative control") == (3 if name == "windows" else 0)
@@ -79,14 +79,16 @@ for name, folder in [
 assert len(libraries) == 8 and len(set(libraries)) == 1
 print(checked, "source and harness hashes matched, all eight receipts used the same debug core")
 
+assert "Checks 40 failures 11" in (logs / "ax-first.log").read_text()
+assert "Executed 3 tests, with 38 failures" in (logs / "replay-before.log").read_text()
 v2 = (logs / "v2.log").read_text()
 assert "PASS 16 reset cases, 12 ordering cases, 24 offscreen checks and two interrupted-save journeys" in v2
 assert v2.count("intentional interruption exit 27") == 2
 assert "24 offscreen checks, 0 failures" in v2
-for output in (v2, (evidence / "r13" / "independent-edges.log").read_text()):
-    assert "48 cases 240 observations 0 failed" in output
+for output, total in [(v2, 52), ((evidence / "r13" / "independent-edges.log").read_text(), 48)]:
+    assert f"{total} cases {total * 5} observations 0 failed" in output
     cases = re.findall(r"^CASE (\S+) (true|false) (true|false) ", output, re.M)
-    assert len(cases) == len(set(cases)) == 48
+    assert len(cases) == len(set(cases)) == total
     assert "FAIL " not in output
 assert "24 offscreen checks, 0 failures" in (evidence / "r13" / "independent-hosted.log").read_text()
 assert "Checks 40 failures 0" in (evidence / "r13" / "independent-dashboard.log").read_text()

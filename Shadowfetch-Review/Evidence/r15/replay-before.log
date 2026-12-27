@@ -1,0 +1,98 @@
+Building for debugging...
+[Pre-planning 1 / 124]
+[Planning deferred tasks]
+[33 / 64]
+[34 / 65] ShadowTrackerCore
+[43 / 117]
+[46 / 117]
+[52 / 117]
+[54 / 117]
+[58 / 117]
+[60 / 117]
+[64 / 117]
+[65 / 117]
+[68 / 117]
+[69 / 117]
+[70 / 117]
+[71 / 117]
+[86 / 117] ShadowTrackerCore
+[97 / 118] ShadowTrackerCore
+[99 / 118] ShadowTrackerCore
+[103 / 119] ShadowTracker-product
+[117 / 165]
+[119 / 165]
+[121 / 165]
+[125 / 165]
+[127 / 165]
+[131 / 183]
+[133 / 183]
+[134 / 183]
+[135 / 183]
+[138 / 183]
+[139 / 183]
+[141 / 183]
+[142 / 183]
+[154 / 183] ShadowTrackerTests-product
+[155 / 183] ShadowTrackerTests-product
+[160 / 183] ShadowTrackerTests-product
+[162 / 183] ShadowTrackerTests-product
+[166 / 183]
+[178 / 183] ShadowTracker-product
+[179 / 183] ShadowTracker-product
+[181 / 183] ShadowTracker-product
+Build complete! (29.49 sec)
+Test Suite 'Selected tests' started at 2026-12-27 13:26:48.554.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 13:26:48.555.
+Test Suite 'SeriesRecoveryTests' started at 2026-12-27 13:26:48.555.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testChangedResetCannotReviveOrExpireAWindowOnReplay]' started.
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:683: error: -[ShadowTrackerTests.SeriesRecoveryTests testChangedResetCannotReviveOrExpireAWindowOnReplay] : XCTAssertNil failed: "16%"
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:687: error: -[ShadowTrackerTests.SeriesRecoveryTests testChangedResetCannotReviveOrExpireAWindowOnReplay] : XCTAssertNil failed: "16%"
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:687: error: -[ShadowTrackerTests.SeriesRecoveryTests testChangedResetCannotReviveOrExpireAWindowOnReplay] : XCTAssertNil failed: "16%"
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:694: error: -[ShadowTrackerTests.SeriesRecoveryTests testChangedResetCannotReviveOrExpireAWindowOnReplay] : XCTAssertEqual failed: ("Optional("16%")") is not equal to ("Optional("68%")")
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:683: error: -[ShadowTrackerTests.SeriesRecoveryTests testChangedResetCannotReviveOrExpireAWindowOnReplay] : XCTAssertNil failed: "16%"
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:687: error: -[ShadowTrackerTests.SeriesRecoveryTests testChangedResetCannotReviveOrExpireAWindowOnReplay] : XCTAssertNil failed: "16%"
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:687: error: -[ShadowTrackerTests.SeriesRecoveryTests testChangedResetCannotReviveOrExpireAWindowOnReplay] : XCTAssertNil failed: "16%"
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:694: error: -[ShadowTrackerTests.SeriesRecoveryTests testChangedResetCannotReviveOrExpireAWindowOnReplay] : XCTAssertEqual failed: ("Optional("16%")") is not equal to ("Optional("68%")")
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:683: error: -[ShadowTrackerTests.SeriesRecoveryTests testChangedResetCannotReviveOrExpireAWindowOnReplay] : XCTAssertNil failed: "68%"
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:687: error: -[ShadowTrackerTests.SeriesRecoveryTests testChangedResetCannotReviveOrExpireAWindowOnReplay] : XCTAssertNil failed: "68%"
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:687: error: -[ShadowTrackerTests.SeriesRecoveryTests testChangedResetCannotReviveOrExpireAWindowOnReplay] : XCTAssertNil failed: "68%"
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:694: error: -[ShadowTrackerTests.SeriesRecoveryTests testChangedResetCannotReviveOrExpireAWindowOnReplay] : XCTAssertEqual failed: ("Optional("68%")") is not equal to ("Optional("16%")")
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:683: error: -[ShadowTrackerTests.SeriesRecoveryTests testChangedResetCannotReviveOrExpireAWindowOnReplay] : XCTAssertNil failed: "68%"
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:687: error: -[ShadowTrackerTests.SeriesRecoveryTests testChangedResetCannotReviveOrExpireAWindowOnReplay] : XCTAssertNil failed: "68%"
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:687: error: -[ShadowTrackerTests.SeriesRecoveryTests testChangedResetCannotReviveOrExpireAWindowOnReplay] : XCTAssertNil failed: "68%"
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:694: error: -[ShadowTrackerTests.SeriesRecoveryTests testChangedResetCannotReviveOrExpireAWindowOnReplay] : XCTAssertEqual failed: ("Optional("68%")") is not equal to ("Optional("16%")")
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testChangedResetCannotReviveOrExpireAWindowOnReplay]' failed (4.605 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testReactivatedMuseDoesNotReopenAnEarlierInactivePlan]' started.
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:579: error: -[ShadowTrackerTests.SeriesRecoveryTests testReactivatedMuseDoesNotReopenAnEarlierInactivePlan] : XCTAssertNil failed: "Starter"
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:579: error: -[ShadowTrackerTests.SeriesRecoveryTests testReactivatedMuseDoesNotReopenAnEarlierInactivePlan] : XCTAssertNil failed: "Starter"
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:579: error: -[ShadowTrackerTests.SeriesRecoveryTests testReactivatedMuseDoesNotReopenAnEarlierInactivePlan] : XCTAssertNil failed: "Starter"
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:579: error: -[ShadowTrackerTests.SeriesRecoveryTests testReactivatedMuseDoesNotReopenAnEarlierInactivePlan] : XCTAssertNil failed: "Starter"
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:579: error: -[ShadowTrackerTests.SeriesRecoveryTests testReactivatedMuseDoesNotReopenAnEarlierInactivePlan] : XCTAssertNil failed: "Starter"
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:579: error: -[ShadowTrackerTests.SeriesRecoveryTests testReactivatedMuseDoesNotReopenAnEarlierInactivePlan] : XCTAssertNil failed: "Starter"
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:579: error: -[ShadowTrackerTests.SeriesRecoveryTests testReactivatedMuseDoesNotReopenAnEarlierInactivePlan] : XCTAssertNil failed: "Starter"
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:579: error: -[ShadowTrackerTests.SeriesRecoveryTests testReactivatedMuseDoesNotReopenAnEarlierInactivePlan] : XCTAssertNil failed: "Starter"
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testReactivatedMuseDoesNotReopenAnEarlierInactivePlan]' failed (0.015 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testUpgradePreservesBothLimitsAcrossAnInterruption]' started.
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:683: error: -[ShadowTrackerTests.SeriesRecoveryTests testUpgradePreservesBothLimitsAcrossAnInterruption] : XCTAssertNil failed: "76%"
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:687: error: -[ShadowTrackerTests.SeriesRecoveryTests testUpgradePreservesBothLimitsAcrossAnInterruption] : XCTAssertNil failed: "76%"
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:687: error: -[ShadowTrackerTests.SeriesRecoveryTests testUpgradePreservesBothLimitsAcrossAnInterruption] : XCTAssertNil failed: "76%"
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:694: error: -[ShadowTrackerTests.SeriesRecoveryTests testUpgradePreservesBothLimitsAcrossAnInterruption] : XCTAssertEqual failed: ("Optional("76%")") is not equal to ("Optional("68%")")
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:683: error: -[ShadowTrackerTests.SeriesRecoveryTests testUpgradePreservesBothLimitsAcrossAnInterruption] : XCTAssertNil failed: "76%"
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:687: error: -[ShadowTrackerTests.SeriesRecoveryTests testUpgradePreservesBothLimitsAcrossAnInterruption] : XCTAssertNil failed: "76%"
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:687: error: -[ShadowTrackerTests.SeriesRecoveryTests testUpgradePreservesBothLimitsAcrossAnInterruption] : XCTAssertNil failed: "76%"
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:694: error: -[ShadowTrackerTests.SeriesRecoveryTests testUpgradePreservesBothLimitsAcrossAnInterruption] : XCTAssertEqual failed: ("Optional("76%")") is not equal to ("Optional("68%")")
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:683: error: -[ShadowTrackerTests.SeriesRecoveryTests testUpgradePreservesBothLimitsAcrossAnInterruption] : XCTAssertNil failed: "68%"
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:687: error: -[ShadowTrackerTests.SeriesRecoveryTests testUpgradePreservesBothLimitsAcrossAnInterruption] : XCTAssertNil failed: "68%"
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:687: error: -[ShadowTrackerTests.SeriesRecoveryTests testUpgradePreservesBothLimitsAcrossAnInterruption] : XCTAssertNil failed: "68%"
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:683: error: -[ShadowTrackerTests.SeriesRecoveryTests testUpgradePreservesBothLimitsAcrossAnInterruption] : XCTAssertNil failed: "68%"
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:687: error: -[ShadowTrackerTests.SeriesRecoveryTests testUpgradePreservesBothLimitsAcrossAnInterruption] : XCTAssertNil failed: "68%"
+<workspace>/scratch/shadowtracker-1615/before15/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:687: error: -[ShadowTrackerTests.SeriesRecoveryTests testUpgradePreservesBothLimitsAcrossAnInterruption] : XCTAssertNil failed: "68%"
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testUpgradePreservesBothLimitsAcrossAnInterruption]' failed (0.039 seconds).
+Test Suite 'SeriesRecoveryTests' failed at 2026-12-27 13:26:53.215.
+	 Executed 3 tests, with 38 failures (0 unexpected) in 4.660 (4.660) seconds
+Test Suite 'ShadowTrackerTests.xctest' failed at 2026-12-27 13:26:53.215.
+	 Executed 3 tests, with 38 failures (0 unexpected) in 4.660 (4.660) seconds
+Test Suite 'Selected tests' failed at 2026-12-27 13:26:53.215.
+	 Executed 3 tests, with 38 failures (0 unexpected) in 4.660 (4.661) seconds
+Note: Some test targets reported failures:
+  - ShadowTrackerTests (XCTest)

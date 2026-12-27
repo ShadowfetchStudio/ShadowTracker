@@ -1,0 +1,26 @@
+Eight executable and sixteen input hashes match
+original/24 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+original/144 Validated 288 stores with 6912 accounts, initial depth 144 Timestamp failures 0
+paired/24 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+paired/144 Validated 288 stores with 6912 accounts, initial depth 144 Timestamp failures 0
+previous/24 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+previous/144 Validated 288 stores with 6912 accounts, initial depth 144 Timestamp failures 0
+repeat/86c73a2/1 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/4c8e2c8/1 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/4c8e2c8/2 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/86c73a2/2 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/86c73a2/3 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/4c8e2c8/3 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/4c8e2c8/4 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/86c73a2/4 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/86c73a2/5 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/4c8e2c8/5 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/4c8e2c8/6 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+repeat/86c73a2/6 Validated 288 stores with 6912 accounts, initial depth 24 Timestamp failures 0
+again-86c73a2/144 Validated 288 stores with 6912 accounts, initial depth 144 Timestamp failures 0
+Audited 5472 stores and 131328 account instances
+5472 stores passed. 0 failed on 3dea6f5 with 0 timestamp mismatches
+All 2736 candidate stores passed
+All R14 and R15 fixture samples have the expected healthy pace and omit single-window maps
+R14 matched fractional timestamps in 31104 of 31104 rows
+R15 matched fractional timestamps in 65664 of 65664 rows

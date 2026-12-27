@@ -1,0 +1,4 @@
+Isolated re-analysis passed using only recheck.py, identity.log and 57 raw process, stage and group receipts.
+Python -I -B, standard library only, no input stores, build products, project sources or additional scripts in the isolated copy.
+Output exactly matches the same analysis run on the full evidence folder.
+All pooled refresh medians, percentage changes, trial counts, slower pair counts, missed trial labels, 24-sample construction, reopen, CPU, RSS and combined process costs agree with the archived tables.

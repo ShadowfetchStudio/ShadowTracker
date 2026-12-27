@@ -1,0 +1,71 @@
+Checked 19 groups, 456 processes, 5472 stage records
+Failed trial exclusions none
+3dea6f5 12x24 refresh 13.712 to 2.396 ms -82.52%, 0/1 misses, 0/6 slower pairs
+  construct 0.877 to 2.185 ms
+  reopen 0.920 to 1.371 ms
+  baseline wall 1.73 s CPU 1.14 s median peak RSS 7.688 MiB
+  candidate wall 0.78 s CPU 0.54 s median peak RSS 9.281 MiB
+3dea6f5 48x24 refresh 141.931 to 5.012 ms -96.47%, 0/1 misses, 0/6 slower pairs
+  construct 2.823 to 5.824 ms
+  reopen 2.974 to 5.031 ms
+  baseline wall 7.45 s CPU 5.39 s median peak RSS 9.453 MiB
+  candidate wall 0.91 s CPU 0.73 s median peak RSS 11.906 MiB
+3dea6f5 12x144 refresh 63.901 to 6.964 ms -89.10%, 0/1 misses, 0/6 slower pairs
+  construct 3.862 to 7.801 ms
+  reopen 4.023 to 6.395 ms
+  baseline wall 10.49 s CPU 4.90 s median peak RSS 9.273 MiB
+  candidate wall 4.12 s CPU 1.68 s median peak RSS 12.484 MiB
+3dea6f5 48x144 refresh 2254.784 to 39.271 ms -98.26%, 0/1 misses, 0/6 slower pairs
+  construct 27.389 to 51.860 ms
+  reopen 17.340 to 43.643 ms
+  baseline wall 106.33 s CPU 30.58 s median peak RSS 14.656 MiB
+  candidate wall 9.08 s CPU 2.97 s median peak RSS 22.562 MiB
+4c8e2c8 12x24 refresh 1.576 to 1.616 ms +2.52%, 1/7 misses, 27/42 slower pairs
+  Misses repeat/4c8e2c8/2
+  Single omissions +1.16% to +4.76%
+  construct 1.500 to 1.698 ms
+  reopen 1.033 to 1.245 ms
+  baseline wall 4.27 s CPU 2.46 s median peak RSS 8.820 MiB
+  candidate wall 4.26 s CPU 2.79 s median peak RSS 9.141 MiB
+4c8e2c8 48x24 refresh 4.299 to 4.622 ms +7.54%, 3/7 misses, 33/42 slower pairs
+  Misses paired/24, repeat/4c8e2c8/1, repeat/4c8e2c8/6
+  Single omissions +6.84% to +8.78%
+  construct 4.545 to 5.440 ms
+  reopen 3.684 to 4.662 ms
+  baseline wall 4.77 s CPU 4.02 s median peak RSS 10.641 MiB
+  candidate wall 5.62 s CPU 4.78 s median peak RSS 11.477 MiB
+4c8e2c8 12x144 refresh 5.374 to 5.389 ms +0.28%, 0/1 misses, 2/6 slower pairs
+  construct 5.527 to 6.353 ms
+  reopen 4.814 to 5.797 ms
+  baseline wall 1.75 s CPU 1.35 s median peak RSS 10.695 MiB
+  candidate wall 2.36 s CPU 1.53 s median peak RSS 12.391 MiB
+4c8e2c8 48x144 refresh 15.549 to 16.270 ms +4.64%, 0/1 misses, 4/6 slower pairs
+  construct 16.493 to 21.098 ms
+  reopen 15.350 to 19.492 ms
+  baseline wall 2.78 s CPU 2.14 s median peak RSS 16.867 MiB
+  candidate wall 3.30 s CPU 2.54 s median peak RSS 21.305 MiB
+86c73a2 12x24 refresh 1.643 to 1.703 ms +3.64%, 0/7 misses, 22/42 slower pairs
+  Single omissions +0.55% to +4.24%
+  construct 1.673 to 1.728 ms
+  reopen 1.218 to 1.269 ms
+  baseline wall 4.94 s CPU 2.86 s median peak RSS 9.195 MiB
+  candidate wall 3.99 s CPU 2.95 s median peak RSS 9.195 MiB
+86c73a2 48x24 refresh 4.456 to 4.578 ms +2.75%, 1/7 misses, 24/42 slower pairs
+  Misses repeat/86c73a2/3
+  Single omissions +1.24% to +4.45%
+  construct 5.092 to 5.384 ms
+  reopen 4.189 to 4.439 ms
+  baseline wall 5.54 s CPU 4.42 s median peak RSS 11.312 MiB
+  candidate wall 5.97 s CPU 4.59 s median peak RSS 11.344 MiB
+86c73a2 12x144 refresh 4.509 to 4.580 ms +1.58%, 0/2 misses, 5/12 slower pairs
+  construct 5.471 to 5.759 ms
+  reopen 4.814 to 5.070 ms
+  baseline wall 3.15 s CPU 2.66 s median peak RSS 11.141 MiB
+  candidate wall 3.60 s CPU 2.79 s median peak RSS 12.000 MiB
+86c73a2 48x144 refresh 14.673 to 16.396 ms +11.74%, 1/2 misses, 10/12 slower pairs
+  Misses previous/144
+  construct 18.871 to 21.080 ms
+  reopen 17.507 to 19.503 ms
+  baseline wall 5.75 s CPU 4.69 s median peak RSS 18.391 MiB
+  candidate wall 7.94 s CPU 5.24 s median peak RSS 22.445 MiB
+All attempts 456 processes, 210.88 s wall, 99.74 s CPU

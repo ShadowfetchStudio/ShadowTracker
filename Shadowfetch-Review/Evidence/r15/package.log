@@ -1,0 +1,52 @@
+Building ShadowTracker (release)...
+Another instance of SwiftPM (PID: 96083) is already running using '<workspace>/projects/shadowtracker/.build', waiting until that process has finished execution...Building for production...
+[Using on-disk description]
+[1 / 6]
+[2 / 7] ShadowTrackerCore
+[4 / 8] ShadowTrackerCore
+[5 / 8] ShadowTrackerCore
+[9 / 10] ShadowTrackerCore
+[9 / 11] ShadowTracker-product
+[9 / 12] ShadowTracker-product
+[9 / 13] ShadowTracker-product
+[11 / 13] ShadowTrackerCore-product
+[11 / 14] ShadowTracker-product
+[12 / 15] ShadowTracker-product
+[14 / 15] ShadowTracker-product
+[15 / 15] ShadowTracker-product
+Build complete! (88.15 sec)
+<workspace>/projects/shadowtracker/dist/.shadowtracker.TcdRaaBD/ShadowTracker.app/Contents/Info.plist: OK
+<workspace>/projects/shadowtracker/dist/.shadowtracker.TcdRaaBD/ShadowTracker.app: replacing existing signature
+<workspace>/projects/shadowtracker/dist/.shadowtracker.TcdRaaBD/ShadowTracker.app: valid on disk
+<workspace>/projects/shadowtracker/dist/.shadowtracker.TcdRaaBD/ShadowTracker.app: satisfies its Designated Requirement
+Built local ad hoc macOS app bundle: <workspace>/projects/shadowtracker/dist/ShadowTracker.app
+real 101.08
+user 28.75
+sys 2.56
+dist/ShadowTracker.app/Contents/Info.plist: OK
+dist/ShadowTracker.app: valid on disk
+dist/ShadowTracker.app: satisfies its Designated Requirement
+Identifier=com.shadowfetch.shadowtracker
+Format=app bundle with Mach-O thin (arm64)
+CodeDirectory v=20500 size=7966 flags=0x10002(adhoc,runtime) hashes=242+3 location=embedded
+Signature=adhoc
+TeamIdentifier=not set
+3966144 bytes executable
+5672	dist/ShadowTracker.app
+dist/ShadowTracker.app/Contents/MacOS/ShadowTracker: Mach-O 64-bit executable arm64
+dist/ShadowTracker.app/Contents/Info.plist
+dist/ShadowTracker.app/Contents/MacOS/ShadowTracker
+dist/ShadowTracker.app/Contents/Resources/AppIcon.icns
+dist/ShadowTracker.app/Contents/Resources/claude-statusline.py
+dist/ShadowTracker.app/Contents/_CodeSignature/CodeResources
+aae43bb23cadf8d28cca5669d93dc9047ba79ca93c6636aaef758f3c5d208b38  dist/ShadowTracker.app/Contents/MacOS/ShadowTracker
+1b1c8c03555e82abf4933150383edb03cd2d6a6a6d5fb32dfe8cfccf4f8de943  dist/ShadowTracker.app/Contents/Resources/claude-statusline.py
+Set SHADOWTRACKER_DIST to an empty output directory to preserve the existing bundle.
+Preserved existing bundle after repeat, exit 1
+Building ShadowTracker (release)...
+Building for production...
+[Using on-disk description]
+[1 / 1]
+Build complete! (1.97 sec)
+<workspace>/scratch/shadowtracker-1615/r15/deny/.shadowtracker.FOXCFd15/ShadowTracker.app/Contents/Info.plist: OK
+Simulated signing denial, exit 9, no bundle at destination

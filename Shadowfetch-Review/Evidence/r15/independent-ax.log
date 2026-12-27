@@ -1,0 +1,60 @@
+Independent R15 dashboard fixture review for 8cf78de
+Only synthetic Codex data and injected offline probes. All stores, home directories and temporary files isolated in workspace scratch.
+Native offscreen accessibility run via Evidence/Accessibility/run.sh. No app launch or visible windows. Process-local AX opt-in emitted one deprecation warning.
+First run inspected from ax-first.log. All 40 check names and order retained. Five view inputs and the debug library match between runs.
+First fixture SHA256 a013a7fee20f7f3b8c8a7a82d447672267d76b8779e25a598b3861299fd765d5
+Checks 40 failures 11
+ProductName:		macOS
+ProductVersion:		27.3.1
+BuildVersion:		26C91
+Apple Swift version 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)
+Target: arm64-apple-macosx27.3.0
+faaf101fbb75d94b6a61c9ab9fffc8cf637ce200bb2ca4e712615c1e2edf42e7  AccountCardView.swift
+c39230b772cff57c05f3866652fd28667cefee03dc69fb37e57d7fcec512cc80  PopoverDashboardView.swift
+26226a58f156c2abf493b3e167067f38b68558a630a48bc5bf7e126bb76f9e7c  PaceBarView.swift
+d74c680fc81cc681070818d0172fe05acb0ca39fdcb9b6c3187e3d6d6a22c1f1  SparklineView.swift
+221d74c9815c854b9ed76657a5cf283f6f47996d8779d1596e3b64193023ba29  ProviderTheme.swift
+a4d77308ddee36ec677f6e0245a15141f6ed5814dacb28a88a720e824b741004  libShadowTrackerCore.a
+f4616c349849a285fcd8ca2fe249d31235b6bafd40ea2f3b6a55367d40b27106  DashboardAX.swift
+PASS unpaired timestamps warn
+PASS unpaired timestamps offer retry
+PASS unpaired readings cannot claim a current quota
+Checks 44 failures 0
+
+Independent writer check using real refreshAccount, injected fixed synthetic Codex probe, two active limits and a capture 3 seconds in the past to separate the clocks.
+Compiled unmodified archived cores 3dea6f5 and 0579243 in scratch. 8cf78de used the same debug archive as the AX run.
+Each reader test used a fresh copy of its writer's files. The negative control advanced only the tagged peak timestamp by 125ms.
+PASS 3dea6f5-data production refreshAccount disk sample minus snapshot seconds 3.0 peak 38.0 windows 2
+PASS 0579243-data production refreshAccount disk sample minus snapshot seconds 0.0 peak 38.0 windows 2
+PASS 8cf78de-data production refreshAccount disk sample minus snapshot seconds 0.0 peak 38.0 windows 2
+PASS 8cf78de ownership tags present = true
+PASS 8cf78de per-window use and reset evidence present = true
+PASS 8cf78de loads without storage warning
+PASS 8cf78de paired cache restores both limits and 62% summary
+PASS 8cf78de exact usage and both reset markers present after loading
+PASS 8cf78de reload retains paired quota and reset markers
+PASS 0579243 ownership tags present = true
+PASS 0579243 per-window use and reset evidence present = false
+PASS 0579243 loads without storage warning
+PASS 0579243 paired cache restores both limits and 62% summary
+PASS 0579243 exact usage and both reset markers present after loading
+PASS 0579243 reload retains paired quota and reset markers
+PASS unpaired ownership tags present = true
+PASS unpaired per-window use and reset evidence present = false
+PASS shift tagged peak only by +125 ms
+PASS unpaired loads without storage warning
+PASS unpaired tagged peak warns and withholds label and quotas
+PASS newer synthetic poll resolves conflict
+PASS unpaired reload retains paired quota and reset markers
+PASS 3dea6f5 ownership tags present = false
+PASS 3dea6f5 per-window use and reset evidence present = false
+PASS 3dea6f5 loads without storage warning
+PASS 3dea6f5 untagged local cache and history withheld on upgrade
+PASS 3dea6f5 fresh synthetic poll restores quota
+PASS 3dea6f5 reload retains paired quota and reset markers
+
+Assessment: fixture correction justified for source- and identity-tagged peak-only history. A separately timed peak with those tags combines incompatible writer behaviors.
+v1.3.0 (3dea6f5) dates samples at collection and lacks ownership tags. Local Codex readings from that release require a new poll on R15.
+0579243 dates the tagged peak at fetchedAt. 8cf78de preserves this timing and adds per-window amounts and reset evidence.
+Scope: the expired AX scenario supplies a 38% prior peak with the shorter reset already past at capture. This tests the reader's expired-peak fallback. A live 8cf78de writer at that instant would record the remaining 12% window.
+No live provider, credential, VoiceOver or app-session validation.
