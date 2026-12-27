@@ -1,0 +1,19 @@
+build-app.sh SHA-256 29367d1a5e3f20af11c1791b64e9c4f8fcbfcde6f859a514e69cd5d3c20e2e18
+Simulated build, icon creation and codesign. Real Swift publication, plist lint and filesystem.
+PASS relative success exit=0 announced=True nested=False destination_ok=True clean=True
+PASS relative existing exit=1 announced=False nested=False destination_ok=True clean=True
+PASS relative sign-error exit=9 announced=False nested=False destination_ok=True clean=True
+PASS relative verify-error exit=8 announced=False nested=False destination_ok=True clean=True
+FAIL relative late-dir exit=0 announced=True nested=True destination_ok=False clean=True
+FAIL relative late-empty exit=0 announced=True nested=True destination_ok=False clean=True
+PASS relative late-file exit=1 announced=False nested=False destination_ok=True clean=True
+FAIL relative late-symlink exit=0 announced=True nested=True destination_ok=False clean=True
+PASS absolute success exit=0 announced=True nested=False destination_ok=True clean=True
+PASS absolute existing exit=1 announced=False nested=False destination_ok=True clean=True
+PASS absolute sign-error exit=9 announced=False nested=False destination_ok=True clean=True
+PASS absolute verify-error exit=8 announced=False nested=False destination_ok=True clean=True
+FAIL absolute late-dir exit=0 announced=True nested=True destination_ok=False clean=True
+FAIL absolute late-empty exit=0 announced=True nested=True destination_ok=False clean=True
+PASS absolute late-file exit=1 announced=False nested=False destination_ok=True clean=True
+FAIL absolute late-symlink exit=0 announced=True nested=True destination_ok=False clean=True
+10/16 passed in 0.968 s

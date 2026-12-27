@@ -1,0 +1,243 @@
+Building for debugging...
+[Planning deferred tasks]
+[1 / 4]
+[2 / 5] ShadowTrackerCore
+[3 / 6] ShadowTrackerCore
+[9 / 12] ShadowTrackerCore
+[10 / 13] ShadowTrackerCore
+[17 / 26] ShadowTrackerTests-product
+[24 / 33] ShadowTrackerTests-product
+[28 / 32] ShadowTrackerTests-product
+[30 / 32] ShadowTrackerTests-product
+[34 / 38] ShadowTracker-product
+[43 / 47] ShadowTracker-product
+[44 / 47] ShadowTracker-product
+[46 / 47] ShadowTracker-product
+Build complete! (4.88 sec)
+Test Suite 'All tests' started at 2026-12-27 11:33:35.245.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 11:33:35.246.
+Test Suite 'AccountSetupConnectionTests' started at 2026-12-27 11:33:35.246.
+Test Case '-[ShadowTrackerTests.AccountSetupConnectionTests testCancelledWhileStoringRemovesOnlyPendingSecret]' started.
+Test Case '-[ShadowTrackerTests.AccountSetupConnectionTests testCancelledWhileStoringRemovesOnlyPendingSecret]' passed (0.003 seconds).
+Test Case '-[ShadowTrackerTests.AccountSetupConnectionTests testClaudeRejectsCredentialsBeforeVerificationOrStorage]' started.
+Test Case '-[ShadowTrackerTests.AccountSetupConnectionTests testClaudeRejectsCredentialsBeforeVerificationOrStorage]' passed (0.001 seconds).
+Test Case '-[ShadowTrackerTests.AccountSetupConnectionTests testDeletedAccountIsNotRecreatedWhenSignInFinishes]' started.
+Test Case '-[ShadowTrackerTests.AccountSetupConnectionTests testDeletedAccountIsNotRecreatedWhenSignInFinishes]' passed (0.004 seconds).
+Test Case '-[ShadowTrackerTests.AccountSetupConnectionTests testDeniedKeychainWriteLeavesDraftUnsaved]' started.
+Test Case '-[ShadowTrackerTests.AccountSetupConnectionTests testDeniedKeychainWriteLeavesDraftUnsaved]' passed (0.001 seconds).
+Test Case '-[ShadowTrackerTests.AccountSetupConnectionTests testManualReplacementRollsBackOnDiskFailure]' started.
+Test Case '-[ShadowTrackerTests.AccountSetupConnectionTests testManualReplacementRollsBackOnDiskFailure]' passed (0.002 seconds).
+Test Case '-[ShadowTrackerTests.AccountSetupConnectionTests testSuccessfulBrowserSignInVerifiesOnceAndSavesNoSecretToDisk]' started.
+Test Case '-[ShadowTrackerTests.AccountSetupConnectionTests testSuccessfulBrowserSignInVerifiesOnceAndSavesNoSecretToDisk]' passed (0.001 seconds).
+Test Case '-[ShadowTrackerTests.AccountSetupConnectionTests testUnverifiedAndEmptyBrowserDraftsNeverWriteSecrets]' started.
+Test Case '-[ShadowTrackerTests.AccountSetupConnectionTests testUnverifiedAndEmptyBrowserDraftsNeverWriteSecrets]' passed (0.001 seconds).
+Test Suite 'AccountSetupConnectionTests' passed at 2026-12-27 11:33:35.259.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.012 (0.013) seconds
+Test Suite 'AccountSetupTests' started at 2026-12-27 11:33:35.259.
+Test Case '-[ShadowTrackerTests.AccountSetupTests testCannotConnectSameDefaultFolderTwiceUnderDifferentNames]' started.
+Test Case '-[ShadowTrackerTests.AccountSetupTests testCannotConnectSameDefaultFolderTwiceUnderDifferentNames]' passed (0.000 seconds).
+Test Case '-[ShadowTrackerTests.AccountSetupTests testClaudeHelperCommandMatchesSelectedFolderAndQuotesPaths]' started.
+Test Case '-[ShadowTrackerTests.AccountSetupTests testClaudeHelperCommandMatchesSelectedFolderAndQuotesPaths]' passed (0.000 seconds).
+Test Case '-[ShadowTrackerTests.AccountSetupTests testClaudeReplacesLegacySourcesWithStatusLineOptionsOnly]' started.
+Test Case '-[ShadowTrackerTests.AccountSetupTests testClaudeReplacesLegacySourcesWithStatusLineOptionsOnly]' passed (0.000 seconds).
+Test Case '-[ShadowTrackerTests.AccountSetupTests testEditingPreservesSavedConnectionAndMetadata]' started.
+Test Case '-[ShadowTrackerTests.AccountSetupTests testEditingPreservesSavedConnectionAndMetadata]' passed (0.000 seconds).
+Test Case '-[ShadowTrackerTests.AccountSetupTests testFirstAccountAndProviderChanges]' started.
+Test Case '-[ShadowTrackerTests.AccountSetupTests testFirstAccountAndProviderChanges]' passed (0.000 seconds).
+Test Case '-[ShadowTrackerTests.AccountSetupTests testOnlyUsableConnectionOptionsPerProvider]' started.
+Test Case '-[ShadowTrackerTests.AccountSetupTests testOnlyUsableConnectionOptionsPerProvider]' passed (0.001 seconds).
+Test Suite 'AccountSetupTests' passed at 2026-12-27 11:33:35.261.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
+Test Suite 'CallbackTests' started at 2026-12-27 11:33:35.261.
+Test Case '-[ShadowTrackerTests.CallbackTests testDenialDoesNotEchoProviderText]' started.
+Test Case '-[ShadowTrackerTests.CallbackTests testDenialDoesNotEchoProviderText]' passed (0.014 seconds).
+Test Case '-[ShadowTrackerTests.CallbackTests testTimeoutAndExplicitCancellation]' started.
+Test Case '-[ShadowTrackerTests.CallbackTests testTimeoutAndExplicitCancellation]' passed (0.022 seconds).
+Test Case '-[ShadowTrackerTests.CallbackTests testUnrelatedTabDoesNotEndSignInAndEarlyCallbackIsRetained]' started.
+Test Case '-[ShadowTrackerTests.CallbackTests testUnrelatedTabDoesNotEndSignInAndEarlyCallbackIsRetained]' passed (0.009 seconds).
+Test Suite 'CallbackTests' passed at 2026-12-27 11:33:35.306.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.045 (0.045) seconds
+Test Suite 'DashboardTests' started at 2026-12-27 11:33:35.306.
+Test Case '-[ShadowTrackerTests.DashboardTests testDiscoveryIgnoresMetadataAndClaudeCredentialsAndKeepsSiblingOrganizations]' started.
+Test Case '-[ShadowTrackerTests.DashboardTests testDiscoveryIgnoresMetadataAndClaudeCredentialsAndKeepsSiblingOrganizations]' passed (0.002 seconds).
+Test Case '-[ShadowTrackerTests.DashboardTests testEmptyAndUnavailableScansAreDistinct]' started.
+Test Case '-[ShadowTrackerTests.DashboardTests testEmptyAndUnavailableScansAreDistinct]' passed (0.000 seconds).
+Test Case '-[ShadowTrackerTests.DashboardTests testExpiredWindowNeverWinsOrSuggestsFreshData]' started.
+Test Case '-[ShadowTrackerTests.DashboardTests testExpiredWindowNeverWinsOrSuggestsFreshData]' passed (0.000 seconds).
+Test Case '-[ShadowTrackerTests.DashboardTests testFillAndTickFollowBothUnitsAtBoundaries]' started.
+Test Case '-[ShadowTrackerTests.DashboardTests testFillAndTickFollowBothUnitsAtBoundaries]' passed (0.000 seconds).
+Test Case '-[ShadowTrackerTests.DashboardTests testPrivacyHidesIdentityEvenFromSearchAndUrgencyIgnoresStaleAccounts]' started.
+Test Case '-[ShadowTrackerTests.DashboardTests testPrivacyHidesIdentityEvenFromSearchAndUrgencyIgnoresStaleAccounts]' passed (0.000 seconds).
+Test Case '-[ShadowTrackerTests.DashboardTests testRedactsLegacyCacheBeforeDisplayAndPersistsExpiryForPausedProfiles]' started.
+Test Case '-[ShadowTrackerTests.DashboardTests testRedactsLegacyCacheBeforeDisplayAndPersistsExpiryForPausedProfiles]' passed (0.002 seconds).
+Test Case '-[ShadowTrackerTests.DashboardTests testTrendBreaksAtMissingIntervalsAndKeepsTheMaximumAcrossWindows]' started.
+Test Case '-[ShadowTrackerTests.DashboardTests testTrendBreaksAtMissingIntervalsAndKeepsTheMaximumAcrossWindows]' passed (0.000 seconds).
+Test Case '-[ShadowTrackerTests.DashboardTests testTrendPositionsUseElapsedTimeRatherThanIndex]' started.
+Test Case '-[ShadowTrackerTests.DashboardTests testTrendPositionsUseElapsedTimeRatherThanIndex]' passed (0.000 seconds).
+Test Case '-[ShadowTrackerTests.DashboardTests testTwelveAccountBatchWritesHistoryOnceAndPausedBatchNeverWrites]' started.
+Test Case '-[ShadowTrackerTests.DashboardTests testTwelveAccountBatchWritesHistoryOnceAndPausedBatchNeverWrites]' passed (0.008 seconds).
+Test Case '-[ShadowTrackerTests.DashboardTests testV13SettingsSurviveNewDisplayPreferenceAndExtremeInterval]' started.
+Test Case '-[ShadowTrackerTests.DashboardTests testV13SettingsSurviveNewDisplayPreferenceAndExtremeInterval]' passed (0.001 seconds).
+Test Suite 'DashboardTests' passed at 2026-12-27 11:33:35.322.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.015 (0.016) seconds
+Test Suite 'EngineCleanupTests' started at 2026-12-27 11:33:35.322.
+Test Case '-[ShadowTrackerTests.EngineCleanupTests testExternalKeychainIsNeverDeletedAndCrossProviderReferencesFailClosed]' started.
+Test Case '-[ShadowTrackerTests.EngineCleanupTests testExternalKeychainIsNeverDeletedAndCrossProviderReferencesFailClosed]' passed (0.003 seconds).
+Test Case '-[ShadowTrackerTests.EngineCleanupTests testFailedCredentialDeletionIsDurableRetryableAndIdempotent]' started.
+Test Case '-[ShadowTrackerTests.EngineCleanupTests testFailedCredentialDeletionIsDurableRetryableAndIdempotent]' passed (0.003 seconds).
+Test Case '-[ShadowTrackerTests.EngineCleanupTests testInterruptionPrunesOnlyDeletedAccountAndUnreadableFilesRetryIndependently]' started.
+Test Case '-[ShadowTrackerTests.EngineCleanupTests testInterruptionPrunesOnlyDeletedAccountAndUnreadableFilesRetryIndependently]' passed (0.009 seconds).
+Test Case '-[ShadowTrackerTests.EngineCleanupTests testMissingOrUnreadableAccountsBlockCleanupAndRestoredReferenceIsProtected]' started.
+Test Case '-[ShadowTrackerTests.EngineCleanupTests testMissingOrUnreadableAccountsBlockCleanupAndRestoredReferenceIsProtected]' passed (0.003 seconds).
+Test Case '-[ShadowTrackerTests.EngineCleanupTests testPauseAndStopRejectLateReadingsAcrossRestart]' started.
+Test Case '-[ShadowTrackerTests.EngineCleanupTests testPauseAndStopRejectLateReadingsAcrossRestart]' passed (0.028 seconds).
+Test Case '-[ShadowTrackerTests.EngineCleanupTests testReplacedKeyRetriedAfterRestartWithoutRemovingNewKey]' started.
+Test Case '-[ShadowTrackerTests.EngineCleanupTests testReplacedKeyRetriedAfterRestartWithoutRemovingNewKey]' passed (0.002 seconds).
+Test Case '-[ShadowTrackerTests.EngineCleanupTests testStaleEditorCannotDropANewSharedCredentialReference]' started.
+Test Case '-[ShadowTrackerTests.EngineCleanupTests testStaleEditorCannotDropANewSharedCredentialReference]' passed (0.001 seconds).
+Test Case '-[ShadowTrackerTests.EngineCleanupTests testUnreadableJournalPreventsDurableRemoval]' started.
+Test Case '-[ShadowTrackerTests.EngineCleanupTests testUnreadableJournalPreventsDurableRemoval]' passed (0.001 seconds).
+Test Suite 'EngineCleanupTests' passed at 2026-12-27 11:33:35.372.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.049 (0.050) seconds
+Test Suite 'EngineTests' started at 2026-12-27 11:33:35.372.
+Test Case '-[ShadowTrackerTests.EngineTests testBadSettingsAndCacheWriteFailuresAreVisible]' started.
+Test Case '-[ShadowTrackerTests.EngineTests testBadSettingsAndCacheWriteFailuresAreVisible]' passed (0.002 seconds).
+Test Case '-[ShadowTrackerTests.EngineTests testChangedCLIEmailNeverReplacesAnExistingAccountHistory]' started.
+Test Case '-[ShadowTrackerTests.EngineTests testChangedCLIEmailNeverReplacesAnExistingAccountHistory]' passed (0.002 seconds).
+Test Case '-[ShadowTrackerTests.EngineTests testCorruptAccountFileNeverOverwrittenAndNoSecretRemovedOnFailure]' started.
+Test Case '-[ShadowTrackerTests.EngineTests testCorruptAccountFileNeverOverwrittenAndNoSecretRemovedOnFailure]' passed (0.001 seconds).
+Test Case '-[ShadowTrackerTests.EngineTests testDeletionCancelsLateProbeWithoutRestoringAccountOrReadings]' started.
+Test Case '-[ShadowTrackerTests.EngineTests testDeletionCancelsLateProbeWithoutRestoringAccountOrReadings]' passed (0.005 seconds).
+Test Case '-[ShadowTrackerTests.EngineTests testDemoIsReadOnlyAndDoesNotPollOrReplaceLiveState]' started.
+Test Case '-[ShadowTrackerTests.EngineTests testDemoIsReadOnlyAndDoesNotPollOrReplaceLiveState]' passed (0.002 seconds).
+Test Case '-[ShadowTrackerTests.EngineTests testDuplicateCacheEntriesAndOrphanReadingsOnRelaunch]' started.
+Test Case '-[ShadowTrackerTests.EngineTests testDuplicateCacheEntriesAndOrphanReadingsOnRelaunch]' passed (0.002 seconds).
+Test Case '-[ShadowTrackerTests.EngineTests testFirstRunAndDraftLeaveNoAccountOrCache]' started.
+Test Case '-[ShadowTrackerTests.EngineTests testFirstRunAndDraftLeaveNoAccountOrCache]' passed (0.000 seconds).
+Test Case '-[ShadowTrackerTests.EngineTests testImportAddsOnlyNewSourcesAndRespectsPausedProfiles]' started.
+Test Case '-[ShadowTrackerTests.EngineTests testImportAddsOnlyNewSourcesAndRespectsPausedProfiles]' passed (0.005 seconds).
+Test Case '-[ShadowTrackerTests.EngineTests testLegacyAutoPreviewAfterRemovingFinalPinDoesNotRestoreOldData]' started.
+Test Case '-[ShadowTrackerTests.EngineTests testLegacyAutoPreviewAfterRemovingFinalPinDoesNotRestoreOldData]' passed (0.003 seconds).
+Test Case '-[ShadowTrackerTests.EngineTests testLocalDataAndErrorsNeverVerifyAndOnlyTransientErrorsRetainReadings]' started.
+Test Case '-[ShadowTrackerTests.EngineTests testLocalDataAndErrorsNeverVerifyAndOnlyTransientErrorsRetainReadings]' passed (0.003 seconds).
+Test Case '-[ShadowTrackerTests.EngineTests testOpeningAfterFailedRefreshDoesNotHammerProvider]' started.
+Test Case '-[ShadowTrackerTests.EngineTests testOpeningAfterFailedRefreshDoesNotHammerProvider]' passed (0.001 seconds).
+Test Case '-[ShadowTrackerTests.EngineTests testOverlappingRefreshesShareOneRequestAndBatchHistoryWrites]' started.
+Test Case '-[ShadowTrackerTests.EngineTests testOverlappingRefreshesShareOneRequestAndBatchHistoryWrites]' passed (0.008 seconds).
+Test Case '-[ShadowTrackerTests.EngineTests testPinIsUniqueAndNeverShowsAnotherAccountsReadingWhileUnavailable]' started.
+Test Case '-[ShadowTrackerTests.EngineTests testPinIsUniqueAndNeverShowsAnotherAccountsReadingWhileUnavailable]' passed (0.005 seconds).
+Test Case '-[ShadowTrackerTests.EngineTests testPreviewDuringRefreshDiscardsLateLiveResult]' started.
+Test Case '-[ShadowTrackerTests.EngineTests testPreviewDuringRefreshDiscardsLateLiveResult]' passed (0.005 seconds).
+Test Case '-[ShadowTrackerTests.EngineTests testReplacementRejectsLateResponseForSameID]' started.
+Test Case '-[ShadowTrackerTests.EngineTests testReplacementRejectsLateResponseForSameID]' passed (0.005 seconds).
+Test Case '-[ShadowTrackerTests.EngineTests testSharedSecretRemovedOnlyAfterLastReferenceAndFailuresReported]' started.
+Test Case '-[ShadowTrackerTests.EngineTests testSharedSecretRemovedOnlyAfterLastReferenceAndFailuresReported]' passed (0.002 seconds).
+Test Case '-[ShadowTrackerTests.EngineTests testSteadyReadingsSpanFortyEightHoursWithoutMinuteByMinuteWrites]' started.
+Test Case '-[ShadowTrackerTests.EngineTests testSteadyReadingsSpanFortyEightHoursWithoutMinuteByMinuteWrites]' passed (0.082 seconds).
+Test Case '-[ShadowTrackerTests.EngineTests testVerifyChangedDraftDoesNotOverwriteSavedAccountOrTriggerSecondFetchOnSave]' started.
+Test Case '-[ShadowTrackerTests.EngineTests testVerifyChangedDraftDoesNotOverwriteSavedAccountOrTriggerSecondFetchOnSave]' passed (0.003 seconds).
+Test Suite 'EngineTests' passed at 2026-12-27 11:33:35.508.
+	 Executed 18 tests, with 0 failures (0 unexpected) in 0.135 (0.137) seconds
+Test Suite 'MultiAccountStoreTests' started at 2026-12-27 11:33:35.508.
+Test Case '-[ShadowTrackerTests.MultiAccountStoreTests testAccountVerificationUpdatesProfileAndReturnsVerifiedResult]' started.
+Test Case '-[ShadowTrackerTests.MultiAccountStoreTests testAccountVerificationUpdatesProfileAndReturnsVerifiedResult]' passed (0.002 seconds).
+Test Case '-[ShadowTrackerTests.MultiAccountStoreTests testDiscoveryFindsSiblingProfilesAndMultiAccountAntigravityWithoutDuplicates]' started.
+Test Case '-[ShadowTrackerTests.MultiAccountStoreTests testDiscoveryFindsSiblingProfilesAndMultiAccountAntigravityWithoutDuplicates]' passed (0.002 seconds).
+Test Case '-[ShadowTrackerTests.MultiAccountStoreTests testMultipleCodexAccountsPersistSeparately]' started.
+Test Case '-[ShadowTrackerTests.MultiAccountStoreTests testMultipleCodexAccountsPersistSeparately]' passed (0.001 seconds).
+Test Suite 'MultiAccountStoreTests' passed at 2026-12-27 11:33:35.513.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.004 (0.004) seconds
+Test Suite 'OAuthTests' started at 2026-12-27 11:33:35.513.
+Test Case '-[ShadowTrackerTests.OAuthTests testLoopbackCallbackServerCapturesAuthorizationCode]' started.
+Test Case '-[ShadowTrackerTests.OAuthTests testLoopbackCallbackServerCapturesAuthorizationCode]' passed (0.002 seconds).
+Test Case '-[ShadowTrackerTests.OAuthTests testMuseKeyHTTPResponseParsing]' started.
+Test Case '-[ShadowTrackerTests.OAuthTests testMuseKeyHTTPResponseParsing]' passed (0.000 seconds).
+Test Case '-[ShadowTrackerTests.OAuthTests testPKCEGeneratesValidS256Challenge]' started.
+Test Case '-[ShadowTrackerTests.OAuthTests testPKCEGeneratesValidS256Challenge]' passed (0.000 seconds).
+Test Suite 'OAuthTests' passed at 2026-12-27 11:33:35.515.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'PaceCalculatorTests' started at 2026-12-27 11:33:35.515.
+Test Case '-[ShadowTrackerTests.PaceCalculatorTests testCountdownFormatting]' started.
+Test Case '-[ShadowTrackerTests.PaceCalculatorTests testCountdownFormatting]' passed (0.000 seconds).
+Test Case '-[ShadowTrackerTests.PaceCalculatorTests testEvenPaceHealthyWarningCritical]' started.
+Test Case '-[ShadowTrackerTests.PaceCalculatorTests testEvenPaceHealthyWarningCritical]' passed (0.000 seconds).
+Test Suite 'PaceCalculatorTests' passed at 2026-12-27 11:33:35.516.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'ProviderParsingTests' started at 2026-12-27 11:33:35.516.
+Test Case '-[ShadowTrackerTests.ProviderParsingTests testAntigravitySharedPoolsParsing]' started.
+Test Case '-[ShadowTrackerTests.ProviderParsingTests testAntigravitySharedPoolsParsing]' passed (0.004 seconds).
+Test Case '-[ShadowTrackerTests.ProviderParsingTests testClaudeOAuthUsageParsing]' started.
+Test Case '-[ShadowTrackerTests.ProviderParsingTests testClaudeOAuthUsageParsing]' passed (0.002 seconds).
+Test Case '-[ShadowTrackerTests.ProviderParsingTests testCodexWhamUsageParsing]' started.
+Test Case '-[ShadowTrackerTests.ProviderParsingTests testCodexWhamUsageParsing]' passed (0.000 seconds).
+Test Case '-[ShadowTrackerTests.ProviderParsingTests testGrokBillingParsing]' started.
+Test Case '-[ShadowTrackerTests.ProviderParsingTests testGrokBillingParsing]' passed (0.001 seconds).
+Test Case '-[ShadowTrackerTests.ProviderParsingTests testMuseCLISchemaV1Parsing]' started.
+Test Case '-[ShadowTrackerTests.ProviderParsingTests testMuseCLISchemaV1Parsing]' passed (0.002 seconds).
+Test Suite 'ProviderParsingTests' passed at 2026-12-27 11:33:35.525.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.009 (0.009) seconds
+Test Suite 'ProviderSafetyDeviceTests' started at 2026-12-27 11:33:35.525.
+Test Case '-[ShadowTrackerTests.ProviderSafetyDeviceTests testCancellationDuringDeviceWaitPreventsNextPoll]' started.
+Test Case '-[ShadowTrackerTests.ProviderSafetyDeviceTests testCancellationDuringDeviceWaitPreventsNextPoll]' passed (0.000 seconds).
+Test Case '-[ShadowTrackerTests.ProviderSafetyDeviceTests testCumulativeDeviceSlowDownAndExpiry]' started.
+Test Case '-[ShadowTrackerTests.ProviderSafetyDeviceTests testCumulativeDeviceSlowDownAndExpiry]' passed (0.000 seconds).
+Test Suite 'ProviderSafetyDeviceTests' passed at 2026-12-27 11:33:35.526.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'ProviderSafetyGrokTests' started at 2026-12-27 11:33:35.526.
+Test Case '-[ShadowTrackerTests.ProviderSafetyGrokTests testResetsWaitForSuccessfulBillingAndNeverFollowRejectedOrCancelledPolls]' started.
+Test Case '-[ShadowTrackerTests.ProviderSafetyGrokTests testResetsWaitForSuccessfulBillingAndNeverFollowRejectedOrCancelledPolls]' passed (0.241 seconds).
+Test Suite 'ProviderSafetyGrokTests' passed at 2026-12-27 11:33:35.766.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.241 (0.241) seconds
+Test Suite 'ProviderSafetyStatusLineTests' started at 2026-12-27 11:33:35.767.
+Test Case '-[ShadowTrackerTests.ProviderSafetyStatusLineTests testClaudeIgnoresMalformedOrMissingWindows]' started.
+Test Case '-[ShadowTrackerTests.ProviderSafetyStatusLineTests testClaudeIgnoresMalformedOrMissingWindows]' passed (0.000 seconds).
+Test Case '-[ShadowTrackerTests.ProviderSafetyStatusLineTests testClaudeRejectsBrowserAndAllLegacyCredentialSources]' started.
+Test Case '-[ShadowTrackerTests.ProviderSafetyStatusLineTests testClaudeRejectsBrowserAndAllLegacyCredentialSources]' passed (0.000 seconds).
+Test Case '-[ShadowTrackerTests.ProviderSafetyStatusLineTests testHelperPersistsOnlyQuotaFieldsAndPreservesExistingFormatterOutput]' started.
+Test Case '-[ShadowTrackerTests.ProviderSafetyStatusLineTests testHelperPersistsOnlyQuotaFieldsAndPreservesExistingFormatterOutput]' passed (0.101 seconds).
+Test Case '-[ShadowTrackerTests.ProviderSafetyStatusLineTests testStatusLinePreservesObservationTimeAcrossPollsAndExpires]' started.
+Test Case '-[ShadowTrackerTests.ProviderSafetyStatusLineTests testStatusLinePreservesObservationTimeAcrossPollsAndExpires]' passed (0.000 seconds).
+Test Suite 'ProviderSafetyStatusLineTests' passed at 2026-12-27 11:33:35.869.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.102 (0.102) seconds
+Test Suite 'ProviderSafetyTests' started at 2026-12-27 11:33:35.869.
+Test Case '-[ShadowTrackerTests.ProviderSafetyTests testAntigravityAutoDetectRechecksTheSameKeychainIdentity]' started.
+Test Case '-[ShadowTrackerTests.ProviderSafetyTests testAntigravityAutoDetectRechecksTheSameKeychainIdentity]' passed (0.001 seconds).
+Test Case '-[ShadowTrackerTests.ProviderSafetyTests testChangedEmailDoesNotMixTwoUsersQuota]' started.
+Test Case '-[ShadowTrackerTests.ProviderSafetyTests testChangedEmailDoesNotMixTwoUsersQuota]' passed (0.000 seconds).
+Test Case '-[ShadowTrackerTests.ProviderSafetyTests testCLIRespectsExplicitPathDrainsBothPipesAndCancels]' started.
+Test Case '-[ShadowTrackerTests.ProviderSafetyTests testCLIRespectsExplicitPathDrainsBothPipesAndCancels]' passed (0.468 seconds).
+Test Case '-[ShadowTrackerTests.ProviderSafetyTests testCockpitRequiresExactUnambiguousIdentity]' started.
+Test Case '-[ShadowTrackerTests.ProviderSafetyTests testCockpitRequiresExactUnambiguousIdentity]' passed (0.000 seconds).
+Test Case '-[ShadowTrackerTests.ProviderSafetyTests testDraftManualTokensReachSupportedParsersWithoutKeychainOrCLI]' started.
+Test Case '-[ShadowTrackerTests.ProviderSafetyTests testDraftManualTokensReachSupportedParsersWithoutKeychainOrCLI]' passed (0.001 seconds).
+Test Case '-[ShadowTrackerTests.ProviderSafetyTests testDraftScopeIsBoundToProfileProviderAndCredentialType]' started.
+Test Case '-[ShadowTrackerTests.ProviderSafetyTests testDraftScopeIsBoundToProfileProviderAndCredentialType]' passed (0.000 seconds).
+Test Case '-[ShadowTrackerTests.ProviderSafetyTests testGrokUsesOnlySelectedIssuerOrUniqueEmail]' started.
+Test Case '-[ShadowTrackerTests.ProviderSafetyTests testGrokUsesOnlySelectedIssuerOrUniqueEmail]' passed (0.000 seconds).
+Test Case '-[ShadowTrackerTests.ProviderSafetyTests testHTTPFailuresDoNotPresentGuessedQuotaOrPromptOnRateLimit]' started.
+Test Case '-[ShadowTrackerTests.ProviderSafetyTests testHTTPFailuresDoNotPresentGuessedQuotaOrPromptOnRateLimit]' passed (0.001 seconds).
+Test Case '-[ShadowTrackerTests.ProviderSafetyTests testInactiveMuseCannotDisplayAnOldQuota]' started.
+Test Case '-[ShadowTrackerTests.ProviderSafetyTests testInactiveMuseCannotDisplayAnOldQuota]' passed (0.000 seconds).
+Test Case '-[ShadowTrackerTests.ProviderSafetyTests testLegacyClaudeAndGrokCookiesAreRejected]' started.
+Test Case '-[ShadowTrackerTests.ProviderSafetyTests testLegacyClaudeAndGrokCookiesAreRejected]' passed (0.000 seconds).
+Test Case '-[ShadowTrackerTests.ProviderSafetyTests testLegacyCredentialFilesRequireSelectedIdentity]' started.
+Test Case '-[ShadowTrackerTests.ProviderSafetyTests testLegacyCredentialFilesRequireSelectedIdentity]' passed (0.002 seconds).
+Test Case '-[ShadowTrackerTests.ProviderSafetyTests testMissingOrUnexpectedQuotaJSONCannotVerifyAnAccount]' started.
+Test Case '-[ShadowTrackerTests.ProviderSafetyTests testMissingOrUnexpectedQuotaJSONCannotVerifyAnAccount]' passed (0.000 seconds).
+Test Case '-[ShadowTrackerTests.ProviderSafetyTests testResetTimeAloneCannotTellUsDuration]' started.
+Test Case '-[ShadowTrackerTests.ProviderSafetyTests testResetTimeAloneCannotTellUsDuration]' passed (0.001 seconds).
+Test Case '-[ShadowTrackerTests.ProviderSafetyTests testSessionErrorsNeverEchoCredentialsOrOpenExternalApps]' started.
+Test Case '-[ShadowTrackerTests.ProviderSafetyTests testSessionErrorsNeverEchoCredentialsOrOpenExternalApps]' passed (0.000 seconds).
+Test Suite 'ProviderSafetyTests' passed at 2026-12-27 11:33:36.345.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 0.476 (0.476) seconds
+Test Suite 'ShadowTrackerTests.xctest' passed at 2026-12-27 11:33:36.345.
+	 Executed 86 tests, with 0 failures (0 unexpected) in 1.094 (1.099) seconds
+Test Suite 'All tests' passed at 2026-12-27 11:33:36.345.
+	 Executed 86 tests, with 0 failures (0 unexpected) in 1.094 (1.100) seconds
+◇ Test run started.
+↳ Testing Library Version: 2084
+↳ Target Platform: arm64e-apple-macos14.0
+✔ Test run with 0 tests in 0 suites passed after 0.001 seconds.
+real 10.78
+user 8.76
+sys 1.79

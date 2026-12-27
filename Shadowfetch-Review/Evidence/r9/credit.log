@@ -1,0 +1,12 @@
+Scratch output: <workspace>/projects/shadowtracker/../../scratch/credit.BC33DuDZ
+c39230b772cff57c05f3866652fd28667cefee03dc69fb37e57d7fcec512cc80  Sources/ShadowTracker/Views/PopoverDashboardView.swift
+84c69fb5a963128871cb18f470a203cd2e673318b0bab4f1e3eaefe304e656b5  .build/debug/libShadowTrackerCore.a
+PASS current-public viewport 110.0 document 104.0 extra -6.0
+PASS waiting-public viewport 155.0 document 146.0 extra -9.0
+PASS stale-public viewport 142.0 document 136.0 extra -6.0
+PASS both-public viewport 170.0 document 161.0 extra -9.0
+PASS current-private viewport 110.0 document 104.0 extra -6.0
+PASS waiting-private viewport 155.0 document 146.0 extra -9.0
+PASS stale-private viewport 142.0 document 136.0 extra -6.0
+PASS both-private viewport 170.0 document 161.0 extra -9.0
+Cases 8 failures 0

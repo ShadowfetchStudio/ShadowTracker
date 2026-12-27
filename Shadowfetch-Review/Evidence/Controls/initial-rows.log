@@ -1,0 +1,10 @@
+62ccefcc89216e7e85f5966f5b0d540414ba060570c7fa0a2c21402cb878c0a1 Sources/ShadowTracker/StatusBarController.swift
+3ddfc05d57a2ef69cfe33a7986623fc1df71734bf247346857d2208b0f2b10ce Sources/ShadowTracker/Views/SettingsView.swift
+ca57b5d2c4577b9d3c6c966448460e32984e156832f462a5aa6bd66b3528bc4f Sources/ShadowTracker/Views/PopoverDashboardView.swift
+221d74c9815c854b9ed76657a5cf283f6f47996d8779d1596e3b64193023ba29 Sources/ShadowTracker/Utilities/ProviderTheme.swift
+adca873ae580fffe35d8e1368e28391b9203d3b2d1bfeade8c0385ce000ba696 .build/debug/libShadowTrackerCore.a
+rowobj AccessibilityNode AXUnknown | Codex, Studio, Auto-detected, row 1
+rowobj SwiftUIPopupButtonCell AXMenuButton | More | Sign-in, pin, move or remove
+rowobj AccessibilityNode AXUnknown | Codex, Studio, Auto-detected, row 2
+rowobj SwiftUIPopupButtonCell AXMenuButton | More | Sign-in, pin, move or remove
+gauge AXUnknown | ShadowTracker | Studio · Session · 0% left | Studio · Session · 0% left Studio · Session · 0% left Studio · Session · 0% left

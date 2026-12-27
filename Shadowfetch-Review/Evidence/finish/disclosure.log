@@ -1,0 +1,102 @@
+7e45e8d90449f0edc21a15d8190ba97416559fde91a57cbcca12c92e36110d5c  AccountCardView.swift
+e8d89cef32aaf3c3bd0c208cb33b486bddc55252fe9d840373e13154c60b9171  PopoverDashboardView.swift
+26226a58f156c2abf493b3e167067f38b68558a630a48bc5bf7e126bb76f9e7c  PaceBarView.swift
+d74c680fc81cc681070818d0172fe05acb0ca39fdcb9b6c3187e3d6d6a22c1f1  SparklineView.swift
+221d74c9815c854b9ed76657a5cf283f6f47996d8779d1596e3b64193023ba29  ProviderTheme.swift
+f268c202a691434ce6efddb725761ddbfbd3fafb472d79509591801c7290966a  SettingsView.swift
+ca997507a2e04ea493e87d2475519a9ea88499d156dbae03ae52d352cf6c14f1  libShadowTrackerCore.a
+b3c694af4438c488c6b738f8b796445013b0297efd4cc34bbf7db35074b3803e  Disclosure.swift
+fa5fe70b8d7650ab27a6b8c922f51d761a180a49ad1e72c4c19915e0eedbf18c  run.py
+<workspace>/projects/shadowtracker/Shadowfetch-Review/Evidence/Disclosure/Disclosure.swift:184:15: warning: 'accessibilitySetValue(_:forAttribute:)' was deprecated in macOS 10.10: Use the NSAccessibility protocol methods instead (see NSAccessibilityProtocols.h) [#DeprecatedDeclaration]
+182 |         _ = NSApplication.shared
+183 |         NSApp.setActivationPolicy(.prohibited)
+184 |         NSApp.accessibilitySetValue(true, forAttribute: .init(rawValue: "AXEnhancedUserInterface"))
+    |               `- warning: 'accessibilitySetValue(_:forAttribute:)' was deprecated in macOS 10.10: Use the NSAccessibility protocol methods instead (see NSAccessibilityProtocols.h) [#DeprecatedDeclaration]
+185 |         print(ProcessInfo.processInfo.operatingSystemVersionString)
+186 |         try preview()
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+Version 27.3.1 (Build 26C91)
+
+[Muse preview, private true, trends off]
+AXGroup
+AXStaticText | Muse 1, Account details hidden
+AXStaticText | 5-Hour Allowance | 72% left, Above pace, Even pace 78% left, Resets in 3h 54m
+AXStaticText | Weekly Pool | 56% left, Even pace 46% left, Resets in 3d 4h
+PASS ST-53 private note-only card has no disclosure
+PASS no hidden note or account label
+
+[Muse preview, private false, trends off]
+AXGroup
+AXButton | Muse · Power, Power · alex.muse | Collapsed | Muse · Power · Power · alex.muse
+AXStaticText | 5-Hour Allowance | 72% left, Above pace, Even pace 78% left, Resets in 3h 54m
+AXStaticText | Weekly Pool | 56% left, Even pace 46% left, Resets in 3d 4h
+AXPress true
+AXGroup
+AXButton | Muse · Power, Power · alex.muse | Expanded | Muse · Power · Power · alex.muse
+AXStaticText | 5-Hour Allowance | 72% left, Above pace, Even pace 78% left, Resets in 3h 54m
+AXStaticText | Weekly Pool | 56% left, Even pace 46% left, Resets in 3d 4h
+AXStaticText | Contributor Mode: On
+PASS public preview expands to its note
+PASS expected graph breaks = 0
+PASS expand non-preview dashboard account
+
+[expected gaps = 0, minutes before anchor [20, 0]]
+AXStaticText | Checked 12:07 PM | Last check
+AXStaticText | Daily | 62% left
+AXStaticText | Peak quota use · 48 hours
+AXStaticText | 18% → 38%
+AXStaticText | Highest used percentage across windows · Dec 27, 2026 at 11:40 AM to Dec 27, 2026 at 12:00 PM
+AXStaticText | Highest usage trend | First reading 18% used, latest 38% used. No gaps
+AXStaticText | Auto-detected
+AXStaticText | Reading from Dec 27, 2026 at 12:07 PM
+PASS trend retains first and latest values
+PASS continuous readings do not claim a gap
+PASS expected graph breaks = 1
+PASS expand non-preview dashboard account
+
+[expected gaps = 1, minutes before anchor [60, 0]]
+AXStaticText | Checked 12:07 PM | Last check
+AXStaticText | Daily | 62% left
+AXStaticText | Peak quota use · 48 hours
+AXStaticText | 18% → 38%
+AXStaticText | Highest used percentage across windows · Dec 27, 2026 at 11:00 AM to Dec 27, 2026 at 12:00 PM
+AXStaticText | 1 gap in readings
+AXStaticText | Highest usage trend | First reading 18% used, latest 38% used. 1 gap in readings
+AXStaticText | Auto-detected
+AXStaticText | Reading from Dec 27, 2026 at 12:07 PM
+PASS trend retains first and latest values
+PASS ST-43 AX trend value identifies 1 gap
+PASS ST-43 separate text summary identifies 1 gap
+PASS expected graph breaks = 2
+PASS expand non-preview dashboard account
+
+[expected gaps = 2, minutes before anchor [120, 60, 0]]
+AXStaticText | Checked 12:07 PM | Last check
+AXStaticText | Daily | 62% left
+AXStaticText | Peak quota use · 48 hours
+AXStaticText | 18% → 38%
+AXStaticText | Highest used percentage across windows · Dec 27, 2026 at 10:00 AM to Dec 27, 2026 at 12:00 PM
+AXStaticText | 2 gaps in readings
+AXStaticText | Highest usage trend | First reading 18% used, latest 38% used. 2 gaps in readings
+AXStaticText | Auto-detected
+AXStaticText | Reading from Dec 27, 2026 at 12:07 PM
+PASS trend retains first and latest values
+PASS ST-43 AX trend value identifies 2 gaps
+PASS ST-43 separate text summary identifies 2 gaps
+
+[Generated-title collision]
+Codex Work → Pin Codex · Work to the menu bar
+PASS pin action selects row 1
+Pinned Settings value Codex · Work
+PASS ST-44 Settings matches pinned row 1 title
+Claude Work → Pin Claude · Work to the menu bar
+PASS pin action selects row 2
+Pinned Settings value Claude · Work
+PASS ST-44 Settings matches pinned row 2 title
+Codex Codex · Work → Pin Codex · Work (2) to the menu bar
+PASS pin action selects row 3
+Pinned Settings value Codex · Work (2)
+PASS ST-44 Settings matches pinned row 3 title
+PASS ST-44 all three Pin commands are distinct
+Checks 24 failures 0

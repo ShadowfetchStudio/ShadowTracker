@@ -1,0 +1,32 @@
+24 samples, 12 accounts, 3dea6f5 versus 9332820
+  construct 0.752 -> 0.966 ms (+0.215 ms, +28.6%). Slower in 4/6 pairs.
+  refresh 14.222 -> 2.032 ms (-12.190 ms, -85.7%). Slower in 0/6 pairs.
+  reopen 0.783 -> 1.038 ms (+0.254 ms, +32.5%). Slower in 5/6 pairs.
+24 samples, 48 accounts, 3dea6f5 versus 9332820
+  construct 2.544 -> 3.517 ms (+0.973 ms, +38.2%). Slower in 6/6 pairs.
+  refresh 244.967 -> 6.712 ms (-238.255 ms, -97.3%). Slower in 0/6 pairs.
+  reopen 2.582 -> 3.455 ms (+0.873 ms, +33.8%). Slower in 6/6 pairs.
+144 samples, 12 accounts, 3dea6f5 versus 9332820
+  construct 2.899 -> 3.819 ms (+0.920 ms, +31.7%). Slower in 6/6 pairs.
+  refresh 38.676 -> 4.270 ms (-34.406 ms, -89.0%). Slower in 0/6 pairs.
+  reopen 2.820 -> 3.732 ms (+0.912 ms, +32.4%). Slower in 6/6 pairs.
+144 samples, 48 accounts, 3dea6f5 versus 9332820
+  construct 11.035 -> 14.451 ms (+3.416 ms, +31.0%). Slower in 6/6 pairs.
+  refresh 574.721 -> 14.366 ms (-560.355 ms, -97.5%). Slower in 0/6 pairs.
+  reopen 10.693 -> 14.567 ms (+3.874 ms, +36.2%). Slower in 6/6 pairs.
+24 samples, 12 accounts, 2ced119 versus 9332820
+  construct 1.026 -> 1.000 ms (-0.025 ms, -2.5%). Slower in 3/6 pairs.
+  refresh 1.799 -> 1.682 ms (-0.117 ms, -6.5%). Slower in 2/6 pairs.
+  reopen 1.094 -> 1.001 ms (-0.093 ms, -8.5%). Slower in 3/6 pairs.
+24 samples, 48 accounts, 2ced119 versus 9332820
+  construct 3.600 -> 3.647 ms (+0.047 ms, +1.3%). Slower in 3/6 pairs.
+  refresh 4.306 -> 4.422 ms (+0.117 ms, +2.7%). Slower in 4/6 pairs.
+  reopen 3.602 -> 3.575 ms (-0.027 ms, -0.8%). Slower in 3/6 pairs.
+144 samples, 12 accounts, 2ced119 versus 9332820
+  construct 3.814 -> 3.814 ms (-0.000 ms, -0.0%). Slower in 3/6 pairs.
+  refresh 4.428 -> 4.335 ms (-0.093 ms, -2.1%). Slower in 2/6 pairs.
+  reopen 3.626 -> 3.665 ms (+0.040 ms, +1.1%). Slower in 4/6 pairs.
+144 samples, 48 accounts, 2ced119 versus 9332820
+  construct 14.495 -> 14.463 ms (-0.032 ms, -0.2%). Slower in 4/6 pairs.
+  refresh 14.565 -> 14.403 ms (-0.162 ms, -1.1%). Slower in 2/6 pairs.
+  reopen 14.354 -> 13.895 ms (-0.458 ms, -3.2%). Slower in 1/6 pairs.

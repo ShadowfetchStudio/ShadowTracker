@@ -1,0 +1,83 @@
+Building for debugging...
+[Planning deferred tasks]
+[33 / 64]
+[34 / 65] ShadowTrackerCore
+[46 / 117]
+[52 / 117]
+[54 / 117]
+[59 / 117]
+[64 / 117]
+[68 / 117]
+[70 / 117]
+[71 / 117]
+[86 / 117] ShadowTrackerCore
+[87 / 117] ShadowTrackerCore
+[103 / 119] ShadowTracker-product
+[121 / 164]
+[126 / 175]
+[131 / 175]
+[134 / 175]
+[135 / 175]
+[138 / 175]
+[139 / 175]
+[142 / 175]
+[148 / 175] ShadowTrackerTests-product
+[153 / 175] ShadowTrackerTests-product
+[155 / 175] ShadowTrackerTests-product
+[156 / 175] ShadowTrackerTests-product
+[159 / 175]
+[170 / 175] ShadowTracker-product
+[171 / 175] ShadowTracker-product
+[173 / 175] ShadowTracker-product
+Build complete! (12.79 sec)
+Test Suite 'All tests' started at 2026-12-27 11:16:08.390.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 11:16:08.390.
+Test Suite 'MultiAccountStoreTests' started at 2026-12-27 11:16:08.390.
+Test Case '-[ShadowTrackerTests.MultiAccountStoreTests testAccountVerificationUpdatesProfileAndReturnsVerifiedResult]' started.
+Test Case '-[ShadowTrackerTests.MultiAccountStoreTests testAccountVerificationUpdatesProfileAndReturnsVerifiedResult]' passed (0.004 seconds).
+Test Case '-[ShadowTrackerTests.MultiAccountStoreTests testDiscoveryFindsSiblingProfilesAndMultiAccountAntigravityWithoutDuplicates]' started.
+Test Case '-[ShadowTrackerTests.MultiAccountStoreTests testDiscoveryFindsSiblingProfilesAndMultiAccountAntigravityWithoutDuplicates]' passed (0.002 seconds).
+Test Case '-[ShadowTrackerTests.MultiAccountStoreTests testMultipleCodexAccountsPersistSeparately]' started.
+Test Case '-[ShadowTrackerTests.MultiAccountStoreTests testMultipleCodexAccountsPersistSeparately]' passed (0.001 seconds).
+Test Suite 'MultiAccountStoreTests' passed at 2026-12-27 11:16:08.397.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.006 (0.007) seconds
+Test Suite 'OAuthTests' started at 2026-12-27 11:16:08.397.
+Test Case '-[ShadowTrackerTests.OAuthTests testLoopbackCallbackServerCapturesAuthorizationCode]' started.
+Test Case '-[ShadowTrackerTests.OAuthTests testLoopbackCallbackServerCapturesAuthorizationCode]' passed (0.016 seconds).
+Test Case '-[ShadowTrackerTests.OAuthTests testMuseKeyHTTPResponseParsing]' started.
+Test Case '-[ShadowTrackerTests.OAuthTests testMuseKeyHTTPResponseParsing]' passed (0.001 seconds).
+Test Case '-[ShadowTrackerTests.OAuthTests testPKCEGeneratesValidS256Challenge]' started.
+Test Case '-[ShadowTrackerTests.OAuthTests testPKCEGeneratesValidS256Challenge]' passed (0.000 seconds).
+Test Suite 'OAuthTests' passed at 2026-12-27 11:16:08.413.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.017 (0.017) seconds
+Test Suite 'PaceCalculatorTests' started at 2026-12-27 11:16:08.413.
+Test Case '-[ShadowTrackerTests.PaceCalculatorTests testCountdownFormatting]' started.
+Test Case '-[ShadowTrackerTests.PaceCalculatorTests testCountdownFormatting]' passed (0.000 seconds).
+Test Case '-[ShadowTrackerTests.PaceCalculatorTests testEvenPaceHealthyWarningCritical]' started.
+Test Case '-[ShadowTrackerTests.PaceCalculatorTests testEvenPaceHealthyWarningCritical]' passed (0.000 seconds).
+Test Suite 'PaceCalculatorTests' passed at 2026-12-27 11:16:08.414.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'ProviderParsingTests' started at 2026-12-27 11:16:08.414.
+Test Case '-[ShadowTrackerTests.ProviderParsingTests testAntigravitySharedPoolsParsing]' started.
+Test Case '-[ShadowTrackerTests.ProviderParsingTests testAntigravitySharedPoolsParsing]' passed (0.002 seconds).
+Test Case '-[ShadowTrackerTests.ProviderParsingTests testClaudeOAuthUsageParsing]' started.
+Test Case '-[ShadowTrackerTests.ProviderParsingTests testClaudeOAuthUsageParsing]' passed (0.001 seconds).
+Test Case '-[ShadowTrackerTests.ProviderParsingTests testCodexWhamUsageParsing]' started.
+Test Case '-[ShadowTrackerTests.ProviderParsingTests testCodexWhamUsageParsing]' passed (0.000 seconds).
+Test Case '-[ShadowTrackerTests.ProviderParsingTests testGrokBillingParsing]' started.
+Test Case '-[ShadowTrackerTests.ProviderParsingTests testGrokBillingParsing]' passed (0.000 seconds).
+Test Case '-[ShadowTrackerTests.ProviderParsingTests testMuseCLISchemaV1Parsing]' started.
+Test Case '-[ShadowTrackerTests.ProviderParsingTests testMuseCLISchemaV1Parsing]' passed (0.001 seconds).
+Test Suite 'ProviderParsingTests' passed at 2026-12-27 11:16:08.417.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.004 (0.004) seconds
+Test Suite 'ShadowTrackerTests.xctest' passed at 2026-12-27 11:16:08.417.
+	 Executed 13 tests, with 0 failures (0 unexpected) in 0.027 (0.027) seconds
+Test Suite 'All tests' passed at 2026-12-27 11:16:08.417.
+	 Executed 13 tests, with 0 failures (0 unexpected) in 0.027 (0.028) seconds
+◇ Test run started.
+↳ Testing Library Version: 2084
+↳ Target Platform: arm64e-apple-macos14.0
+✔ Test run with 0 tests in 0 suites passed after 0.001 seconds.
+real 13.89
+user 33.15
+sys 8.28

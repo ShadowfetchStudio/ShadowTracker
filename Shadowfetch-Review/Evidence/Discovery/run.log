@@ -1,0 +1,86 @@
+38181d10017390570db1101d004fdc8020113a5c563d7299a1f9b68a0b047f15  Sources/ShadowTracker/Views/LocalAccountsView.swift
+ce0c408ee3535b1d04f16b3a76af2a3b3a2628afdaccef65fc56e7b0f7aa85cc  Shadowfetch-Review/Evidence/Discovery/Discovery.swift
+2482a5e0dd7d79518fe663e88c1abadab8d23ebffb4d4a6c80b0ecb4ae69293f  .build/debug/libShadowTrackerCore.a
+74efa0e736b0074454a510e492399c4ecc7037780e263130a4757783a15918d6  Shadowfetch-Review/Evidence/Discovery/run.sh
+Version 27.3.1 (Build 26C91)
+
+[1 · partial with usable accounts]
+AXStaticText | Choose accounts to track
+AXStaticText | Scan incomplete. Check read access to Antigravity Cockpit’s credentials.json, then choose Scan Again.
+AXButton | Scan Again enabled
+AXButton | Cancel enabled
+AXButton | Add Selected disabled
+AXCheckBox | Blue, Auto-detected | 0 enabled
+AXCheckBox | Gold, Auto-detected | 0 enabled
+PASS partial result provides explicit recovery instructions
+PASS initial choices empty and Add Selected disabled
+AXPress Blue, Auto-detected
+PASS first selection enables Add Selected (1)
+AXPress Gold, Auto-detected
+PASS second selection raises count to two
+AXPress Gold, Auto-detected
+PASS deselecting lowers count
+AXPress Scan Again
+
+[2 · held rescan]
+AXStaticText | Choose accounts to track
+AXButton | Scan Again disabled
+AXButton | Cancel enabled
+AXButton | Add Selected disabled
+PASS rescan disables repeat scan and import while held
+
+[2 · complete, reordered, new IDs]
+AXStaticText | Choose accounts to track
+AXButton | Scan Again enabled
+AXButton | Cancel enabled
+AXButton | Add Selected (1) enabled
+AXCheckBox | Gold, Auto-detected | 0 enabled
+AXCheckBox | Blue, Auto-detected | 1 enabled
+PASS successful retry clears warning and enables Scan Again
+PASS previous choice follows its source across reordered IDs
+AXPress Scan Again
+
+[3 · selected source removed]
+AXStaticText | Choose accounts to track
+AXButton | Scan Again enabled
+AXButton | Cancel enabled
+AXButton | Add Selected disabled
+AXCheckBox | Gold, Auto-detected | 0 enabled
+PASS a removed choice cannot import a different candidate
+AXPress Scan Again
+
+[4 · partial without usable accounts]
+AXStaticText | Choose accounts to track
+AXStaticText | Some profiles couldn’t be checked
+AXStaticText | Scan incomplete. Some Antigravity accounts couldn’t be read. Update credentials.json in Cockpit, then choose Scan Again.
+AXButton | Scan Again enabled
+AXButton | Cancel enabled
+AXButton | Add Account… enabled
+PASS partial empty result offers corrective action, retry and manual entry
+AXPress Scan Again
+
+[5 · complete empty scan]
+AXStaticText | Choose accounts to track
+AXStaticText | No local profiles found
+AXStaticText | Add an account to sign in or choose a folder.
+AXButton | Scan Again enabled
+AXButton | Cancel enabled
+AXButton | Add Account… enabled
+PASS a successful empty scan is distinguished from partial discovery
+AXPress Scan Again
+
+[6 · simulated folder denial]
+AXStaticText | Choose accounts to track
+AXStaticText | Couldn’t scan local profiles
+AXStaticText | Check folder access and scan again, or add an account manually.
+AXButton | Scan Again enabled
+AXButton | Cancel enabled
+AXButton | Add Account… enabled
+PASS folder failure offers recovery and retry
+AXPress Scan Again
+PASS next successful scan resets error and selections
+PASS scans and selection never enroll profiles
+AXPress Blue, Auto-detected
+AXPress Add Selected (1)
+PASS explicit import persists only the chosen synthetic profile
+Checks 15 failures 0

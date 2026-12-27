@@ -1,0 +1,58 @@
+3816a7c8ea0168742f3d2f5181f8911e02b44de8338ffe251b870e5b11be12a8  Sources/ShadowTracker/StatusBarController.swift
+38181d10017390570db1101d004fdc8020113a5c563d7299a1f9b68a0b047f15  Sources/ShadowTracker/Views/LocalAccountsView.swift
+2482a5e0dd7d79518fe663e88c1abadab8d23ebffb4d4a6c80b0ecb4ae69293f  .build/debug/libShadowTrackerCore.a
+c0908c78cba4be0d64b4713d847c9534873f0bf940f90a971700e5335ac6d2c8  Shadowfetch-Review/Evidence/Windows/Routing.swift.in
+00b877190da3e6a6de9038350d4f3d293f6dbe4f9acc17c395f430dad7013e43  Shadowfetch-Review/Evidence/Windows/run.py
+PASS same provider and label, distinct IDs
+PASS editor A makes exactly one presentation request
+PASS editor A receives requested profile ID
+PASS editor B makes exactly one presentation request
+PASS editor B receives requested profile ID
+PASS editor Add makes exactly one presentation request
+PASS editor Add receives requested profile ID
+PASS three isolated drafts
+PASS distinct window titles for matching labels
+PASS editor A again makes exactly one presentation request
+PASS editor A again receives requested profile ID
+PASS reopening A preserves A
+PASS editor Add again makes exactly one presentation request
+PASS editor Add again receives requested profile ID
+PASS reopening Add preserves Add
+PASS authorization intents attach to the right drafts
+PASS repeated sign-in for A selects A’s parent
+PASS cancel A sign-in keeps both drafts and B sign-in
+PASS cancel A closes only A
+PASS editor new A makes exactly one presentation request
+PASS editor new A receives requested profile ID
+PASS closed A gets a fresh editor
+PASS direct close removes only A
+PASS editor B again makes exactly one presentation request
+PASS editor B again receives requested profile ID
+PASS B still has its unsaved draft
+PASS cancel Add leaves B
+PASS inert scan runs once outside preview
+PASS partial report retains the usable unselected candidate and excludes saved accounts
+PASS rescan retains selection by source across new IDs only
+PASS one detached scan is in flight, rescan disabled
+PASS cancel ignores late scan result
+PASS one detached scan is in flight, rescan disabled
+PASS cancel ignores late scan error
+PASS ordinary scan failure clears stale selection and allows retry
+PASS discovery reuses the open window
+PASS one detached scan is in flight, rescan disabled
+PASS Combine observer closes discovery on preview
+PASS preview ignores late scan result even without parent cancellation
+PASS preview dismisses pending authorization
+PASS preview preserves the existing editor draft
+PASS preview blocks new discovery, edit, add and authorization routes
+PASS Scan Again disabled in preview
+PASS forced scan task still skips discovery during preview
+PASS fresh discovery window after exiting preview
+PASS manual entry from discovery opens Add alongside B
+PASS save callback dismisses only B and requests the dashboard
+PASS editor registry drains on close
+PASS no changes to saved profiles or usage
+Checks 49 failures 0
+PASS negative control rejected routing B to A (mutated scratch copy only)
+PASS negative control detected missing guard in IgnoreCancellation (mutated scratch copy only)
+PASS negative control detected missing guard in IgnorePreview (mutated scratch copy only)

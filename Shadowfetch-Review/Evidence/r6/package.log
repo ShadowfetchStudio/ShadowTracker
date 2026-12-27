@@ -1,0 +1,45 @@
+Building ShadowTracker (release)...
+Building for production...
+[1 / 6]
+[2 / 7] ShadowTrackerCore
+[4 / 8] ShadowTrackerCore
+[11 / 13] ShadowTrackerCore-product
+[11 / 14] ShadowTracker-product
+[12 / 15] ShadowTracker-product
+[14 / 15] ShadowTracker-product
+[15 / 15] ShadowTracker-product
+Build complete! (31.59 sec)
+<workspace>/projects/shadowtracker/dist/.shadowtracker.qhm2WEyy/ShadowTracker.app/Contents/Info.plist: OK
+<workspace>/projects/shadowtracker/dist/.shadowtracker.qhm2WEyy/ShadowTracker.app: replacing existing signature
+<workspace>/projects/shadowtracker/dist/.shadowtracker.qhm2WEyy/ShadowTracker.app: valid on disk
+<workspace>/projects/shadowtracker/dist/.shadowtracker.qhm2WEyy/ShadowTracker.app: satisfies its Designated Requirement
+Built local ad hoc macOS app bundle: <workspace>/projects/shadowtracker/dist/ShadowTracker.app
+real 35.11
+user 25.73
+sys 1.94
+dist/ShadowTracker.app/Contents/Info.plist: OK
+dist/ShadowTracker.app: valid on disk
+dist/ShadowTracker.app: satisfies its Designated Requirement
+Identifier=com.shadowfetch.shadowtracker
+Format=app bundle with Mach-O thin (arm64)
+CodeDirectory v=20500 size=7710 flags=0x10002(adhoc,runtime) hashes=234+3 location=embedded
+Signature=adhoc
+TeamIdentifier=not set
+3839424 bytes executable
+5548	dist/ShadowTracker.app
+dist/ShadowTracker.app/Contents/MacOS/ShadowTracker: Mach-O 64-bit executable arm64
+dist/ShadowTracker.app/Contents/Info.plist
+dist/ShadowTracker.app/Contents/MacOS/ShadowTracker
+dist/ShadowTracker.app/Contents/Resources/AppIcon.icns
+dist/ShadowTracker.app/Contents/Resources/claude-statusline.py
+dist/ShadowTracker.app/Contents/_CodeSignature/CodeResources
+7e82644ef989c639b1ca58c4cc89ee7e6e2ff1856939a5fc00559c7e4ae1f2e5  dist/ShadowTracker.app/Contents/MacOS/ShadowTracker
+1b1c8c03555e82abf4933150383edb03cd2d6a6a6d5fb32dfe8cfccf4f8de943  dist/ShadowTracker.app/Contents/Resources/claude-statusline.py
+Set SHADOWTRACKER_DIST to an empty output directory to preserve the existing bundle.
+Preserved existing bundle after repeat, exit 1
+Building ShadowTracker (release)...
+Building for production...
+[1 / 1]
+Build complete! (1.39 sec)
+<workspace>/scratch/shadowtracker-1615/r6/deny/.shadowtracker.yDdkd32o/ShadowTracker.app/Contents/Info.plist: OK
+Simulated signing denial, exit 9, no bundle at destination

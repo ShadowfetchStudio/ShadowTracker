@@ -1,0 +1,14 @@
+Restoration runner 0cfb4698c1a891e3432fe0dba537846d8964d30f6b3ae45d5ca28feeb7185d70
+3dea6f5 Passed legacy with 48 accounts at output depth 25 and two reopens
+4c8e2c8 Passed legacy with 48 accounts at output depth 25 and two reopens
+306b2da Passed redirect with 48 accounts at output depth 25 and two reopens
+306b2da Passed sibling with 48 accounts at output depth 25 and two reopens
+candidate Passed redirect with 48 accounts at output depth 25 and two reopens
+candidate Passed sibling with 48 accounts at output depth 25 and two reopens
+3dea6f5 Passed legacy with 48 accounts at output depth 144 and two reopens
+4c8e2c8 Passed legacy with 48 accounts at output depth 144 and two reopens
+306b2da Passed redirect with 48 accounts at output depth 144 and two reopens
+306b2da Passed sibling with 48 accounts at output depth 144 and two reopens
+candidate Passed redirect with 48 accounts at output depth 144 and two reopens
+candidate Passed sibling with 48 accounts at output depth 144 and two reopens
+12 scenarios passed. Readings and bindings verified on disk, original specimens unchanged.

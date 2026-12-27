@@ -1,0 +1,257 @@
+original/24
+  12 accounts construct 0.676 to 1.467 ms, +117.18%, slower in 6/6 pairs
+  12 accounts refresh 9.627 to 1.557 ms, -83.83%, slower in 0/6 pairs, 0/1 medians over budget
+  12 accounts reopen 0.708 to 1.102 ms, +55.75%, slower in 6/6 pairs
+  12 accounts baseline wall 1.29 s CPU 0.83 s peak RSS 7.578 MiB
+  12 accounts candidate wall 0.54 s CPU 0.32 s peak RSS 9.039 MiB
+  48 accounts construct 2.268 to 4.269 ms, +88.23%, slower in 6/6 pairs
+  48 accounts refresh 118.894 to 3.959 ms, -96.67%, slower in 0/6 pairs, 0/1 medians over budget
+  48 accounts reopen 2.301 to 3.598 ms, +56.34%, slower in 6/6 pairs
+  48 accounts baseline wall 5.92 s CPU 4.28 s peak RSS 8.891 MiB
+  48 accounts candidate wall 0.65 s CPU 0.56 s peak RSS 10.898 MiB
+original/144
+  12 accounts construct 2.871 to 4.218 ms, +46.93%, slower in 6/6 pairs
+  12 accounts refresh 40.444 to 4.352 ms, -89.24%, slower in 0/6 pairs, 0/1 medians over budget
+  12 accounts reopen 2.424 to 3.713 ms, +53.20%, slower in 6/6 pairs
+  12 accounts baseline wall 4.75 s CPU 3.56 s peak RSS 9.234 MiB
+  12 accounts candidate wall 1.41 s CPU 1.14 s peak RSS 10.445 MiB
+  48 accounts construct 11.124 to 16.410 ms, +47.51%, slower in 6/6 pairs
+  48 accounts refresh 536.754 to 14.751 ms, -97.25%, slower in 0/6 pairs, 0/1 medians over budget
+  48 accounts reopen 10.816 to 15.825 ms, +46.31%, slower in 6/6 pairs
+  48 accounts baseline wall 29.26 s CPU 23.22 s peak RSS 14.156 MiB
+  48 accounts candidate wall 2.27 s CPU 2.05 s peak RSS 15.703 MiB
+paired/24
+  12 accounts construct 1.393 to 2.052 ms, +47.37%, slower in 6/6 pairs
+  12 accounts refresh 2.186 to 2.423 ms, +10.83%, slower in 6/6 pairs, 1/1 medians over budget
+  12 accounts reopen 0.902 to 1.327 ms, +47.21%, slower in 6/6 pairs
+  12 accounts baseline wall 0.63 s CPU 0.40 s peak RSS 8.898 MiB
+  12 accounts candidate wall 0.69 s CPU 0.48 s peak RSS 9.219 MiB
+  48 accounts construct 5.643 to 5.871 ms, +4.03%, slower in 4/6 pairs
+  48 accounts refresh 5.958 to 5.862 ms, -1.60%, slower in 3/6 pairs, 0/1 medians over budget
+  48 accounts reopen 4.248 to 4.801 ms, +13.01%, slower in 4/6 pairs
+  48 accounts baseline wall 0.88 s CPU 0.70 s peak RSS 10.938 MiB
+  48 accounts candidate wall 0.89 s CPU 0.74 s peak RSS 11.391 MiB
+paired/144
+  12 accounts construct 4.377 to 4.695 ms, +7.28%, slower in 4/6 pairs
+  12 accounts refresh 4.364 to 4.360 ms, -0.09%, slower in 3/6 pairs, 0/1 medians over budget
+  12 accounts reopen 3.888 to 4.137 ms, +6.40%, slower in 4/6 pairs
+  12 accounts baseline wall 1.35 s CPU 1.13 s peak RSS 10.578 MiB
+  12 accounts candidate wall 1.33 s CPU 1.20 s peak RSS 10.438 MiB
+  48 accounts construct 16.596 to 18.011 ms, +8.53%, slower in 5/6 pairs
+  48 accounts refresh 15.821 to 15.265 ms, -3.51%, slower in 2/6 pairs, 0/1 medians over budget
+  48 accounts reopen 15.314 to 16.524 ms, +7.90%, slower in 4/6 pairs
+  48 accounts baseline wall 2.99 s CPU 2.21 s peak RSS 17.117 MiB
+  48 accounts candidate wall 2.89 s CPU 2.33 s peak RSS 18.016 MiB
+previous/24
+  12 accounts construct 1.194 to 1.148 ms, -3.79%, slower in 1/6 pairs
+  12 accounts refresh 1.256 to 1.178 ms, -6.17%, slower in 0/6 pairs, 0/1 medians over budget
+  12 accounts reopen 0.845 to 0.794 ms, -5.97%, slower in 1/6 pairs
+  12 accounts baseline wall 0.50 s CPU 0.29 s peak RSS 8.914 MiB
+  12 accounts candidate wall 0.33 s CPU 0.26 s peak RSS 9.008 MiB
+  48 accounts construct 3.565 to 3.421 ms, -4.04%, slower in 2/6 pairs
+  48 accounts refresh 3.377 to 3.203 ms, -5.17%, slower in 0/6 pairs, 0/1 medians over budget
+  48 accounts reopen 2.964 to 2.915 ms, -1.64%, slower in 2/6 pairs
+  48 accounts baseline wall 0.50 s CPU 0.41 s peak RSS 10.609 MiB
+  48 accounts candidate wall 0.48 s CPU 0.40 s peak RSS 10.758 MiB
+previous/144
+  12 accounts construct 3.985 to 3.969 ms, -0.40%, slower in 3/6 pairs
+  12 accounts refresh 3.844 to 3.841 ms, -0.08%, slower in 3/6 pairs, 0/1 medians over budget
+  12 accounts reopen 3.525 to 3.426 ms, -2.81%, slower in 3/6 pairs
+  12 accounts baseline wall 1.24 s CPU 1.00 s peak RSS 10.352 MiB
+  12 accounts candidate wall 1.16 s CPU 1.00 s peak RSS 10.398 MiB
+  48 accounts construct 13.408 to 13.083 ms, -2.42%, slower in 1/6 pairs
+  48 accounts refresh 12.704 to 11.556 ms, -9.03%, slower in 1/6 pairs, 0/1 medians over budget
+  48 accounts reopen 12.542 to 12.117 ms, -3.39%, slower in 1/6 pairs
+  48 accounts baseline wall 1.93 s CPU 1.76 s peak RSS 15.742 MiB
+  48 accounts candidate wall 1.82 s CPU 1.71 s peak RSS 15.719 MiB
+repeat/1
+  12 accounts construct 1.064 to 1.144 ms, +7.58%, slower in 6/6 pairs
+  12 accounts refresh 1.170 to 1.162 ms, -0.65%, slower in 3/6 pairs, 0/1 medians over budget
+  12 accounts reopen 0.758 to 0.805 ms, +6.32%, slower in 6/6 pairs
+  12 accounts baseline wall 0.30 s CPU 0.24 s peak RSS 8.719 MiB
+  12 accounts candidate wall 0.34 s CPU 0.26 s peak RSS 8.992 MiB
+  48 accounts construct 3.050 to 3.288 ms, +7.81%, slower in 5/6 pairs
+  48 accounts refresh 2.999 to 3.152 ms, +5.09%, slower in 4/6 pairs, 0/1 medians over budget
+  48 accounts reopen 2.526 to 2.839 ms, +12.41%, slower in 6/6 pairs
+  48 accounts baseline wall 0.44 s CPU 0.38 s peak RSS 10.375 MiB
+  48 accounts candidate wall 0.48 s CPU 0.38 s peak RSS 10.719 MiB
+repeat/2
+  12 accounts construct 1.025 to 1.163 ms, +13.46%, slower in 6/6 pairs
+  12 accounts refresh 1.097 to 1.156 ms, +5.42%, slower in 6/6 pairs, 0/1 medians over budget
+  12 accounts reopen 0.718 to 0.819 ms, +14.01%, slower in 6/6 pairs
+  12 accounts baseline wall 0.30 s CPU 0.22 s peak RSS 8.727 MiB
+  12 accounts candidate wall 0.33 s CPU 0.27 s peak RSS 9.000 MiB
+  48 accounts construct 3.745 to 3.866 ms, +3.23%, slower in 3/6 pairs
+  48 accounts refresh 3.672 to 3.429 ms, -6.62%, slower in 0/6 pairs, 0/1 medians over budget
+  48 accounts reopen 2.918 to 3.162 ms, +8.37%, slower in 5/6 pairs
+  48 accounts baseline wall 0.55 s CPU 0.43 s peak RSS 10.359 MiB
+  48 accounts candidate wall 0.53 s CPU 0.46 s peak RSS 10.742 MiB
+repeat/3
+  12 accounts construct 1.146 to 1.310 ms, +14.30%, slower in 6/6 pairs
+  12 accounts refresh 1.228 to 1.344 ms, +9.45%, slower in 6/6 pairs, 0/1 medians over budget
+  12 accounts reopen 0.803 to 0.900 ms, +12.12%, slower in 5/6 pairs
+  12 accounts baseline wall 0.34 s CPU 0.27 s peak RSS 8.727 MiB
+  12 accounts candidate wall 0.37 s CPU 0.30 s peak RSS 8.984 MiB
+  48 accounts construct 4.255 to 4.858 ms, +14.15%, slower in 6/6 pairs
+  48 accounts refresh 5.008 to 6.367 ms, +27.15%, slower in 4/6 pairs, 1/1 medians over budget
+  48 accounts reopen 3.592 to 3.846 ms, +7.06%, slower in 3/6 pairs
+  48 accounts baseline wall 0.69 s CPU 0.54 s peak RSS 10.609 MiB
+  48 accounts candidate wall 1.32 s CPU 0.59 s peak RSS 11.094 MiB
+repeat/4
+  12 accounts construct 1.456 to 1.458 ms, +0.13%, slower in 3/6 pairs
+  12 accounts refresh 1.537 to 1.551 ms, +0.91%, slower in 2/6 pairs, 0/1 medians over budget
+  12 accounts reopen 0.983 to 1.034 ms, +5.19%, slower in 4/6 pairs
+  12 accounts baseline wall 0.53 s CPU 0.33 s peak RSS 8.852 MiB
+  12 accounts candidate wall 0.49 s CPU 0.34 s peak RSS 9.008 MiB
+  48 accounts construct 3.522 to 4.187 ms, +18.87%, slower in 6/6 pairs
+  48 accounts refresh 3.526 to 4.034 ms, +14.40%, slower in 6/6 pairs, 1/1 medians over budget
+  48 accounts reopen 2.817 to 3.209 ms, +13.91%, slower in 5/6 pairs
+  48 accounts baseline wall 0.53 s CPU 0.44 s peak RSS 10.391 MiB
+  48 accounts candidate wall 0.59 s CPU 0.52 s peak RSS 10.742 MiB
+repeat/5
+  12 accounts construct 1.303 to 1.479 ms, +13.47%, slower in 6/6 pairs
+  12 accounts refresh 1.386 to 1.516 ms, +9.41%, slower in 6/6 pairs, 0/1 medians over budget
+  12 accounts reopen 0.887 to 1.085 ms, +22.30%, slower in 5/6 pairs
+  12 accounts baseline wall 0.38 s CPU 0.29 s peak RSS 8.703 MiB
+  12 accounts candidate wall 0.42 s CPU 0.31 s peak RSS 8.992 MiB
+  48 accounts construct 4.172 to 4.794 ms, +14.90%, slower in 6/6 pairs
+  48 accounts refresh 4.004 to 4.267 ms, +6.56%, slower in 4/6 pairs, 0/1 medians over budget
+  48 accounts reopen 3.379 to 3.923 ms, +16.11%, slower in 6/6 pairs
+  48 accounts baseline wall 0.59 s CPU 0.51 s peak RSS 10.422 MiB
+  48 accounts candidate wall 0.69 s CPU 0.58 s peak RSS 10.812 MiB
+repeat/6
+  12 accounts construct 1.205 to 1.324 ms, +9.90%, slower in 5/6 pairs
+  12 accounts refresh 1.316 to 1.400 ms, +6.36%, slower in 5/6 pairs, 0/1 medians over budget
+  12 accounts reopen 0.826 to 0.904 ms, +9.51%, slower in 6/6 pairs
+  12 accounts baseline wall 0.39 s CPU 0.30 s peak RSS 8.734 MiB
+  12 accounts candidate wall 0.45 s CPU 0.31 s peak RSS 9.055 MiB
+  48 accounts construct 3.842 to 4.211 ms, +9.59%, slower in 5/6 pairs
+  48 accounts refresh 3.434 to 3.708 ms, +7.97%, slower in 4/6 pairs, 0/1 medians over budget
+  48 accounts reopen 3.155 to 3.330 ms, +5.53%, slower in 4/6 pairs
+  48 accounts baseline wall 0.55 s CPU 0.46 s peak RSS 10.367 MiB
+  48 accounts candidate wall 0.60 s CPU 0.48 s peak RSS 10.766 MiB
+confirm/4c8e2c8/1
+  12 accounts construct 0.969 to 1.140 ms, +17.69%, slower in 6/6 pairs
+  12 accounts refresh 1.284 to 1.376 ms, +7.12%, slower in 6/6 pairs, 0/1 medians over budget
+  12 accounts reopen 0.697 to 0.799 ms, +14.62%, slower in 6/6 pairs
+  12 accounts baseline wall 0.31 s CPU 0.24 s peak RSS 8.703 MiB
+  12 accounts candidate wall 0.36 s CPU 0.27 s peak RSS 9.008 MiB
+  48 accounts construct 3.032 to 3.312 ms, +9.23%, slower in 5/6 pairs
+  48 accounts refresh 2.933 to 3.092 ms, +5.41%, slower in 5/6 pairs, 0/1 medians over budget
+  48 accounts reopen 2.524 to 2.777 ms, +10.06%, slower in 6/6 pairs
+  48 accounts baseline wall 0.45 s CPU 0.37 s peak RSS 10.406 MiB
+  48 accounts candidate wall 0.49 s CPU 0.39 s peak RSS 10.734 MiB
+confirm/4c8e2c8/2
+  12 accounts construct 1.108 to 1.268 ms, +14.43%, slower in 5/6 pairs
+  12 accounts refresh 1.228 to 1.347 ms, +9.69%, slower in 5/6 pairs, 0/1 medians over budget
+  12 accounts reopen 0.764 to 0.852 ms, +11.50%, slower in 6/6 pairs
+  12 accounts baseline wall 0.35 s CPU 0.28 s peak RSS 8.766 MiB
+  12 accounts candidate wall 0.41 s CPU 0.30 s peak RSS 9.000 MiB
+  48 accounts construct 3.332 to 3.623 ms, +8.72%, slower in 6/6 pairs
+  48 accounts refresh 3.301 to 3.411 ms, +3.34%, slower in 3/6 pairs, 0/1 medians over budget
+  48 accounts reopen 2.702 to 2.926 ms, +8.26%, slower in 5/6 pairs
+  48 accounts baseline wall 0.50 s CPU 0.40 s peak RSS 10.391 MiB
+  48 accounts candidate wall 0.56 s CPU 0.44 s peak RSS 10.766 MiB
+confirm/4c8e2c8/3
+  12 accounts construct 1.070 to 1.163 ms, +8.67%, slower in 4/6 pairs
+  12 accounts refresh 1.235 to 1.232 ms, -0.23%, slower in 4/6 pairs, 0/1 medians over budget
+  12 accounts reopen 0.754 to 0.827 ms, +9.70%, slower in 5/6 pairs
+  12 accounts baseline wall 0.38 s CPU 0.25 s peak RSS 8.727 MiB
+  12 accounts candidate wall 0.39 s CPU 0.28 s peak RSS 9.008 MiB
+  48 accounts construct 2.997 to 3.405 ms, +13.61%, slower in 6/6 pairs
+  48 accounts refresh 3.451 to 3.675 ms, +6.49%, slower in 5/6 pairs, 0/1 medians over budget
+  48 accounts reopen 2.591 to 2.756 ms, +6.38%, slower in 6/6 pairs
+  48 accounts baseline wall 0.48 s CPU 0.36 s peak RSS 10.336 MiB
+  48 accounts candidate wall 0.51 s CPU 0.39 s peak RSS 10.742 MiB
+confirm/306b2da/1
+  12 accounts construct 1.302 to 1.276 ms, -2.06%, slower in 3/6 pairs
+  12 accounts refresh 1.383 to 1.382 ms, -0.07%, slower in 2/6 pairs, 0/1 medians over budget
+  12 accounts reopen 0.859 to 0.868 ms, +1.03%, slower in 3/6 pairs
+  12 accounts baseline wall 0.53 s CPU 0.29 s peak RSS 8.945 MiB
+  12 accounts candidate wall 0.44 s CPU 0.30 s peak RSS 9.055 MiB
+  48 accounts construct 4.082 to 4.163 ms, +1.98%, slower in 3/6 pairs
+  48 accounts refresh 4.564 to 4.437 ms, -2.79%, slower in 3/6 pairs, 0/1 medians over budget
+  48 accounts reopen 3.211 to 3.169 ms, -1.29%, slower in 3/6 pairs
+  48 accounts baseline wall 0.76 s CPU 0.49 s peak RSS 10.586 MiB
+  48 accounts candidate wall 0.69 s CPU 0.49 s peak RSS 10.766 MiB
+confirm/306b2da/2
+  12 accounts construct 1.133 to 1.152 ms, +1.70%, slower in 4/6 pairs
+  12 accounts refresh 1.233 to 1.218 ms, -1.16%, slower in 3/6 pairs, 0/1 medians over budget
+  12 accounts reopen 0.798 to 0.812 ms, +1.76%, slower in 5/6 pairs
+  12 accounts baseline wall 0.37 s CPU 0.26 s peak RSS 8.859 MiB
+  12 accounts candidate wall 0.40 s CPU 0.28 s peak RSS 9.008 MiB
+  48 accounts construct 3.442 to 3.415 ms, -0.79%, slower in 2/6 pairs
+  48 accounts refresh 3.484 to 3.285 ms, -5.73%, slower in 0/6 pairs, 0/1 medians over budget
+  48 accounts reopen 2.898 to 2.924 ms, +0.90%, slower in 3/6 pairs
+  48 accounts baseline wall 0.57 s CPU 0.43 s peak RSS 10.602 MiB
+  48 accounts candidate wall 0.53 s CPU 0.42 s peak RSS 10.727 MiB
+confirm/306b2da/3
+  12 accounts construct 1.286 to 1.287 ms, +0.08%, slower in 4/6 pairs
+  12 accounts refresh 1.342 to 1.378 ms, +2.72%, slower in 4/6 pairs, 0/1 medians over budget
+  12 accounts reopen 0.904 to 0.901 ms, -0.36%, slower in 3/6 pairs
+  12 accounts baseline wall 0.40 s CPU 0.31 s peak RSS 8.914 MiB
+  12 accounts candidate wall 0.42 s CPU 0.30 s peak RSS 9.031 MiB
+  48 accounts construct 4.029 to 4.178 ms, +3.70%, slower in 4/6 pairs
+  48 accounts refresh 4.105 to 3.891 ms, -5.21%, slower in 3/6 pairs, 0/1 medians over budget
+  48 accounts reopen 3.456 to 3.366 ms, -2.61%, slower in 3/6 pairs
+  48 accounts baseline wall 0.64 s CPU 0.48 s peak RSS 10.695 MiB
+  48 accounts candidate wall 0.64 s CPU 0.48 s peak RSS 10.742 MiB
+R7 initial and six repeats
+  12 accounts construct 1.203 to 1.370 ms, +13.92%, slower in 38/42 pairs
+  12 accounts refresh 1.318 to 1.394 ms, +5.81%, slower in 34/42 pairs, 1/7 medians over budget
+  12 accounts reopen 0.830 to 0.933 ms, +12.40%, slower in 38/42 pairs
+  12 accounts baseline wall 2.87 s CPU 2.05 s peak RSS 8.750 MiB
+  12 accounts candidate wall 3.09 s CPU 2.27 s peak RSS 9.023 MiB
+  48 accounts construct 3.949 to 4.265 ms, +8.02%, slower in 35/42 pairs
+  48 accounts refresh 3.899 to 3.971 ms, +1.84%, slower in 25/42 pairs, 2/7 medians over budget
+  48 accounts reopen 3.160 to 3.373 ms, +6.73%, slower in 33/42 pairs
+  48 accounts baseline wall 4.23 s CPU 3.46 s peak RSS 10.406 MiB
+  48 accounts candidate wall 5.10 s CPU 3.75 s peak RSS 10.773 MiB
+R7 later confirmation
+  12 accounts construct 1.039 to 1.182 ms, +13.82%, slower in 15/18 pairs
+  12 accounts refresh 1.269 to 1.330 ms, +4.80%, slower in 15/18 pairs, 0/3 medians over budget
+  12 accounts reopen 0.739 to 0.826 ms, +11.82%, slower in 17/18 pairs
+  12 accounts baseline wall 1.04 s CPU 0.77 s peak RSS 8.727 MiB
+  12 accounts candidate wall 1.16 s CPU 0.85 s peak RSS 9.000 MiB
+  48 accounts construct 3.098 to 3.400 ms, +9.75%, slower in 17/18 pairs
+  48 accounts refresh 3.308 to 3.478 ms, +5.12%, slower in 13/18 pairs, 0/3 medians over budget
+  48 accounts reopen 2.621 to 2.823 ms, +7.68%, slower in 17/18 pairs
+  48 accounts baseline wall 1.43 s CPU 1.13 s peak RSS 10.391 MiB
+  48 accounts candidate wall 1.56 s CPU 1.22 s peak RSS 10.750 MiB
+R8 later confirmation
+  12 accounts construct 1.215 to 1.244 ms, +2.37%, slower in 11/18 pairs
+  12 accounts refresh 1.298 to 1.318 ms, +1.61%, slower in 9/18 pairs, 0/3 medians over budget
+  12 accounts reopen 0.847 to 0.848 ms, +0.09%, slower in 11/18 pairs
+  12 accounts baseline wall 1.30 s CPU 0.86 s peak RSS 8.906 MiB
+  12 accounts candidate wall 1.26 s CPU 0.88 s peak RSS 9.031 MiB
+  48 accounts construct 3.853 to 3.914 ms, +1.60%, slower in 9/18 pairs
+  48 accounts refresh 4.134 to 3.868 ms, -6.44%, slower in 6/18 pairs, 0/3 medians over budget
+  48 accounts reopen 3.058 to 3.072 ms, +0.48%, slower in 9/18 pairs
+  48 accounts baseline wall 1.97 s CPU 1.40 s peak RSS 10.625 MiB
+  48 accounts candidate wall 1.86 s CPU 1.39 s peak RSS 10.750 MiB
+R7 all tagged trials
+  12 accounts construct 1.149 to 1.299 ms, +13.07%, slower in 53/60 pairs
+  12 accounts refresh 1.290 to 1.369 ms, +6.17%, slower in 49/60 pairs, 1/10 medians over budget
+  12 accounts reopen 0.790 to 0.880 ms, +11.41%, slower in 55/60 pairs
+  12 accounts baseline wall 3.91 s CPU 2.82 s peak RSS 8.750 MiB
+  12 accounts candidate wall 4.25 s CPU 3.12 s peak RSS 9.008 MiB
+  48 accounts construct 3.686 to 4.020 ms, +9.09%, slower in 52/60 pairs
+  48 accounts refresh 3.628 to 3.716 ms, +2.42%, slower in 38/60 pairs, 2/10 medians over budget
+  48 accounts reopen 2.866 to 3.117 ms, +8.76%, slower in 50/60 pairs
+  48 accounts baseline wall 5.66 s CPU 4.59 s peak RSS 10.391 MiB
+  48 accounts candidate wall 6.66 s CPU 4.97 s peak RSS 10.766 MiB
+R8 all tagged trials
+  12 accounts construct 1.200 to 1.205 ms, +0.44%, slower in 12/24 pairs
+  12 accounts refresh 1.285 to 1.262 ms, -1.78%, slower in 9/24 pairs, 0/4 medians over budget
+  12 accounts reopen 0.847 to 0.831 ms, -1.83%, slower in 12/24 pairs
+  12 accounts baseline wall 1.80 s CPU 1.15 s peak RSS 8.906 MiB
+  12 accounts candidate wall 1.59 s CPU 1.14 s peak RSS 9.023 MiB
+  48 accounts construct 3.743 to 3.762 ms, +0.50%, slower in 11/24 pairs
+  48 accounts refresh 3.831 to 3.499 ms, -8.67%, slower in 6/24 pairs, 0/4 medians over budget
+  48 accounts reopen 2.998 to 2.998 ms, +0.02%, slower in 11/24 pairs
+  48 accounts baseline wall 2.47 s CPU 1.81 s peak RSS 10.625 MiB
+  48 accounts candidate wall 2.34 s CPU 1.79 s peak RSS 10.750 MiB
+Initial 144 processes, 65.70 s wall, 51.98 s CPU
+Repeats 144 processes, 12.20 s wall, 9.21 s CPU
+Confirmation 144 processes, 11.58 s wall, 8.50 s CPU
+All 432 processes, 89.48 s wall, 69.69 s CPU

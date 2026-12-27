@@ -1,0 +1,111 @@
+6b8eceafacc09c6b8e9911bb051e64cab7ebbd8f1ccfebff6b583b20f5a097fc  AccountCardView.swift
+26226a58f156c2abf493b3e167067f38b68558a630a48bc5bf7e126bb76f9e7c  PaceBarView.swift
+d74c680fc81cc681070818d0172fe05acb0ca39fdcb9b6c3187e3d6d6a22c1f1  SparklineView.swift
+221d74c9815c854b9ed76657a5cf283f6f47996d8779d1596e3b64193023ba29  ProviderTheme.swift
+95ff77eb2a71fb051d6de9d54c95685b272fd0c09a5837e1582c2741e33fe5c8  Retry.swift
+2482a5e0dd7d79518fe663e88c1abadab8d23ebffb4d4a6c80b0ecb4ae69293f  libShadowTrackerCore.a
+408ed8446858eff45446e9b5d8db7f65c6020de98b082e7cfc1b7cb98ccfdbe7  run.py
+
+[Public without reading · deadline Dec 27, 2026 at 12:02:12 PM]
+[collapsed]
+AXButton | Fixture-label, Codex · Fixture-plan · fixture@demo.invalid | Collapsed | Fixture-label · Codex · Fixture-plan · fixture@demo.invalid enabled=Optional(true)
+AXButton | Pin Fixture-label to the menu bar | Pin to menu bar enabled=Optional(true)
+AXStaticText | Codex is limiting requests. Try again after Dec 27, 2026 at 12:02:12 PM. Fixture-diagnostic
+AXButton | Retry Fixture-label enabled=Optional(true)
+PASS public control exposes fixture identity
+FAIL only Retry present and disabled before expansion
+PASS collapsed card gives the exact wait time
+PASS AXPress expands the card
+[expanded, waiting]
+AXButton | Fixture-label, Codex · Fixture-plan · fixture@demo.invalid | Expanded | Fixture-label · Codex · Fixture-plan · fixture@demo.invalid enabled=Optional(true)
+AXButton | Pin Fixture-label to the menu bar | Pin to menu bar enabled=Optional(true)
+AXStaticText | Codex is limiting requests. Try again after Dec 27, 2026 at 12:02:12 PM. Fixture-diagnostic
+AXButton | Retry Fixture-label enabled=Optional(true)
+AXStaticText | Fixture-directory
+AXStaticText | Reading from Dec 27, 2026 at 12:02 PM
+AXButton | Refresh Fixture-label enabled=Optional(true)
+AXButton | Sign in to Fixture-label enabled=Optional(true)
+AXButton | Edit Fixture-label enabled=Optional(true)
+PASS public control exposes fixture identity
+PASS expanded card gives the exact wait time
+FAIL Retry disabled before deadline
+AXPress Retry Optional(true) callbacks 1
+FAIL Retry cannot trigger early
+FAIL Refresh disabled before deadline
+AXPress Refresh Optional(true) callbacks 1
+FAIL Refresh cannot trigger early
+PASS waiting checks completed before deadline
+FAIL both controls still disabled near deadline
+[expired with fixed dashboard clock]
+AXButton | Fixture-label, Codex · Fixture-plan · fixture@demo.invalid | Expanded | Fixture-label · Codex · Fixture-plan · fixture@demo.invalid enabled=Optional(true)
+AXButton | Pin Fixture-label to the menu bar | Pin to menu bar enabled=Optional(true)
+AXStaticText | Codex is limiting requests. Try again after Dec 27, 2026 at 12:02:12 PM. Fixture-diagnostic
+AXButton | Retry Fixture-label enabled=Optional(true)
+AXStaticText | Fixture-directory
+AXStaticText | Reading from Dec 27, 2026 at 12:02 PM
+AXButton | Refresh Fixture-label enabled=Optional(true)
+AXButton | Sign in to Fixture-label enabled=Optional(true)
+AXButton | Edit Fixture-label enabled=Optional(true)
+PASS public control exposes fixture identity
+FAIL timeline replaces the wait message by 0.6 s after deadline
+PASS Retry enabled after deadline
+AXPress Retry Optional(true) callbacks 1
+PASS Retry triggers exactly once after deadline
+PASS Refresh enabled after deadline
+AXPress Refresh Optional(true) callbacks 1
+PASS Refresh triggers exactly once after deadline
+
+[Private with last reading · deadline Dec 27, 2026 at 12:02:16 PM]
+[collapsed]
+AXButton | Codex 1, Account details hidden | Collapsed | Codex 1 · Account details hidden enabled=Optional(true)
+AXButton | Pin Codex 1 to the menu bar | Pin to menu bar enabled=Optional(true)
+AXStaticText | Last reading · 10m ago
+Couldn’t refresh.
+AXButton | Retry Codex 1 enabled=Optional(true)
+AXStaticText | Daily | Last reading, 62% left
+PASS private AX tree hides synthetic label, address, plan, source, note and diagnostic
+FAIL only Retry present and disabled before expansion
+FAIL collapsed card gives the exact wait time
+PASS AXPress expands the card
+[expanded, waiting]
+AXButton | Codex 1, Account details hidden | Expanded | Codex 1 · Account details hidden enabled=Optional(true)
+AXButton | Pin Codex 1 to the menu bar | Pin to menu bar enabled=Optional(true)
+AXStaticText | Last reading · 10m ago
+Couldn’t refresh.
+AXButton | Retry Codex 1 enabled=Optional(true)
+AXStaticText | Daily | Last reading, 62% left
+AXStaticText | Reading from Dec 27, 2026 at 11:52 AM
+AXButton | Refresh Codex 1 enabled=Optional(true)
+AXButton | Sign in to Codex 1 enabled=Optional(true)
+AXButton | Edit Codex 1 enabled=Optional(true)
+PASS private AX tree hides synthetic label, address, plan, source, note and diagnostic
+FAIL expanded card gives the exact wait time
+PASS retains prior reading context
+FAIL Retry disabled before deadline
+AXPress Retry Optional(true) callbacks 1
+FAIL Retry cannot trigger early
+FAIL Refresh disabled before deadline
+AXPress Refresh Optional(true) callbacks 1
+FAIL Refresh cannot trigger early
+PASS waiting checks completed before deadline
+FAIL both controls still disabled near deadline
+[expired with fixed dashboard clock]
+AXButton | Codex 1, Account details hidden | Expanded | Codex 1 · Account details hidden enabled=Optional(true)
+AXButton | Pin Codex 1 to the menu bar | Pin to menu bar enabled=Optional(true)
+AXStaticText | Last reading · 10m ago
+Couldn’t refresh.
+AXButton | Retry Codex 1 enabled=Optional(true)
+AXStaticText | Daily | Last reading, 62% left
+AXStaticText | Reading from Dec 27, 2026 at 11:52 AM
+AXButton | Refresh Codex 1 enabled=Optional(true)
+AXButton | Sign in to Codex 1 enabled=Optional(true)
+AXButton | Edit Codex 1 enabled=Optional(true)
+PASS private AX tree hides synthetic label, address, plan, source, note and diagnostic
+FAIL timeline replaces the wait message by 0.6 s after deadline
+PASS Retry enabled after deadline
+AXPress Retry Optional(true) callbacks 1
+PASS Retry triggers exactly once after deadline
+PASS Refresh enabled after deadline
+AXPress Refresh Optional(true) callbacks 1
+PASS Refresh triggers exactly once after deadline
+Summary 21 of 37 passed, 16 failed

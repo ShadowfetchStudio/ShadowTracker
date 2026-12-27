@@ -1,0 +1,45 @@
+Building for debugging...
+[1 / 1]
+[2 / 7] ShadowTrackerTests-product
+[4 / 9] ShadowTrackerTests-product
+[9 / 13] ShadowTrackerTests-product
+Build complete! (2.98 sec)
+Test Suite 'Selected tests' started at 2026-12-27 11:56:54.546.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 11:56:54.547.
+Test Suite 'CLIShutdownTests' started at 2026-12-27 11:56:54.547.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testExitedParentDoesNotWaitForOrTerminateDescendantHoldingPipe]' started.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testExitedParentDoesNotWaitForOrTerminateDescendantHoldingPipe]' passed (0.119 seconds).
+Test Suite 'CLIShutdownTests' passed at 2026-12-27 11:56:54.666.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.119 (0.120) seconds
+Test Suite 'ShadowTrackerTests.xctest' passed at 2026-12-27 11:56:54.666.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.119 (0.120) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 11:56:54.666.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.119 (0.120) seconds
+Building for debugging...
+[1 / 1]
+Build complete! (0.32 sec)
+Test Suite 'Selected tests' started at 2026-12-27 11:56:56.148.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 11:56:56.150.
+Test Suite 'CLIShutdownTests' started at 2026-12-27 11:56:56.150.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testExitedParentDoesNotWaitForOrTerminateDescendantHoldingPipe]' started.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testExitedParentDoesNotWaitForOrTerminateDescendantHoldingPipe]' passed (0.099 seconds).
+Test Suite 'CLIShutdownTests' passed at 2026-12-27 11:56:56.250.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.099 (0.099) seconds
+Test Suite 'ShadowTrackerTests.xctest' passed at 2026-12-27 11:56:56.250.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.099 (0.100) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 11:56:56.250.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.099 (0.102) seconds
+Building for debugging...
+[1 / 1]
+Build complete! (0.43 sec)
+Test Suite 'Selected tests' started at 2026-12-27 11:56:57.796.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 11:56:57.797.
+Test Suite 'CLIShutdownTests' started at 2026-12-27 11:56:57.797.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testExitedParentDoesNotWaitForOrTerminateDescendantHoldingPipe]' started.
+Test Case '-[ShadowTrackerTests.CLIShutdownTests testExitedParentDoesNotWaitForOrTerminateDescendantHoldingPipe]' passed (0.132 seconds).
+Test Suite 'CLIShutdownTests' passed at 2026-12-27 11:56:57.929.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.132 (0.132) seconds
+Test Suite 'ShadowTrackerTests.xctest' passed at 2026-12-27 11:56:57.929.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.132 (0.132) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 11:56:57.929.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.132 (0.133) seconds

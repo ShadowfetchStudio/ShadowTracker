@@ -1,0 +1,133 @@
+Building for debugging...
+[1 / 1]
+[2 / 13] ShadowTrackerCore
+[4 / 15] ShadowTrackerCore
+[9 / 20] ShadowTracker-product
+[17 / 28] ShadowTrackerCore
+[18 / 29] ShadowTrackerCore
+[22 / 29] ShadowTracker-product
+[22 / 30] ShadowTrackerTests-product
+[32 / 42] ShadowTrackerTests-product
+[33 / 42] ShadowTrackerTests-product
+[35 / 42] ShadowTrackerTests-product
+[40 / 43] ShadowTrackerTests-product
+[42 / 46] ShadowTracker-product
+[42 / 46] ShadowTrackerTests-product
+Build complete! (3.81 sec)
+Test Suite 'Selected tests' started at 2026-12-27 12:33:32.784.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 12:33:32.785.
+Test Suite 'ProfileConflictTests' started at 2026-12-27 12:33:32.785.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testCorruptionAfterOpeningRejectsReplacementWithoutRewritingOtherFiles]' started.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testCorruptionAfterOpeningRejectsReplacementWithoutRewritingOtherFiles]' passed (0.012 seconds).
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testDeniedOwnerBindingKeepsPrivateFallbackAndAllowsPinAfterRepair]' started.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testDeniedOwnerBindingKeepsPrivateFallbackAndAllowsPinAfterRepair]' passed (0.005 seconds).
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testFailedCommitRestoresExactDiskBytesAndPrivateModeForBothReadingFiles]' started.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testFailedCommitRestoresExactDiskBytesAndPrivateModeForBothReadingFiles]' passed (0.007 seconds).
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testLegacyMuseNormalizationAndOwnBindingPermitConsecutiveEdits]' started.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testLegacyMuseNormalizationAndOwnBindingPermitConsecutiveEdits]' passed (0.004 seconds).
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testPinAfterBindingCannotUndoIndependentRenameReorderOrSiblingIdentity]' started.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testPinAfterBindingCannotUndoIndependentRenameReorderOrSiblingIdentity]' passed (0.004 seconds).
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testRejectedReconnectPreservesThreeFilesAndNewerSiblingAcrossTwoRestarts]' started.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testRejectedReconnectPreservesThreeFilesAndNewerSiblingAcrossTwoRestarts]' passed (0.012 seconds).
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testStaleEditAndDeletionCannotReplaceIndependentlyRepairedEmail]' started.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testStaleEditAndDeletionCannotReplaceIndependentlyRepairedEmail]' passed (0.002 seconds).
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testStaleThirdFolderCannotOverwriteNewerQuotaUnderSameID]' started.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testStaleThirdFolderCannotOverwriteNewerQuotaUnderSameID]' passed (0.004 seconds).
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testSuccessfulReconnectKeepsNewerDiskReadingAndTrendForPausedSibling]' started.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testSuccessfulReconnectKeepsNewerDiskReadingAndTrendForPausedSibling]' passed (0.005 seconds).
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testSuccessfulReconnectKeepsUnflushedSiblingWhileBatchIsInFlight]' started.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testSuccessfulReconnectKeepsUnflushedSiblingWhileBatchIsInFlight]' passed (0.005 seconds).
+Test Suite 'ProfileConflictTests' passed at 2026-12-27 12:33:32.845.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.059 (0.060) seconds
+Test Suite 'ProviderRetryTests' started at 2026-12-27 12:33:32.845.
+Test Case '-[ShadowTrackerTests.ProviderRetryTests testCockpitExplicitIDRetainsEmailAndSelectorAcrossCacheRoundTrip]' started.
+Test Case '-[ShadowTrackerTests.ProviderRetryTests testCockpitExplicitIDRetainsEmailAndSelectorAcrossCacheRoundTrip]' passed (0.007 seconds).
+Test Case '-[ShadowTrackerTests.ProviderRetryTests testDraftRetryIsIsolatedAndDoesNotBlockSiblingPolls]' started.
+Test Case '-[ShadowTrackerTests.ProviderRetryTests testDraftRetryIsIsolatedAndDoesNotBlockSiblingPolls]' passed (0.003 seconds).
+Test Case '-[ShadowTrackerTests.ProviderRetryTests testGrokResetRateLimitKeepsAcceptedBillingAndDefersNextCheck]' started.
+Test Case '-[ShadowTrackerTests.ProviderRetryTests testGrokResetRateLimitKeepsAcceptedBillingAndDefersNextCheck]' passed (0.001 seconds).
+Test Case '-[ShadowTrackerTests.ProviderRetryTests testMuseLegacyFileNeverInvokesImplicitCLIAndValidHomesStillLaunch]' started.
+Test Case '-[ShadowTrackerTests.ProviderRetryTests testMuseLegacyFileNeverInvokesImplicitCLIAndValidHomesStillLaunch]' passed (0.134 seconds).
+Test Case '-[ShadowTrackerTests.ProviderRetryTests testMuseOfflineUnknownDeniedLaunchAndTimeoutHaveDistinctSafeAdvice]' started.
+Test Case '-[ShadowTrackerTests.ProviderRetryTests testMuseOfflineUnknownDeniedLaunchAndTimeoutHaveDistinctSafeAdvice]' passed (0.625 seconds).
+Test Case '-[ShadowTrackerTests.ProviderRetryTests testRateLimitKeepsLastReadingAndBlocksAllRefreshesThroughReopenUntilExpiry]' started.
+Test Case '-[ShadowTrackerTests.ProviderRetryTests testRateLimitKeepsLastReadingAndBlocksAllRefreshesThroughReopenUntilExpiry]' passed (0.005 seconds).
+Test Case '-[ShadowTrackerTests.ProviderRetryTests testRecheckingAServiceOutageDoesNotInventRateLimiting]' started.
+Test Case '-[ShadowTrackerTests.ProviderRetryTests testRecheckingAServiceOutageDoesNotInventRateLimiting]' passed (0.001 seconds).
+Test Case '-[ShadowTrackerTests.ProviderRetryTests testRefreshAfterRateLimitedEditPreservesSavedQuota]' started.
+Test Case '-[ShadowTrackerTests.ProviderRetryTests testRefreshAfterRateLimitedEditPreservesSavedQuota]' passed (0.002 seconds).
+Test Case '-[ShadowTrackerTests.ProviderRetryTests testRefreshQueuedDuringRateLimitedEditPreservesSavedQuota]' started.
+Test Case '-[ShadowTrackerTests.ProviderRetryTests testRefreshQueuedDuringRateLimitedEditPreservesSavedQuota]' passed (0.003 seconds).
+Test Case '-[ShadowTrackerTests.ProviderRetryTests testRestoringIDOnlyCockpitCacheRejectsOtherSelectorInBothFormatsAndHeadlineModes]' started.
+Test Case '-[ShadowTrackerTests.ProviderRetryTests testRestoringIDOnlyCockpitCacheRejectsOtherSelectorInBothFormatsAndHeadlineModes]' passed (0.012 seconds).
+Test Case '-[ShadowTrackerTests.ProviderRetryTests testRetryAfterHandlesSecondsHTTPDateFallbackAndOtherStatus]' started.
+Test Case '-[ShadowTrackerTests.ProviderRetryTests testRetryAfterHandlesSecondsHTTPDateFallbackAndOtherStatus]' passed (0.002 seconds).
+Test Case '-[ShadowTrackerTests.ProviderRetryTests testSecondDraftWaitKeepsFirstExpiredCardActionableUntilRealRefresh]' started.
+Test Case '-[ShadowTrackerTests.ProviderRetryTests testSecondDraftWaitKeepsFirstExpiredCardActionableUntilRealRefresh]' passed (0.154 seconds).
+Test Case '-[ShadowTrackerTests.ProviderRetryTests testServiceUnavailableDefersRefreshOnlyWithExplicitRetryAfter]' started.
+Test Case '-[ShadowTrackerTests.ProviderRetryTests testServiceUnavailableDefersRefreshOnlyWithExplicitRetryAfter]' passed (0.005 seconds).
+Test Suite 'ProviderRetryTests' passed at 2026-12-27 12:33:33.799.
+	 Executed 13 tests, with 0 failures (0 unexpected) in 0.954 (0.955) seconds
+Test Suite 'ReadingRecoveryTests' started at 2026-12-27 12:33:33.799.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testBalanceAndPercentageOwnershipSurviveDeniedSaveAndRepairAcrossShutdown]' started.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testBalanceAndPercentageOwnershipSurviveDeniedSaveAndRepairAcrossShutdown]' passed (0.044 seconds).
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testCleanupNamesOnlyFilesStillUnreadableInEitherRepairOrder]' started.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testCleanupNamesOnlyFilesStillUnreadableInEitherRepairOrder]' passed (0.007 seconds).
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testCockpitRecoveryRequiresExactOrganizationEvenWithSharedEmail]' started.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testCockpitRecoveryRequiresExactOrganizationEvenWithSharedEmail]' passed (0.009 seconds).
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testCommittedReadingCannotFollowRestoredProfileToDifferentSource]' started.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testCommittedReadingCannotFollowRestoredProfileToDifferentSource]' passed (0.024 seconds).
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testCorruptIdentityFallbackDoesNotOverwriteOrExposeRestoredReadings]' started.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testCorruptIdentityFallbackDoesNotOverwriteOrExposeRestoredReadings]' passed (0.002 seconds).
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testEmailCaseChangeKeepsTaggedHistoryOnLegacyReconnectAndReload]' started.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testEmailCaseChangeKeepsTaggedHistoryOnLegacyReconnectAndReload]' passed (0.008 seconds).
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testFailedFirstCheckCannotReattachMismatchedHistoryOnNextLaunch]' started.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testFailedFirstCheckCannotReattachMismatchedHistoryOnNextLaunch]' passed (0.003 seconds).
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testFileBasedMuseCannotDisplayCachedUsageOrPollAnUnselectedHome]' started.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testFileBasedMuseCannotDisplayCachedUsageOrPollAnUnselectedHome]' passed (0.005 seconds).
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testImportedFolderBindsReportedEmailBeforeConflictingCacheReturns]' started.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testImportedFolderBindsReportedEmailBeforeConflictingCacheReturns]' passed (0.007 seconds).
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testLegacyPausedHistorySurvivesSiblingAndReopensUntilMatchingReconnect]' started.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testLegacyPausedHistorySurvivesSiblingAndReopensUntilMatchingReconnect]' passed (0.012 seconds).
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testLegacyPendingIdentityWithoutSourceCannotAuthorizeSharedEmail]' started.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testLegacyPendingIdentityWithoutSourceCannotAuthorizeSharedEmail]' passed (0.002 seconds).
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testMalformedSamplePreservesOriginalBytesAndRecoversPausedSeries]' started.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testMalformedSamplePreservesOriginalBytesAndRecoversPausedSeries]' passed (0.003 seconds).
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testMalformedThirdSeriesDoesNotOverwriteValidHistoryDuringPoll]' started.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testMalformedThirdSeriesDoesNotOverwriteValidHistoryDuringPoll]' passed (0.005 seconds).
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testMissingSnapshotNeverVouchesForUntaggedSeriesAfterOfflinePoll]' started.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testMissingSnapshotNeverVouchesForUntaggedSeriesAfterOfflinePoll]' passed (0.008 seconds).
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testOwnerMatchingPreservesEmailCaseVariantsButRequiresExactOpaqueIDAndSelector]' started.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testOwnerMatchingPreservesEmailCaseVariantsButRequiresExactOpaqueIDAndSelector]' passed (0.010 seconds).
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testPendingOwnerNeverFollowsAReplacementFolderOrItsFailedPoll]' started.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testPendingOwnerNeverFollowsAReplacementFolderOrItsFailedPoll]' passed (0.059 seconds).
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testPendingOwnerSurvivesIntermediateLaunchWithoutAccounts]' started.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testPendingOwnerSurvivesIntermediateLaunchWithoutAccounts]' passed (0.011 seconds).
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testPreviewCleanupReconcilesBothStoresIndependentlyEvenWhenEveryAccountIsPaused]' started.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testPreviewCleanupReconcilesBothStoresIndependentlyEvenWhenEveryAccountIsPaused]' passed (0.007 seconds).
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testReconnectRejectsConflictingTaggedSamplesBeforeDisplayAndOnDisk]' started.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testReconnectRejectsConflictingTaggedSamplesBeforeDisplayAndOnDisk]' passed (0.014 seconds).
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testRecoveredOwnerDoesNotUndoAnIndependentRenameOrRetainFallbackAfterRemoval]' started.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testRecoveredOwnerDoesNotUndoAnIndependentRenameOrRetainFallbackAfterRemoval]' passed (0.005 seconds).
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testRecoveryClearsOnlyResolvedFileAdvice]' started.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testRecoveryClearsOnlyResolvedFileAdvice]' passed (0.002 seconds).
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testRepairWhileSiblingIsHeldDoesNotReportUnsavedBatchAsFailed]' started.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testRepairWhileSiblingIsHeldDoesNotReportUnsavedBatchAsFailed]' passed (0.003 seconds).
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testRestoredCacheRetainsPausedAccountThroughCleanupPollAndTwoReopens]' started.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testRestoredCacheRetainsPausedAccountThroughCleanupPollAndTwoReopens]' passed (0.004 seconds).
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testRestoredHistoryRetainsPausedAccountThroughCleanupPollAndTwoReopens]' started.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testRestoredHistoryRetainsPausedAccountThroughCleanupPollAndTwoReopens]' passed (0.004 seconds).
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testRestoringUnreadableHistoryAfterFailedFirstCheckDoesNotReattachAnotherIdentity]' started.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testRestoringUnreadableHistoryAfterFailedFirstCheckDoesNotReattachAnotherIdentity]' passed (0.003 seconds).
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testSameUUIDRestoredWithMismatchedEmailNeverShowsWrongHeadlineOrHistory]' started.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testSameUUIDRestoredWithMismatchedEmailNeverShowsWrongHeadlineOrHistory]' passed (0.003 seconds).
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testUnboundHistoryOnlyNeverAppearsAndExpiresOrIsRemoved]' started.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testUnboundHistoryOnlyNeverAppearsAndExpiresOrIsRemoved]' passed (0.005 seconds).
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testUnreadableThenConflictingCacheKeepsOnlyVerifiedWorkAfterTwoRestarts]' started.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testUnreadableThenConflictingCacheKeepsOnlyVerifiedWorkAfterTwoRestarts]' passed (0.005 seconds).
+Test Suite 'ReadingRecoveryTests' passed at 2026-12-27 12:33:34.074.
+	 Executed 28 tests, with 0 failures (0 unexpected) in 0.273 (0.274) seconds
+Test Suite 'ShadowTrackerTests.xctest' passed at 2026-12-27 12:33:34.074.
+	 Executed 51 tests, with 0 failures (0 unexpected) in 1.286 (1.289) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 12:33:34.074.
+	 Executed 51 tests, with 0 failures (0 unexpected) in 1.286 (1.290) seconds

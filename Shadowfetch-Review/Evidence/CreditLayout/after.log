@@ -1,0 +1,11 @@
+c39230b772cff57c05f3866652fd28667cefee03dc69fb37e57d7fcec512cc80  PopoverDashboardView.swift
+65c134d9bcb196952933282a913bb70d11fe89cef32e443a5f095d4785b4a5ec  libShadowTrackerCore.a
+PASS current-public viewport 110.0 document 104.0 extra -6.0
+PASS waiting-public viewport 155.0 document 146.0 extra -9.0
+PASS stale-public viewport 142.0 document 136.0 extra -6.0
+PASS both-public viewport 170.0 document 161.0 extra -9.0
+PASS current-private viewport 110.0 document 104.0 extra -6.0
+PASS waiting-private viewport 155.0 document 146.0 extra -9.0
+PASS stale-private viewport 142.0 document 136.0 extra -6.0
+PASS both-private viewport 170.0 document 161.0 extra -9.0
+Cases 8 failures 0

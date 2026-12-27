@@ -1,0 +1,84 @@
+Building for debugging...
+[Planning deferred tasks]
+[33 / 64]
+[34 / 65] ShadowTrackerCore
+[44 / 117]
+[52 / 117]
+[54 / 117]
+[58 / 117]
+[60 / 117]
+[61 / 117]
+[65 / 117]
+[68 / 117]
+[70 / 117]
+[71 / 117]
+[86 / 117] ShadowTrackerCore
+[97 / 118] ShadowTrackerCore
+[103 / 119] ShadowTracker-product
+[118 / 165]
+[125 / 173]
+[128 / 173]
+[131 / 173]
+[134 / 173]
+[135 / 173]
+[138 / 173]
+[139 / 173]
+[142 / 173]
+[150 / 173] ShadowTrackerTests-product
+[152 / 173] ShadowTrackerTests-product
+[156 / 173]
+[168 / 173] ShadowTracker-product
+[169 / 173] ShadowTracker-product
+[171 / 173] ShadowTracker-product
+Build complete! (26.80 sec)
+Test Suite 'Selected tests' started at 2026-12-27 12:31:14.061.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 12:31:14.063.
+Test Suite 'ProfileConflictTests' started at 2026-12-27 12:31:14.063.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testRejectedReconnectPreservesThreeFilesAndNewerSiblingAcrossTwoRestarts]' started.
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:202: error: -[ShadowTrackerTests.ProfileConflictTests testRejectedReconnectPreservesThreeFilesAndNewerSiblingAcrossTwoRestarts] : XCTAssertEqual failed: ("["accounts.json": 654 bytes, "history_48h.json": 384 bytes, "snapshot_cache.json": 499 bytes]") is not equal to ("["accounts.json": 654 bytes, "snapshot_cache.json": 499 bytes, "history_48h.json": 630 bytes]")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:207: error: -[ShadowTrackerTests.ProfileConflictTests testRejectedReconnectPreservesThreeFilesAndNewerSiblingAcrossTwoRestarts] : XCTAssertEqual failed: ("Optional(55.0)") is not equal to ("Optional(78.0)")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:207: error: -[ShadowTrackerTests.ProfileConflictTests testRejectedReconnectPreservesThreeFilesAndNewerSiblingAcrossTwoRestarts] : XCTAssertEqual failed: ("Optional([55.0])") is not equal to ("Optional([55.0, 61.0, 68.0, 78.0])")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:209: error: -[ShadowTrackerTests.ProfileConflictTests testRejectedReconnectPreservesThreeFilesAndNewerSiblingAcrossTwoRestarts] : XCTAssertEqual failed: ("["history_48h.json": 384 bytes, "accounts.json": 654 bytes, "snapshot_cache.json": 499 bytes]") is not equal to ("["accounts.json": 654 bytes, "snapshot_cache.json": 499 bytes, "history_48h.json": 630 bytes]")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:207: error: -[ShadowTrackerTests.ProfileConflictTests testRejectedReconnectPreservesThreeFilesAndNewerSiblingAcrossTwoRestarts] : XCTAssertEqual failed: ("Optional(55.0)") is not equal to ("Optional(78.0)")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:207: error: -[ShadowTrackerTests.ProfileConflictTests testRejectedReconnectPreservesThreeFilesAndNewerSiblingAcrossTwoRestarts] : XCTAssertEqual failed: ("Optional([55.0])") is not equal to ("Optional([55.0, 61.0, 68.0, 78.0])")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:209: error: -[ShadowTrackerTests.ProfileConflictTests testRejectedReconnectPreservesThreeFilesAndNewerSiblingAcrossTwoRestarts] : XCTAssertEqual failed: ("["history_48h.json": 384 bytes, "accounts.json": 654 bytes, "snapshot_cache.json": 499 bytes]") is not equal to ("["accounts.json": 654 bytes, "snapshot_cache.json": 499 bytes, "history_48h.json": 630 bytes]")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:202: error: -[ShadowTrackerTests.ProfileConflictTests testRejectedReconnectPreservesThreeFilesAndNewerSiblingAcrossTwoRestarts] : XCTAssertEqual failed: ("["snapshot_cache.json": 499 bytes, "history_48h.json": 384 bytes, "accounts.json": 654 bytes]") is not equal to ("["history_48h.json": 630 bytes, "accounts.json": 654 bytes, "snapshot_cache.json": 499 bytes]")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:207: error: -[ShadowTrackerTests.ProfileConflictTests testRejectedReconnectPreservesThreeFilesAndNewerSiblingAcrossTwoRestarts] : XCTAssertEqual failed: ("Optional(55.0)") is not equal to ("Optional(78.0)")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:207: error: -[ShadowTrackerTests.ProfileConflictTests testRejectedReconnectPreservesThreeFilesAndNewerSiblingAcrossTwoRestarts] : XCTAssertEqual failed: ("Optional([55.0])") is not equal to ("Optional([55.0, 61.0, 68.0, 78.0])")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:209: error: -[ShadowTrackerTests.ProfileConflictTests testRejectedReconnectPreservesThreeFilesAndNewerSiblingAcrossTwoRestarts] : XCTAssertEqual failed: ("["snapshot_cache.json": 499 bytes, "history_48h.json": 384 bytes, "accounts.json": 654 bytes]") is not equal to ("["history_48h.json": 630 bytes, "accounts.json": 654 bytes, "snapshot_cache.json": 499 bytes]")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:207: error: -[ShadowTrackerTests.ProfileConflictTests testRejectedReconnectPreservesThreeFilesAndNewerSiblingAcrossTwoRestarts] : XCTAssertEqual failed: ("Optional(55.0)") is not equal to ("Optional(78.0)")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:207: error: -[ShadowTrackerTests.ProfileConflictTests testRejectedReconnectPreservesThreeFilesAndNewerSiblingAcrossTwoRestarts] : XCTAssertEqual failed: ("Optional([55.0])") is not equal to ("Optional([55.0, 61.0, 68.0, 78.0])")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:209: error: -[ShadowTrackerTests.ProfileConflictTests testRejectedReconnectPreservesThreeFilesAndNewerSiblingAcrossTwoRestarts] : XCTAssertEqual failed: ("["snapshot_cache.json": 499 bytes, "history_48h.json": 384 bytes, "accounts.json": 654 bytes]") is not equal to ("["history_48h.json": 630 bytes, "accounts.json": 654 bytes, "snapshot_cache.json": 499 bytes]")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:202: error: -[ShadowTrackerTests.ProfileConflictTests testRejectedReconnectPreservesThreeFilesAndNewerSiblingAcrossTwoRestarts] : XCTAssertEqual failed: ("["snapshot_cache.json": 499 bytes, "history_48h.json": 384 bytes, "accounts.json": 654 bytes]") is not equal to ("["accounts.json": 654 bytes, "history_48h.json": 630 bytes, "snapshot_cache.json": 499 bytes]")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:207: error: -[ShadowTrackerTests.ProfileConflictTests testRejectedReconnectPreservesThreeFilesAndNewerSiblingAcrossTwoRestarts] : XCTAssertEqual failed: ("Optional(55.0)") is not equal to ("Optional(78.0)")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:207: error: -[ShadowTrackerTests.ProfileConflictTests testRejectedReconnectPreservesThreeFilesAndNewerSiblingAcrossTwoRestarts] : XCTAssertEqual failed: ("Optional([55.0])") is not equal to ("Optional([55.0, 61.0, 68.0, 78.0])")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:209: error: -[ShadowTrackerTests.ProfileConflictTests testRejectedReconnectPreservesThreeFilesAndNewerSiblingAcrossTwoRestarts] : XCTAssertEqual failed: ("["snapshot_cache.json": 499 bytes, "history_48h.json": 384 bytes, "accounts.json": 654 bytes]") is not equal to ("["accounts.json": 654 bytes, "history_48h.json": 630 bytes, "snapshot_cache.json": 499 bytes]")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:207: error: -[ShadowTrackerTests.ProfileConflictTests testRejectedReconnectPreservesThreeFilesAndNewerSiblingAcrossTwoRestarts] : XCTAssertEqual failed: ("Optional(55.0)") is not equal to ("Optional(78.0)")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:207: error: -[ShadowTrackerTests.ProfileConflictTests testRejectedReconnectPreservesThreeFilesAndNewerSiblingAcrossTwoRestarts] : XCTAssertEqual failed: ("Optional([55.0])") is not equal to ("Optional([55.0, 61.0, 68.0, 78.0])")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:209: error: -[ShadowTrackerTests.ProfileConflictTests testRejectedReconnectPreservesThreeFilesAndNewerSiblingAcrossTwoRestarts] : XCTAssertEqual failed: ("["snapshot_cache.json": 499 bytes, "history_48h.json": 384 bytes, "accounts.json": 654 bytes]") is not equal to ("["accounts.json": 654 bytes, "history_48h.json": 630 bytes, "snapshot_cache.json": 499 bytes]")
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testRejectedReconnectPreservesThreeFilesAndNewerSiblingAcrossTwoRestarts]' failed (1.403 seconds).
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testStaleThirdFolderCannotOverwriteNewerQuotaUnderSameID]' started.
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:232: error: -[ShadowTrackerTests.ProfileConflictTests testStaleThirdFolderCannotOverwriteNewerQuotaUnderSameID] : XCTAssertEqual failed: ("["accounts.json": 295 bytes, "history_48h.json": 124 bytes, "snapshot_cache.json": 228 bytes]") is not equal to ("["history_48h.json": 125 bytes, "accounts.json": 295 bytes, "snapshot_cache.json": 228 bytes]")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:236: error: -[ShadowTrackerTests.ProfileConflictTests testStaleThirdFolderCannotOverwriteNewerQuotaUnderSameID] : XCTAssertEqual failed: ("Optional("89%")") is not equal to ("Optional("9%")")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:237: error: -[ShadowTrackerTests.ProfileConflictTests testStaleThirdFolderCannotOverwriteNewerQuotaUnderSameID] : XCTAssertEqual failed: ("Optional([11.0])") is not equal to ("Optional([91.0])")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:239: error: -[ShadowTrackerTests.ProfileConflictTests testStaleThirdFolderCannotOverwriteNewerQuotaUnderSameID] : XCTAssertEqual failed: ("["accounts.json": 295 bytes, "history_48h.json": 124 bytes, "snapshot_cache.json": 228 bytes]") is not equal to ("["history_48h.json": 125 bytes, "accounts.json": 295 bytes, "snapshot_cache.json": 228 bytes]")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:236: error: -[ShadowTrackerTests.ProfileConflictTests testStaleThirdFolderCannotOverwriteNewerQuotaUnderSameID] : XCTAssertEqual failed: ("Optional("89%")") is not equal to ("Optional("9%")")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:237: error: -[ShadowTrackerTests.ProfileConflictTests testStaleThirdFolderCannotOverwriteNewerQuotaUnderSameID] : XCTAssertEqual failed: ("Optional([11.0])") is not equal to ("Optional([91.0])")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:239: error: -[ShadowTrackerTests.ProfileConflictTests testStaleThirdFolderCannotOverwriteNewerQuotaUnderSameID] : XCTAssertEqual failed: ("["accounts.json": 295 bytes, "history_48h.json": 124 bytes, "snapshot_cache.json": 228 bytes]") is not equal to ("["history_48h.json": 125 bytes, "accounts.json": 295 bytes, "snapshot_cache.json": 228 bytes]")
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testStaleThirdFolderCannotOverwriteNewerQuotaUnderSameID]' failed (0.004 seconds).
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testSuccessfulReconnectKeepsNewerDiskReadingAndTrendForPausedSibling]' started.
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:248: error: -[ShadowTrackerTests.ProfileConflictTests testSuccessfulReconnectKeepsNewerDiskReadingAndTrendForPausedSibling] : XCTAssertEqual failed: ("Optional(55.0)") is not equal to ("Optional(78.0)")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:248: error: -[ShadowTrackerTests.ProfileConflictTests testSuccessfulReconnectKeepsNewerDiskReadingAndTrendForPausedSibling] : XCTAssertEqual failed: ("Optional([55.0])") is not equal to ("Optional([55.0, 61.0, 68.0, 78.0])")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:254: error: -[ShadowTrackerTests.ProfileConflictTests testSuccessfulReconnectKeepsNewerDiskReadingAndTrendForPausedSibling] : XCTAssertEqual failed: ("Optional(55.0)") is not equal to ("Optional(78.0)")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:254: error: -[ShadowTrackerTests.ProfileConflictTests testSuccessfulReconnectKeepsNewerDiskReadingAndTrendForPausedSibling] : XCTAssertEqual failed: ("Optional([55.0])") is not equal to ("Optional([55.0, 61.0, 68.0, 78.0])")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:254: error: -[ShadowTrackerTests.ProfileConflictTests testSuccessfulReconnectKeepsNewerDiskReadingAndTrendForPausedSibling] : XCTAssertEqual failed: ("Optional(55.0)") is not equal to ("Optional(78.0)")
+<workspace>/scratch/shadowtracker-engine-r8.2MHYP1/Tests/ShadowTrackerTests/ProfileConflictTests.swift:254: error: -[ShadowTrackerTests.ProfileConflictTests testSuccessfulReconnectKeepsNewerDiskReadingAndTrendForPausedSibling] : XCTAssertEqual failed: ("Optional([55.0])") is not equal to ("Optional([55.0, 61.0, 68.0, 78.0])")
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testSuccessfulReconnectKeepsNewerDiskReadingAndTrendForPausedSibling]' failed (0.004 seconds).
+Test Suite 'ProfileConflictTests' failed at 2026-12-27 12:31:15.475.
+	 Executed 3 tests, with 34 failures (0 unexpected) in 1.412 (1.412) seconds
+Test Suite 'ShadowTrackerTests.xctest' failed at 2026-12-27 12:31:15.475.
+	 Executed 3 tests, with 34 failures (0 unexpected) in 1.412 (1.412) seconds
+Test Suite 'Selected tests' failed at 2026-12-27 12:31:15.475.
+	 Executed 3 tests, with 34 failures (0 unexpected) in 1.412 (1.414) seconds
+Note: Some test targets reported failures:
+  - ShadowTrackerTests (XCTest)

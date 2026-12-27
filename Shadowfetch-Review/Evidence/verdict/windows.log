@@ -1,0 +1,47 @@
+3816a7c8ea0168742f3d2f5181f8911e02b44de8338ffe251b870e5b11be12a8  Sources/ShadowTracker/StatusBarController.swift
+6985dd0000a28c0ec971197cd8e4f4e159aa600126a158d7b5b0728de7e4a2d8  Sources/ShadowTracker/Views/LocalAccountsView.swift
+6be764f34ae1930b6aa0dc738a34248d09cfbad91dd6b0ae1aee2b9481e0059a  .build/debug/libShadowTrackerCore.a
+4dfe28dcba897db6b9ee3f553354758c4f4081613660c2498a145f615c2aba83  Shadowfetch-Review/Evidence/Windows/Routing.swift.in
+8910e02531d29c4d496de1e30f4a384a84422a4ed95f1ec3dcc4fafa40df84ae  Shadowfetch-Review/Evidence/Windows/run.py
+PASS same provider and label, distinct IDs
+PASS editor A makes exactly one presentation request
+PASS editor A receives requested profile ID
+PASS editor B makes exactly one presentation request
+PASS editor B receives requested profile ID
+PASS editor Add makes exactly one presentation request
+PASS editor Add receives requested profile ID
+PASS three isolated drafts
+PASS distinct window titles for matching labels
+PASS editor A again makes exactly one presentation request
+PASS editor A again receives requested profile ID
+PASS reopening A preserves A
+PASS editor Add again makes exactly one presentation request
+PASS editor Add again receives requested profile ID
+PASS reopening Add preserves Add
+PASS authorization intents attach to the right drafts
+PASS repeated sign-in for A selects A’s parent
+PASS cancel A sign-in keeps both drafts and B sign-in
+PASS cancel A closes only A
+PASS editor new A makes exactly one presentation request
+PASS editor new A receives requested profile ID
+PASS closed A gets a fresh editor
+PASS direct close removes only A
+PASS editor B again makes exactly one presentation request
+PASS editor B again receives requested profile ID
+PASS B still has its unsaved draft
+PASS cancel Add leaves B
+PASS inert scan runs once outside preview
+PASS discovery reuses the open window
+PASS Combine observer closes discovery on preview
+PASS preview dismisses pending authorization
+PASS preview preserves the existing editor draft
+PASS preview blocks new discovery, edit, add and authorization routes
+PASS Scan Again disabled in preview
+PASS forced scan task still skips discovery during preview
+PASS fresh discovery window after exiting preview
+PASS manual entry from discovery opens Add alongside B
+PASS save callback dismisses only B and requests the dashboard
+PASS editor registry drains on close
+PASS no changes to saved profiles or usage
+Checks 40 failures 0
+PASS negative control rejected routing B to A (mutated scratch copy only)

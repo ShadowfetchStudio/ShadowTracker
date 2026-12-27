@@ -1,0 +1,5 @@
+4919ad538653d4234bb8f89f4f327bb9adb14fb9a83fb2af2245bf450ff4bc4d  <workspace>/projects/shadowtracker/dist/ShadowTracker.app/Contents/MacOS/ShadowTracker
+Both default stores and home resolve to the disposable root
+run 1 ready ms 224.95529166189954 graceful true exit 0 unchanged profiles true no usage files true
+run 2 ready ms 49.98662500292994 graceful true exit 0 unchanged profiles true no usage files true
+run 3 ready ms 47.56187502061948 graceful true exit 0 unchanged profiles true no usage files true

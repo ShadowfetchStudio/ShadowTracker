@@ -1,0 +1,49 @@
+Building for production...
+[Planning deferred tasks]
+[23 / 36]
+[24 / 37] ShadowTrackerCore
+[35 / 77]
+[37 / 77]
+[40 / 77]
+[43 / 77]
+[45 / 77]
+[49 / 77]
+[51 / 77]
+[55 / 77]
+[59 / 77]
+[61 / 77]
+[62 / 77]
+[65 / 77] ShadowTrackerCore
+[73 / 78] ShadowTracker-product
+[90 / 113]
+[97 / 113]
+[101 / 113]
+[104 / 113]
+[105 / 113]
+[106 / 113]
+[107 / 113]
+[108 / 113]
+[109 / 113] ShadowTracker-product
+[111 / 113] ShadowTracker-product
+[112 / 113] ShadowTracker-product
+Build complete! (19.78 sec)
+real 20.64
+user 22.37
+sys 3.69
+           515375104  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              642792  page reclaims
+               13725  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   6  messages sent
+                   0  messages received
+                   0  signals received
+               11556  voluntary context switches
+              127555  involuntary context switches
+         24353597798  instructions retired
+          8974486182  cycles elapsed
+           249300336  peak memory footprint

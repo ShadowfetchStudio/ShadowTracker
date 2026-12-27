@@ -1,0 +1,375 @@
+import Foundation
+import Combine
+@testable import ShadowTrackerCore
+
+// Construct reports from synthetic profiles without touching any discovery source.
+typealias ScanReport = AccountDiscovery.ScanReport
+
+/// The window double records routing and performs a synchronous close notification.
+@MainActor final class RecordedWindow {
+    enum Style { case titled }
+    var styleMask = Set<Style>()
+    var title: String
+    let content: Any
+    weak var owner: Routing?
+    weak var sheetParent: RecordedWindow?
+    var sheet: RecordedWindow?
+    var draftText = ""
+    private(set) var closed = false
+
+    init(_ title: String, _ content: Any, owner: Routing) {
+        self.title = title
+        self.content = content
+        self.owner = owner
+    }
+    func beginSheet(_ child: RecordedWindow) {
+        precondition(sheet == nil)
+        sheet = child
+        child.sheetParent = self
+    }
+    func endSheet(_ child: RecordedWindow) {
+        precondition(sheet === child)
+        child.sheetParent = nil
+        sheet = nil
+    }
+    func close() {
+        guard !closed else { return }
+        closed = true
+        owner?.windowWillClose(Notification(name: .init("fixture-close"), object: self))
+    }
+}
+
+struct AddEditAccountSheet {
+    let engine: UsageMonitorEngine
+    let existingProfile: AccountProfile?
+    let onSave: (AccountProfile) -> Void
+    let onSignIn: (AccountProfile) -> Void
+    let onCancel: () -> Void
+}
+
+struct AccountSignInView {
+    let engine: UsageMonitorEngine
+    let profile: AccountProfile
+    let onVerified: (AccountProfile) -> Void
+    let onClose: () -> Void
+}
+
+@MainActor final class LocalAccountsView {
+    let engine: UsageMonitorEngine
+    let onImported: () -> Void
+    let onManual: () -> Void
+    let onCancel: () -> Void
+    var report: ScanReport?
+    var selected = Set<UUID>()
+    var failure: String?
+    var discover: @Sendable () throws -> ScanReport = { fatalError("Scanner stub required") }
+
+    init(engine: UsageMonitorEngine, onImported: @escaping () -> Void,
+         onManual: @escaping () -> Void, onCancel: @escaping () -> Void) {
+        self.engine = engine
+        self.onImported = onImported
+        self.onManual = onManual
+        self.onCancel = onCancel
+    }
+    // SCAN_CANDIDATES
+    var scanDisabled: Bool {
+        // SCAN_STATE
+        return /* SCAN_DISABLED */
+    }
+    func scanTask() async {
+        // SCAN_SELECTION
+        // SCAN_TASK
+    }
+}
+
+private final class Counter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var total = 0
+    var count: Int { lock.withLock { total } }
+    func scanned() { lock.withLock { total += 1 } }
+}
+
+/// Only the detached synthetic scanner waits here. The main actor checks that it
+/// started before cancelling the parent or entering preview, then opens the gate.
+private final class HeldScan: Sendable {
+    let started = Counter()
+    let finished = Counter()
+    private let gate = DispatchSemaphore(value: 0)
+
+    func receive(_ reply: ScanReport?) throws -> ScanReport {
+        started.scanned()
+        precondition(gate.wait(timeout: .now() + 5) == .success, "Scanner release timed out")
+        finished.scanned()
+        guard let reply else { throw CocoaError(.fileReadNoPermission) }
+        return reply
+    }
+    func release() { gate.signal() }
+}
+
+@main @MainActor final class Routing {
+    let engine: UsageMonitorEngine
+    private var cancellables: Set<AnyCancellable> = []
+    private var presented: [RecordedWindow] = []
+    private var dashboards = 0
+    private var passed = 0
+
+    init(_ engine: UsageMonitorEngine) {
+        self.engine = engine
+        observeEngine()
+    }
+    private func makeWindow<V>(_ title: String, view: V) -> RecordedWindow { RecordedWindow(title, view, owner: self) }
+    private func present(_ window: RecordedWindow) {
+        precondition(!window.closed)
+        presented.append(window)
+    }
+    private func updateStatusItemVisuals() {}
+    private func showDashboard() { dashboards += 1 }
+
+    // ROUTING
+
+    static func main() async throws {
+        let root = URL(fileURLWithPath: CommandLine.arguments[1])
+        let store = ProfileStore(baseDirectory: root)
+        let accounts = [0,1].map { AccountProfile(provider: .codex, label: "Studio", sortOrder: $0) }
+        try store.saveProfiles(accounts)
+        let engine = UsageMonitorEngine(profileStore: store, historyStore: UsageHistoryStore(baseDirectory: root),
+                                        probes: [:], deleteToken: { _ in fatalError("Unexpected credential operation") })
+        let routing = Routing(engine)
+        try await routing.exercise(accounts[0], accounts[1])
+        routing.check(store.loadProfiles() == accounts && engine.snapshots.isEmpty && engine.history.isEmpty,
+                      "no changes to saved profiles or usage")
+        let draft = routing.request(accounts[0], "before reorder")
+        draft.draftText = "still editing"
+        engine.moveProfiles(from: IndexSet(integer: 1), to: 0)
+        let peer = routing.request(engine.profiles[0], "after reorder")
+        routing.check(draft.title != peer.title && draft.title.contains("Codex 2"), "reorder updates earlier editor without collision")
+        engine.settings.privateDashboard = true
+        let deadline = ContinuousClock.now + .seconds(2)
+        while draft.title.contains("Studio") && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        routing.check(!draft.title.contains("Studio") && !peer.title.contains("Studio") && draft.title != peer.title,
+                      "both existing titles follow privacy")
+        routing.check(draft.draftText == "still editing", "retitling leaves draft intact")
+        draft.close()
+        peer.close()
+        engine.moveProfiles(from: IndexSet(integer: 1), to: 0)
+        var paused = accounts
+        for i in paused.indices {
+            paused[i].isEnabled = false
+            routing.check(engine.updateProfile(paused[i]), "pause row \(i + 1)")
+        }
+        let one = routing.request(paused[0], "paused one")
+        let two = routing.request(paused[1], "paused two")
+        routing.check(one.title.contains("Row 1") && two.title.contains("Row 2") &&
+                      !one.title.contains("Studio") && !two.title.contains("Studio"),
+                      "paused private editors have distinct row titles without names")
+        routing.check(routing.request(paused[0], "paused one again") === one, "reopen correct paused editor")
+        one.close()
+        two.close()
+        await routing.checkEditorTitles()
+        print("Checks", routing.passed, "failures 0")
+    }
+    // The observer receives changes on the main queue. Check the titles before
+    // raising an editor again, which would mask a missed observer update.
+    private func deliverChanges() async {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.async { continuation.resume() }
+        }
+    }
+
+    private func checkEditorTitles() async {
+        engine.settings.privateDashboard = false
+        var first = engine.profiles[0]
+        first.isEnabled = true
+        first.label = "Work"
+        let last = AccountProfile(provider: .codex, label: "Work", sortOrder: 2)
+        check(engine.updateProfile(first) && engine.addProfile(last), "two active accounts around a paused sibling")
+        let a = request(first, "first before preview")
+        let c = request(last, "third before preview")
+        a.draftText = "first edit"
+        c.draftText = "third edit"
+        let publicTitles = [a.title, c.title]
+        check(publicTitles[0] != publicTitles[1] && publicTitles.allSatisfy { $0.contains("Work") },
+              "duplicate active names distinguished before preview")
+        engine.settings.setPreview(true)
+        await deliverChanges()
+        engine.settings.privateDashboard = true
+        await deliverChanges()
+        let hidden = [a.title, c.title]
+        engine.settings.setPreview(false)
+        await deliverChanges()
+        let afterPreview = [a.title, c.title]
+        engine.settings.setPreview(true)
+        engine.settings.privateDashboard = false
+        await deliverChanges()
+        let restored = [a.title, c.title]
+        engine.settings.setPreview(false)
+        await deliverChanges()
+        var paused = last
+        paused.isEnabled = false
+        first.label = "Work · Paused · Row 3"
+        check(engine.updateProfile(paused) && engine.updateProfile(first), "active label imitates a generated paused title")
+        await deliverChanges()
+        print("During preview", hidden, "after preview", afterPreview, "privacy off", restored)
+        print("Literal collision test", [a.title, c.title])
+        check(hidden[0].contains("Codex 1") && hidden[1].contains("Codex 2") &&
+              !hidden.contains(where: { $0.contains("Work") }), "privacy in preview uses distinct saved account numbers")
+        check(afterPreview == hidden, "exit from preview retains the saved private titles without reopening")
+        check(restored == publicTitles, "disabling privacy during preview restores actual names and numbering")
+        check(a.title.lowercased() != c.title.lowercased() && a.title.contains(first.label) && c.title.contains("Row 3"),
+              "a literal active label and a generated paused title stay distinct")
+        engine.moveProfiles(from: IndexSet(integer: 2), to: 0)
+        await deliverChanges()
+        check(c.title.contains("Row 1") && a.title.contains(first.label), "paused titles update on reorder without reopening")
+        check(editors[first.id] === a && editors[last.id] === c &&
+              a.draftText == "first edit" && c.draftText == "third edit", "both dirty editors retain their IDs and text")
+        check(engine.deleteProfile(id: last.id) && engine.deleteProfile(id: first.id), "remove accounts with open drafts")
+        await deliverChanges()
+        check(a.title != c.title && [a.title, c.title].allSatisfy { $0.contains("Removed") && !$0.contains("Work") },
+              "removed drafts remain distinct without identifying details")
+        a.close()
+        c.close()
+    }
+
+    private func check(_ ok: Bool, _ message: String) {
+        print(ok ? "PASS" : "FAIL", message)
+        if !ok { exit(1) }
+        passed += 1
+    }
+    private func request(_ profile: AccountProfile?, _ name: String) -> RecordedWindow {
+        let count = presented.count
+        openAccountEditor(profile: profile)
+        check(presented.count == count + 1, "editor \(name) makes exactly one presentation request")
+        let window = presented.last!
+        let editor = window.content as? AddEditAccountSheet
+        check(editor != nil && editor?.existingProfile?.id == profile?.id && !window.closed,
+              "editor \(name) receives requested profile ID")
+        return window
+    }
+
+    private func hold(_ view: LocalAccountsView, reply: ScanReport?) async throws -> (HeldScan, Task<Void, Never>) {
+        let gate = HeldScan()
+        view.discover = { try gate.receive(reply) }
+        let task = Task { await view.scanTask() }
+        let deadline = ContinuousClock.now + .seconds(2)
+        while gate.started.count == 0 && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(2))
+        }
+        check(gate.started.count == 1 && view.scanDisabled && view.report == nil && view.failure == nil,
+              "one detached scan is in flight, rescan disabled")
+        return (gate, task)
+    }
+
+    private func checkScans(_ view: LocalAccountsView, existing: AccountProfile) async throws {
+        let candidate = AccountProfile(provider: .muse, label: "Fixture")
+        let newID = AccountProfile(provider: .muse, label: "Same source")
+        let sibling = AccountProfile(provider: .grok, label: "Fixture")
+        view.discover = { ScanReport(profiles: [existing, candidate], issue: .cockpitAccess) }
+        await view.scanTask()
+        check(view.report?.issue != nil && view.report?.candidates(excluding: engine.profiles).map(\.id) == [candidate.id]
+              && view.selected.isEmpty, "partial report retains the usable unselected candidate and excludes saved accounts")
+        view.selected = [candidate.id]
+        let next = ScanReport(profiles: [sibling, newID], issue: nil)
+        view.discover = { next }
+        await view.scanTask()
+        check(view.selected == [newID.id] && view.failure == nil, "rescan retains selection by source across new IDs only")
+
+        for response in [ScanReport(profiles: [sibling], issue: nil), nil] {
+            let (gate, task) = try await hold(view, reply: response)
+            task.cancel()
+            gate.release()
+            await task.value
+            check(task.isCancelled && gate.finished.count == 1 && view.report == nil && view.failure == nil
+                  && view.selected == [newID.id], response == nil ? "cancel ignores late scan error" : "cancel ignores late scan result")
+        }
+        view.discover = { throw CocoaError(.fileReadNoPermission) }
+        await view.scanTask()
+        check(view.failure != nil && !view.scanDisabled && view.selected.isEmpty,
+              "ordinary scan failure clears stale selection and allows retry")
+    }
+
+    private func exercise(_ a: AccountProfile, _ b: AccountProfile) async throws {
+        check(a.label == b.label && a.provider == b.provider && a.id != b.id, "same provider and label, distinct IDs")
+        let first = request(a, "A")
+        first.draftText = "unsaved A"
+        let second = request(b, "B")
+        second.draftText = "unsaved B"
+        let add = request(nil, "Add")
+        add.draftText = "unsaved Add"
+        check(first !== second && second !== add && add !== first && editors.count == 3, "three isolated drafts")
+        check(first.title != second.title && add.title == "Add Account", "distinct window titles for matching labels")
+        check(request(a, "A again") === first && first.draftText == "unsaved A", "reopening A preserves A")
+        check(request(nil, "Add again") === add && add.draftText == "unsaved Add", "reopening Add preserves Add")
+        let editorA = first.content as! AddEditAccountSheet
+        let editorB = second.content as! AddEditAccountSheet
+        editorA.onSignIn(a)
+        editorB.onSignIn(b)
+        check(first.sheet !== second.sheet && (first.sheet?.content as? AccountSignInView)?.profile.id == a.id
+              && (second.sheet?.content as? AccountSignInView)?.profile.id == b.id, "authorization intents attach to the right drafts")
+        let count = presented.count
+        openSignInWindow(for: a)
+        check(presented.count == count + 1 && presented.last === first, "repeated sign-in for A selects A’s parent")
+        (first.sheet!.content as! AccountSignInView).onClose()
+        check(first.sheet == nil && second.sheet != nil && !first.closed, "cancel A sign-in keeps both drafts and B sign-in")
+        editorA.onCancel()
+        check(first.closed && editors[a.id] == nil && !second.closed && !add.closed, "cancel A closes only A")
+        let replacement = request(a, "new A")
+        check(replacement !== first && replacement.draftText.isEmpty, "closed A gets a fresh editor")
+        replacement.close()
+        check(editors[a.id] == nil && editors.count == 2 && editors[b.id] === second, "direct close removes only A")
+        check(request(b, "B again") === second && second.draftText == "unsaved B", "B still has its unsaved draft")
+        (add.content as! AddEditAccountSheet).onCancel()
+        check(add.closed && editors.count == 1 && editors[b.id] === second, "cancel Add leaves B")
+
+        findAccounts()
+        let finder = discoveryWindow!
+        let view = finder.content as! LocalAccountsView
+        let calls = Counter()
+        view.discover = { calls.scanned(); return ScanReport(profiles: [], issue: nil) }
+        await view.scanTask()
+        check(!view.scanDisabled && calls.count == 1, "inert scan runs once outside preview")
+        try await checkScans(view, existing: a)
+        findAccounts()
+        check(presented.last === finder && discoveryWindow === finder, "discovery reuses the open window")
+        let authB = second.sheet!
+        let (pending, scan) = try await hold(view, reply: ScanReport(profiles: [b], issue: nil))
+        engine.settings.setPreview(true)
+        let deadline = ContinuousClock.now + .seconds(2)
+        while (!finder.closed || !authB.closed) && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        check(finder.closed && discoveryWindow == nil, "Combine observer closes discovery on preview")
+        // The double does not imply cancellation when the window closes. This
+        // exercises the preview guard independently of the cancellation guard.
+        pending.release()
+        await scan.value
+        check(!scan.isCancelled && pending.finished.count == 1 && view.report == nil && view.failure == nil,
+              "preview ignores late scan result even without parent cancellation")
+        check(authB.closed && second.sheet == nil && authorizations.isEmpty, "preview dismisses pending authorization")
+        check(!second.closed && second.draftText == "unsaved B", "preview preserves the existing editor draft")
+        let before = presented.count
+        findAccounts()
+        openAccountEditor(profile: nil)
+        openAccountEditor(profile: a)
+        openSignInWindow(for: b)
+        check(presented.count == before && editors.count == 1 && discoveryWindow == nil && authorizations.isEmpty,
+              "preview blocks new discovery, edit, add and authorization routes")
+        check(view.scanDisabled, "Scan Again disabled in preview")
+        view.discover = { calls.scanned(); return ScanReport(profiles: [], issue: nil) }
+        await view.scanTask()
+        check(calls.count == 1, "forced scan task still skips discovery during preview")
+        engine.settings.setPreview(false)
+        findAccounts()
+        check(discoveryWindow !== finder && discoveryWindow != nil, "fresh discovery window after exiting preview")
+        let fresh = discoveryWindow!.content as! LocalAccountsView
+        fresh.onManual()
+        check(discoveryWindow == nil && presented.last === editors[nil] && presented.last !== second,
+              "manual entry from discovery opens Add alongside B")
+        editorB.onSave(b)
+        check(second.closed && dashboards == 1 && editors.count == 1 && editors[nil]?.closed == false,
+              "save callback dismisses only B and requests the dashboard")
+        editors[nil]?.close()
+        check(editors.isEmpty, "editor registry drains on close")
+    }
+}

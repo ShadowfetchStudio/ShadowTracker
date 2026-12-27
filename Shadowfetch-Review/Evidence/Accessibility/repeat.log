@@ -1,0 +1,44 @@
+PASS heading
+PASS AXPress Add Account…
+PASS AXPress Find Local Accounts…
+PASS window Cmd-n → add
+PASS window Cmd-, → settings
+PASS window Cmd-q → quit
+PASS AXPress Explore with Sample Data
+PASS sample mode
+PASS AXPress Exit Preview
+PASS return to welcome
+PASS heading
+PASS paused state
+PASS AXPress Manage Accounts…
+PASS heading
+PASS provider picker
+PASS refresh label
+PASS tightest quota
+PASS four readable quotas
+PASS critical quota warning
+PASS window Cmd-n → add
+PASS AXPress Alpine, Codex · TestPlan · t@alpine.invalid
+PASS expanded account actions
+PASS usage trend
+PASS AXPress Edit…
+PASS AXPress Alpine, Codex · TestPlan · t@alpine.invalid
+PASS collapse
+PASS AXPress Pin Alpine to the menu bar
+PASS pin changes headline
+PASS AXPress Unpin Alpine
+PASS one match
+PASS AXPress Clear search
+PASS empty search
+PASS AXPress Clear Filters
+PASS recover both accounts
+PASS AXPress Hide account details
+PASS AX identity redaction
+PASS AXPress Show account details
+PASS used mode
+PASS heading
+PASS expired reading and retry
+Checks 40 failures 0
+real 7.67
+user 3.17
+sys 0.67

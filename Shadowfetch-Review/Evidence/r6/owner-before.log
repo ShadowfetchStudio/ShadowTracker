@@ -1,0 +1,57 @@
+Building for debugging...
+[Planning deferred tasks]
+[33 / 64]
+[34 / 65] ShadowTrackerCore
+[46 / 117]
+[53 / 117]
+[54 / 117]
+[59 / 117]
+[64 / 117]
+[68 / 117]
+[70 / 117]
+[71 / 117]
+[86 / 117] ShadowTrackerCore
+[87 / 117] ShadowTrackerCore
+[99 / 118] ShadowTrackerCore
+[103 / 119] ShadowTracker-product
+[121 / 165]
+[126 / 183]
+[131 / 183]
+[134 / 183]
+[135 / 183]
+[138 / 183]
+[139 / 183]
+[142 / 183]
+[154 / 183] ShadowTrackerTests-product
+[155 / 183] ShadowTrackerTests-product
+[160 / 183] ShadowTrackerTests-product
+[162 / 183] ShadowTrackerTests-product
+[166 / 183]
+[178 / 183] ShadowTracker-product
+[179 / 183] ShadowTracker-product
+[181 / 183] ShadowTracker-product
+Build complete! (12.21 sec)
+Test Suite 'Selected tests' started at 2026-12-27 12:12:20.084.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 12:12:20.084.
+Test Suite 'ReadingRecoveryTests' started at 2026-12-27 12:12:20.084.
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testEmailCaseChangeKeepsTaggedHistoryOnLegacyReconnectAndReload]' started.
+<workspace>/scratch/shadowtracker-1615/round6/export/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:534: error: -[ShadowTrackerTests.ReadingRecoveryTests testEmailCaseChangeKeepsTaggedHistoryOnLegacyReconnectAndReload] : XCTAssertEqual failed: ("Optional([42.0])") is not equal to ("Optional([11.0, 42.0])")
+<workspace>/scratch/shadowtracker-1615/round6/export/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:536: error: -[ShadowTrackerTests.ReadingRecoveryTests testEmailCaseChangeKeepsTaggedHistoryOnLegacyReconnectAndReload] : XCTAssertEqual failed: ("Optional([42.0])") is not equal to ("Optional([11.0, 42.0])")
+<workspace>/scratch/shadowtracker-1615/round6/export/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:539: error: -[ShadowTrackerTests.ReadingRecoveryTests testEmailCaseChangeKeepsTaggedHistoryOnLegacyReconnectAndReload] : XCTAssertEqual failed: ("Optional([42.0])") is not equal to ("Optional([11.0, 42.0])")
+<workspace>/scratch/shadowtracker-1615/round6/export/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:539: error: -[ShadowTrackerTests.ReadingRecoveryTests testEmailCaseChangeKeepsTaggedHistoryOnLegacyReconnectAndReload] : XCTAssertEqual failed: ("Optional([42.0])") is not equal to ("Optional([11.0, 42.0])")
+<workspace>/scratch/shadowtracker-1615/round6/export/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:534: error: -[ShadowTrackerTests.ReadingRecoveryTests testEmailCaseChangeKeepsTaggedHistoryOnLegacyReconnectAndReload] : XCTAssertEqual failed: ("Optional([42.0])") is not equal to ("Optional([11.0, 42.0])")
+<workspace>/scratch/shadowtracker-1615/round6/export/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:536: error: -[ShadowTrackerTests.ReadingRecoveryTests testEmailCaseChangeKeepsTaggedHistoryOnLegacyReconnectAndReload] : XCTAssertEqual failed: ("Optional([42.0])") is not equal to ("Optional([11.0, 42.0])")
+<workspace>/scratch/shadowtracker-1615/round6/export/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:539: error: -[ShadowTrackerTests.ReadingRecoveryTests testEmailCaseChangeKeepsTaggedHistoryOnLegacyReconnectAndReload] : XCTAssertEqual failed: ("Optional([42.0])") is not equal to ("Optional([11.0, 42.0])")
+<workspace>/scratch/shadowtracker-1615/round6/export/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:539: error: -[ShadowTrackerTests.ReadingRecoveryTests testEmailCaseChangeKeepsTaggedHistoryOnLegacyReconnectAndReload] : XCTAssertEqual failed: ("Optional([42.0])") is not equal to ("Optional([11.0, 42.0])")
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testEmailCaseChangeKeepsTaggedHistoryOnLegacyReconnectAndReload]' failed (0.334 seconds).
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testOwnerMatchingPreservesEmailCaseVariantsButRequiresExactOpaqueIDAndSelector]' started.
+<workspace>/scratch/shadowtracker-1615/round6/export/Tests/ShadowTrackerTests/ReadingRecoveryTests.swift:567: error: -[ShadowTrackerTests.ReadingRecoveryTests testOwnerMatchingPreservesEmailCaseVariantsButRequiresExactOpaqueIDAndSelector] : XCTAssertEqual failed: ("[]") is not equal to ("[11.0]")
+Test Case '-[ShadowTrackerTests.ReadingRecoveryTests testOwnerMatchingPreservesEmailCaseVariantsButRequiresExactOpaqueIDAndSelector]' failed (0.010 seconds).
+Test Suite 'ReadingRecoveryTests' failed at 2026-12-27 12:12:20.428.
+	 Executed 2 tests, with 9 failures (0 unexpected) in 0.344 (0.344) seconds
+Test Suite 'ShadowTrackerTests.xctest' failed at 2026-12-27 12:12:20.428.
+	 Executed 2 tests, with 9 failures (0 unexpected) in 0.344 (0.344) seconds
+Test Suite 'Selected tests' failed at 2026-12-27 12:12:20.428.
+	 Executed 2 tests, with 9 failures (0 unexpected) in 0.344 (0.345) seconds
+Note: Some test targets reported failures:
+  - ShadowTrackerTests (XCTest)

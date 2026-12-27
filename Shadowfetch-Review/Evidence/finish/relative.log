@@ -1,0 +1,12 @@
+Building ShadowTracker (release)...
+Building for production...
+[1 / 1]
+Build complete! (0.50 sec)
+<workspace>/scratch/shadowtracker-1615/finish/relative/.shadowtracker.Q0wEviYz/ShadowTracker.app/Contents/Info.plist: OK
+<workspace>/scratch/shadowtracker-1615/finish/relative/.shadowtracker.Q0wEviYz/ShadowTracker.app: replacing existing signature
+<workspace>/scratch/shadowtracker-1615/finish/relative/.shadowtracker.Q0wEviYz/ShadowTracker.app: valid on disk
+<workspace>/scratch/shadowtracker-1615/finish/relative/.shadowtracker.Q0wEviYz/ShadowTracker.app: satisfies its Designated Requirement
+Built local ad hoc macOS app bundle: <workspace>/scratch/shadowtracker-1615/finish/relative/ShadowTracker.app
+scratch/shadowtracker-1615/finish/relative/ShadowTracker.app: valid on disk
+scratch/shadowtracker-1615/finish/relative/ShadowTracker.app: satisfies its Designated Requirement
+Relative path resolved at invoking directory and verified. No nested output in project.
