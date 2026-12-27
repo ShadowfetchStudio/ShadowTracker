@@ -391,8 +391,8 @@ public final class UsageMonitorEngine: ObservableObject {
     }
 
     // Failed probes replace the snapshot but do not invalidate the last
-    // confirmed observation. Compare at capture time so expiry of one of
-    // several quota windows does not reject the others.
+    // confirmed observation. A different window can become primary when
+    // a shorter limit resets before the first read or between checks.
     private func inconsistentReading(_ item: UsageSnapshot, for profile: AccountProfile,
                                      latest: UsageSample?) -> UsageSnapshot? {
         guard item.state == .ok else { return nil }
@@ -403,13 +403,24 @@ public final class UsageMonitorEngine: ObservableObject {
            held.timestamp > (known?.timestamp ?? .distantPast), ownsSeries(held, for: profile) {
             known = held
         }
-        guard let known, known.timestamp >= item.fetchedAt,
-              let window = item.currentWindow(now: item.fetchedAt),
-              // Legacy caches rounded captures to whole seconds.
-              known.timestamp.timeIntervalSince(item.fetchedAt) >= 1 ||
-                known.primaryUsedPercent != window.usedPercent else { return nil }
+        guard let known, known.timestamp >= item.fetchedAt else { return nil }
+        let now = Date()
+        guard let window = item.currentWindow(now: now) else { return nil }
+        // A legacy cache may round a capture down to the whole second.
+        if known.timestamp.timeIntervalSince(item.fetchedAt) < 1 {
+            let used = known.primaryUsedPercent
+            if used == window.usedPercent { return nil }
+            // The trend can still describe the higher, now expired window.
+            if used > window.usedPercent, item.windows.contains(where: {
+                $0.usedPercent == used && !$0.isCurrent(now: now)
+            }) { return nil }
+        }
         var waiting = item
-        waiting.state = .localOnly(reason: "Waiting for a newer usage reading. Refresh after the next update.")
+        // A conflict says nothing about the user's subscription. Only the
+        // provider may report an inactive plan.
+        waiting.state = item.provider == .claude
+            ? .localOnly(reason: "Use Claude Code, then refresh to see a newer reading.")
+            : .error(message: "Usage readings disagree. Refresh to check again.")
         waiting.windows = []
         waiting.credits = nil
         return waiting
@@ -663,10 +674,11 @@ public final class UsageMonitorEngine: ObservableObject {
         snapshot.retryAfter = result.retryAfter
         if let checkedAt { snapshot.checkedAt = checkedAt }
         checkedSources[id] = sourceFingerprint(for: current)
-        if snapshot.hasCurrentUsage(), !replacedSources.contains(id) { legacySnapshots[id] = nil }
+        let usable = snapshot.hasCurrentUsage()
+        if usable, !replacedSources.contains(id) { legacySnapshots[id] = nil }
         if checkedSources[id] != nil {
             let cachedEmail = snapshots[id]?.accountEmail
-            let observed = snapshot.hasCurrentUsage() ? snapshot.accountEmail ?? snapshot.accountSelector : nil
+            let observed = usable ? snapshot.accountEmail ?? snapshot.accountSelector : nil
             // A failed or mismatched first check must not lose a validated
             // email from an older cache that only stored the key in accounts.
             if let identity = observed ?? cachedEmail, canBind(identity, to: current),

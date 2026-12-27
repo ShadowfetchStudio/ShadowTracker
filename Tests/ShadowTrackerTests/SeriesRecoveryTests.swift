@@ -397,3 +397,87 @@ extension SeriesRecoveryTests {
         }
     }
 }
+
+extension SeriesRecoveryTests {
+    // A status export may be read after the fast limit has reset. A valid
+    // weekly window must remain available after a restart or a failed check.
+    func testWeeklyReadingSurvivesReopeningAnExportFirstReadAfterTheFastReset() async throws {
+        let fixture = try exportFixture()
+        let now = Int(Date().timeIntervalSince1970)
+        let data: [String: Any] = [
+            "captured_at": now - 120,
+            "rate_limits": [
+                "five_hour": ["used_percentage": 80, "resets_at": now - 60],
+                "seven_day": ["used_percentage": 32, "resets_at": now + 3600]
+            ]
+        ]
+        let file = fixture.root.appendingPathComponent(ClaudeProbe.usageFileName)
+        let export = try JSONSerialization.data(withJSONObject: data)
+        try export.write(to: file)
+        let initial = fixture.open()
+        await initial.refreshAll()
+        XCTAssertEqual(initial.menuBarSummary.label, "68%")
+        initial.stop()
+        for _ in 0..<2 {
+            let restored = fixture.open()
+            XCTAssertEqual(restored.menuBarSummary.label, "68%")
+            await restored.refreshAll()
+            XCTAssertEqual(restored.menuBarSummary.label, "68%")
+            try Data("invalid".utf8).write(to: file)
+            await restored.refreshAll()
+            XCTAssertNil(restored.menuBarSummary.label)
+            try export.write(to: file)
+            await restored.refreshAll()
+            XCTAssertEqual(restored.menuBarSummary.label, "68%")
+            try fixture.verify(restored, expected: [32], "weekly balance after reset")
+            restored.stop()
+        }
+    }
+}
+
+extension SeriesRecoveryTests {
+    func testInterruptedMuseCacheIsRetryableAndDoesNotImplyAnInactivePlan() throws {
+        let sources: [AuthSource] = [.webSession(keychainAccount: "websession-muse-\(UUID())"),
+                                     .cliProfile(executablePath: nil, environment: [:])]
+        for source in sources {
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            addTeardownBlock { try FileManager.default.removeItem(at: root) }
+            let row = AccountProfile(provider: .muse, label: "Power", authSource: source)
+            let profiles = ProfileStore(baseDirectory: root)
+            try profiles.saveProfiles([row])
+            let store = UsageHistoryStore(baseDirectory: root)
+            let now = Date()
+            var old = UsageSnapshot(accountID: row.id, provider: .muse, planName: "Power",
+                                    windows: [QuotaWindow(id: "day", title: "Day", usedPercent: 55)],
+                                    fetchedAt: now.addingTimeInterval(-60))
+            old.sourceFingerprint = source.readingFingerprint
+            var latest = UsageSample(timestamp: now, primaryUsedPercent: 91, paceZone: .critical)
+            latest.seriesSource = old.sourceFingerprint
+            if latest.seriesSource != nil { latest.seriesIdentity = row.readingIdentity }
+            XCTAssertTrue(store.saveCachedSnapshots([row.id: old]))
+            XCTAssertTrue(store.saveHistory([row.id: [latest]]))
+            for _ in 0..<2 {
+                let engine = UsageMonitorEngine(profileStore: profiles, historyStore: store, probes: [:],
+                                               deleteToken: { _ in XCTFail("Unexpected credential operation"); return false })
+                let item = try XCTUnwrap(engine.dashboardReadings[row.id])
+                XCTAssertNil(item.currentWindow())
+                XCTAssertEqual(engine.history[row.id]?.last?.primaryUsedPercent, 91)
+                if case .error(let reason) = item.state {
+                    XCTAssertTrue(reason.contains("Refresh"))
+                } else {
+                    XCTFail("Missing a retryable warning for an interrupted active plan")
+                }
+                engine.stop()
+            }
+        }
+    }
+
+    func testMissingClaudeExportPointsToHelperAndFolder() async throws {
+        let fixture = try exportFixture()
+        let item = await ClaudeProbe().fetchUsage(for: fixture.profile)
+        let reason = try XCTUnwrap(item.state.statusMessage)
+        XCTAssertTrue(reason.contains("helper") && reason.contains("folder"))
+        XCTAssertFalse(reason.contains(fixture.root.path))
+        XCTAssertLessThan(reason.count, 60)
+    }
+}

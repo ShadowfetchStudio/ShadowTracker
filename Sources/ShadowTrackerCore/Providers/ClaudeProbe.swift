@@ -27,7 +27,7 @@ public struct ClaudeProbe: ProviderProbe {
 
         guard !Task.isCancelled, directory.hasPrefix("/"),
               let data = Self.readExport(in: directory) else {
-            return unavailable("Set up the Claude Code status line helper, then use Claude Code and refresh. Check the folder in Edit Account.")
+            return unavailable("Check the Claude Code helper and folder.")
         }
         guard let snapshot = Self.parseStatusLine(data: data, accountID: profile.id) else {
             return unavailable("No valid usage windows yet. Use Claude Code and refresh after a response.")

@@ -174,7 +174,9 @@ struct AccountCardView: View {
         case .ok:
             if let label = lastReadingLabel(for: reading) { notice(label, login: false) }
         case .authRequired(let message):
-            notice(settings.privateDashboard ? "Sign-in required." : message, login: true)
+            let privateMessage = profile.provider == .claude ? "Check the Claude Code helper and folder." :
+                (profile.provider.usesLocalUsage ? "Check the account setup." : "Sign-in required.")
+            notice(settings.privateDashboard ? privateMessage : message, login: true)
         case .localOnly:
             notice(reading.localUsageMessage, login: false)
         case .error(let message):
