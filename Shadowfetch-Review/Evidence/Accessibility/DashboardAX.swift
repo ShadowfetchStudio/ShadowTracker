@@ -125,6 +125,16 @@ import SwiftUI
                 context: nil, characters: key, charactersIgnoringModifiers: key, isARepeat: false, keyCode: code)!
             check(window.performKeyEquivalent(with: event) && events == before + [callback], "window Cmd-" + key + " → " + callback)
         }
+        func findShortcut(available: Bool) {
+            let before = events
+            let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.command, .option],
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                context: nil, characters: "l", charactersIgnoringModifiers: "l", isARepeat: false, keyCode: 37)!
+            let handled = window.performKeyEquivalent(with: event)
+            settle()
+            check(handled == available && events == before + (available ? ["find"] : []),
+                  "Option-Cmd-L availability \(available) and discovery callback")
+        }
         func search(_ query: String) {
             let input = nodes().first { $0.role == "AXTextField" && $0.placeholder == "Find an account" }?.object
             guard let field = (input as? NSCell)?.controlView as? NSTextField ?? input as? NSTextField,
@@ -142,11 +152,13 @@ import SwiftUI
         case "welcome":
             press("Add Account…", callback: "add")
             press("Find Local Accounts…", callback: "find")
+            findShortcut(available: true)
             command("n", 45, callback: "add")
             command(",", 43, callback: "settings")
             command("q", 12, callback: "quit")
             press("Explore with Sample Data")
             check(engine.isDemoMode && engine.displayedProfiles.count == 6, "sample mode")
+            findShortcut(available: false)
             press("Exit Preview")
             check(!engine.isDemoMode && item("Add Account…") != nil, "return to welcome")
         case "paused":
@@ -160,6 +172,7 @@ import SwiftUI
             check(item("Weekly") == nil && item("5-Hour Session") == nil && engine.menuBarSummary.label == nil,
                   "unpaired readings cannot claim a current quota")
         case "compare":
+            findShortcut(available: true)
             check(item("Filter by provider")?.role == "AXPopUpButton" && item("Filter by provider")?.value == "All providers", "provider picker")
             check(item("Refresh all accounts")?.role == "AXButton", "refresh label")
             check(item("Tightest quota, Bay · 5-Hour Session, 9% left") != nil, "tightest quota")

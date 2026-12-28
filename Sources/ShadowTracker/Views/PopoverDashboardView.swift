@@ -245,6 +245,8 @@ struct PopoverDashboardView: View {
                     Button("Add Account…", action: onAddAccount)
                         .buttonStyle(.borderedProminent).keyboardShortcut("n")
                     Button("Find Local Accounts…", action: onFindAccounts)
+                        .keyboardShortcut("l", modifiers: [.command, .option])
+                        .help("Find local accounts (⌥⌘L)")
                 }
                 Text("Only accounts you choose will be checked.")
                     .font(.callout).foregroundStyle(.primary.opacity(0.88))
@@ -263,6 +265,8 @@ struct PopoverDashboardView: View {
                 .keyboardShortcut(",")
             if !engine.isDemoMode && !profiles.isEmpty {
                 Button("Find Accounts…", action: onFindAccounts)
+                    .keyboardShortcut("l", modifiers: [.command, .option])
+                    .help("Find local accounts (⌥⌘L)")
             }
             Spacer()
             Button("Quit", action: onQuit).keyboardShortcut("q")

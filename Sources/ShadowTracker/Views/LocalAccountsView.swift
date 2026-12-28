@@ -65,7 +65,10 @@ struct LocalAccountsView: View {
             }
             if let failure { Text(failure).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true) }
             HStack {
-                Button("Scan Again") { scan += 1 }.disabled(scanning || engine.isDemoMode)
+                Button("Scan Again") { scan += 1 }
+                    .keyboardShortcut("r")
+                    .help("Scan again (⌘R)")
+                    .disabled(scanning || engine.isDemoMode)
                 Spacer()
                 Button("Cancel", action: onCancel).keyboardShortcut(.cancelAction)
                 if !scanning && candidates.isEmpty {

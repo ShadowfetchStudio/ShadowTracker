@@ -43,6 +43,15 @@ import SwiftUI
         NSApp.accessibilitySetValue(true, forAttribute: .init(rawValue: "AXEnhancedUserInterface"))
         print(ProcessInfo.processInfo.operatingSystemVersionString)
         try gauge()
+        let menu = DetachedMenu(try fixture([], usage: []))
+        let title = "Find Local Accounts…"
+        let action = menu.makeMenu().item(withTitle: title)
+        check(action?.keyEquivalent == "l" && action?.keyEquivalentModifierMask == [.command, .option]
+              && action?.action == #selector(DetachedMenu.menuScan) && action?.target === menu,
+              "status menu assigns Option-Cmd-L to local discovery")
+        menu.engine.settings.setPreview(true)
+        check(menu.engine.isDemoMode && menu.makeMenu().item(withTitle: title) == nil, "preview omits discovery in status menu")
+        menu.engine.settings.setPreview(false)
         try settings()
         try waitInSettings()
         precondition(!NSApp.windows.contains(where: \.isVisible))
@@ -99,8 +108,10 @@ import SwiftUI
             settle()
             return ok
         }
-        func key(_ key: String, code: UInt16, command: Bool) -> Bool {
-            let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: command ? .command : [],
+        func key(_ key: String, code: UInt16, command: Bool, option: Bool = false) -> Bool {
+            var flags: NSEvent.ModifierFlags = command ? .command : []
+            if option { flags.insert(.option) }
+            let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags,
                 timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
                 context: nil, characters: key, charactersIgnoringModifiers: key, isARepeat: false, keyCode: code)!
             let handled = window.performKeyEquivalent(with: event)
@@ -181,8 +192,9 @@ import SwiftUI
         let accounts = (0...1).map { AccountProfile(provider: .codex, label: "Studio", sortOrder: $0) }
         let model = try fixture(accounts, usage: [0, 100])
         var edits: [UUID?] = []
+        var finds = 0
         let panel = Offscreen(SettingsView(engine: model, onSignInAccount: { _ in fatalError() },
-                                          onEdit: { edits.append($0?.id) }, onFind: { fatalError() }, tab: .accounts))
+                                          onEdit: { edits.append($0?.id) }, onFind: { finds += 1 }, tab: .accounts))
         defer { panel.window.close() }
         func row(_ i: Int) -> [Node] {
             guard let table = findTable(panel.host), table.numberOfRows > i,
@@ -196,6 +208,13 @@ import SwiftUI
             return ok
         }
         panel.dump("accounts")
+        check(panel.nodes.contains { $0.value.contains("Move Up or Move Down") }, "keyboard reorder guidance")
+        let plain = panel.key("f", code: 3, command: true)
+        check(!plain && finds == 0, "Cmd-F alone does not start discovery")
+        check(!panel.key("l", code: 37, command: true) && finds == 0, "Cmd-L alone does not start discovery")
+        let modified = panel.key("l", code: 37, command: true, option: true)
+        check(modified && finds == 1 && edits.isEmpty,
+              "Option-Cmd-L starts only discovery in Accounts")
         for i in 0...1 {
             let items = row(i)
             for item in items { print(item.summary) }

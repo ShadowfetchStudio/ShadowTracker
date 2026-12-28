@@ -127,6 +127,8 @@ struct SettingsView: View {
                     Text("Accounts (\(engine.profiles.count))").font(.headline)
                     Spacer()
                     Button("Find Local Accounts…", action: onFind)
+                        .keyboardShortcut("l", modifiers: [.command, .option])
+                        .help("Find local accounts (⌥⌘L)")
                     Button("Add Account…") { onEdit(nil) }.buttonStyle(.borderedProminent).keyboardShortcut("n")
                 }
                 .padding(.horizontal, 18).padding(.vertical, 12)
@@ -142,7 +144,7 @@ struct SettingsView: View {
                         .onMove { engine.moveProfiles(from: $0, to: $1) }
                     }
                     .listStyle(.inset(alternatesRowBackgrounds: true))
-                    Text("Drag accounts to reorder them. Choose Custom Order in Display to use this order in the menu.")
+                    Text("Drag accounts or choose Move Up or Move Down in More actions. Select Custom Order in Display to use this order in the menu.")
                         .font(.caption).foregroundStyle(.primary.opacity(0.88)).padding(10)
                 }
             }

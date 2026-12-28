@@ -224,10 +224,11 @@ struct AccountCardView: View {
                 }.font(.caption).foregroundStyle(.primary)
                 Text("Highest used percentage across windows · \(first.timestamp.formatted(date: .abbreviated, time: .shortened)) to \(latest.timestamp.formatted(date: .abbreviated, time: .shortened))")
                     .font(.caption).fixedSize(horizontal: false, vertical: true)
-                let gaps = max(0, samples.contiguousReadings.count - 1)
+                let segments = samples.contiguousReadings
+                let gaps = max(0, segments.count - 1)
                 let coverage = gaps == 0 ? "No gaps" : "\(gaps) gap\(gaps == 1 ? "" : "s") in readings"
                 if gaps > 0 { Text(coverage) }
-                SparklineView(samples: samples, tint: accent, now: now)
+                SparklineView(segments: segments, tint: accent, now: now)
                     .accessibilityElement(children: .ignore)
                     .accessibilityAddTraits(.isStaticText)
                     .accessibilityLabel("Highest usage trend")

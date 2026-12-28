@@ -71,6 +71,23 @@ detached = '''
         return statusItem.button!
     }
 ''' + render + '\n}\n'
+menu = between(status.read_text(), '        let menu = NSMenu()', '        statusItem.menu = menu')
+detached += '''
+@MainActor final class DetachedMenu: NSObject {
+    let engine: UsageMonitorEngine
+    init(_ engine: UsageMonitorEngine) { self.engine = engine }
+    @objc func exitPreview() {}
+    @objc func menuRefresh() {}
+    @objc func menuScan() {}
+    @objc func menuAddAccount() {}
+    @objc func menuOpenSettings() {}
+    @objc func menuQuit() {}
+    func makeMenu() -> NSMenu {
+''' + menu + '''
+        return menu
+    }
+}
+'''
 notice = dashboard.read_text().split('struct StorageNotice: View {')
 assert len(notice) == 2
 generated = '// GENERATED, OFFSCREEN TEST ONLY\nimport AppKit\n' + source + login_stub + intent + detached + 'struct StorageNotice: View {' + notice[1]

@@ -3,13 +3,13 @@ import SwiftUI
 
 /// A fixed 48-hour scale. Blanks represent intervals without a reading.
 struct SparklineView: View {
-    let samples: [UsageSample]
+    let segments: [[UsageSample]]
     let tint: Color
     let now: Date
 
     var body: some View {
         Canvas { context, size in
-            for segment in samples.contiguousReadings {
+            for segment in segments {
                 var line = Path()
                 for (index, sample) in segment.enumerated() {
                     let x = 2 + sample.positionInHistory(now: now) * max(0, size.width - 4)

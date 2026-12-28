@@ -237,7 +237,9 @@ final class StatusBarController: NSObject, NSPopoverDelegate, NSWindowDelegate {
             menu.addItem(withTitle: "Exit Preview", action: #selector(exitPreview), keyEquivalent: "").target = self
         } else {
             menu.addItem(withTitle: "Refresh Now", action: #selector(menuRefresh), keyEquivalent: "r").target = self
-            menu.addItem(withTitle: "Find Local Accounts…", action: #selector(menuScan), keyEquivalent: "").target = self
+            let find = menu.addItem(withTitle: "Find Local Accounts…", action: #selector(menuScan), keyEquivalent: "l")
+            find.keyEquivalentModifierMask = [.command, .option]
+            find.target = self
             menu.addItem(withTitle: "Add Account…", action: #selector(menuAddAccount), keyEquivalent: "n").target = self
         }
         menu.addItem(.separator())

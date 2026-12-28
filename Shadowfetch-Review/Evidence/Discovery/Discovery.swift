@@ -116,6 +116,13 @@ private final class Scanner: @unchecked Sendable {
             print(result ? "AXPress" : "WARN AXPress returned false for", label)
             settle()
         }
+        func retryShortcut() {
+            let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command,
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                context: nil, characters: "r", charactersIgnoringModifiers: "r", isARepeat: false, keyCode: 15)!
+            _ = window.performKeyEquivalent(with: event)
+            settle()
+        }
         let blue = "Blue, Auto-detected", gold = "Gold, Auto-detected"
         print(ProcessInfo.processInfo.operatingSystemVersionString)
         settle()
@@ -131,7 +138,10 @@ private final class Scanner: @unchecked Sendable {
         check(item("Add Selected (2)")?.enabled == true, "second selection raises count to two")
         press(gold)
         check(item("Add Selected (1)")?.enabled == true && item(gold)?.value == "0", "deselecting lowers count")
-        press("Scan Again")
+        retryShortcut()
+        check(scanner.count == 2 && imports == 0, "Cmd-R retries the partial scan exactly once")
+        retryShortcut()
+        check(scanner.count == 2 && imports == 0, "Cmd-R cannot repeat a held scan")
         dump("held rescan")
         check(scanner.count == 2 && item("Scan Again")?.enabled == false && item("Add Selected")?.enabled == false,
               "rescan disables repeat scan and import while held")
@@ -159,7 +169,7 @@ private final class Scanner: @unchecked Sendable {
         dump("simulated folder denial")
         check(scanner.count == 6 && contains("Check folder access") && item("Scan Again")?.enabled == true,
               "folder failure offers recovery and retry")
-        press("Scan Again")
+        retryShortcut()
         check(scanner.count == 7 && item(blue)?.value == "0" && !contains("Check folder access"),
               "next successful scan resets error and selections")
         check(engine.profiles.isEmpty && store.loadProfiles().isEmpty && imports == 0, "scans and selection never enroll profiles")
