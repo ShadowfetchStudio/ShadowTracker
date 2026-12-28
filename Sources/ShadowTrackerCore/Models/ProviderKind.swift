@@ -55,7 +55,7 @@ public enum ProviderKind: String, CaseIterable, Codable, Sendable, Identifiable 
         switch self {
         case .codex: return "Directory containing auth.json (e.g. ~/.codex or ~/.codex-work)"
         case .claude: return "Folder containing shadowtracker-usage.json from the Claude Code status line"
-        case .antigravity: return "Path to credentials.json, account email, or macOS Keychain"
+        case .antigravity: return "Choose a folder containing credentials.json for one account. For multiple accounts, choose Antigravity Cockpit."
         case .grok: return "Directory containing auth.json (e.g. ~/.grok or ~/.grok-work)"
         case .muse: return "CLI profile home directory for `muse usage --json`"
         }

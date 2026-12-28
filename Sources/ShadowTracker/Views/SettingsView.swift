@@ -222,7 +222,7 @@ struct SettingsView: View {
             guard reading.hasCurrentUsage() else { return "Out of date" }
             return profile.isPinnedToMenuBar ? "Pinned" : "Tracking"
         case .localOnly: return profile.provider == .muse ? "Inactive plan" : "Local only"
-        case .authRequired: return profile.provider.usesLocalUsage ? "Check setup" : "Sign in"
+        case .authRequired: return profile.repairsInEditor ? "Check setup" : "Sign in"
         case .error: return reading.retryAfter != nil ? "Retry in dashboard" : "Check failed"
         }
     }

@@ -267,7 +267,7 @@ struct AddEditAccountSheet: View {
             guard Self.statusLineURL != nil else {
                 return "Already exporting usage from Claude Code? Choose the folder containing \(ClaudeProbe.usageFileName). ShadowTracker reads only that file."
             }
-            return "Copy the helper command into Claude Code’s statusLine.command setting. Keep a copy of your previous command. Start a session to generate shadowtracker-usage.json in this folder. ShadowTracker reads only that file."
+            return "Save your previous Claude Code status line. Set statusLine.type to command and paste the copied command into statusLine.command. A response with usage limits creates shadowtracker-usage.json in this folder. ShadowTracker reads only that file."
         }
         switch draft.source {
         case .browser:

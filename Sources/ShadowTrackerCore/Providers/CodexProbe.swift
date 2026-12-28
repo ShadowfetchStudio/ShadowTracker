@@ -11,7 +11,9 @@ public struct CodexProbe: ProviderProbe {
             return UsageSnapshot(
                 accountID: profile.id,
                 provider: .codex,
-                state: .authRequired(message: "Click Sign In to authenticate your Codex account via your browser."),
+                state: .authRequired(message: profile.repairsInEditor
+                    ? "Choose Edit Connection to check your profile or update your token."
+                    : "Click Sign In to authenticate your Codex account via your browser."),
                 sourceLabel: "Not Connected"
             )
         }

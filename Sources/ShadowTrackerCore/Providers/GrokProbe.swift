@@ -15,7 +15,9 @@ public struct GrokProbe: ProviderProbe {
             return UsageSnapshot(
                 accountID: profile.id,
                 provider: .grok,
-                state: .authRequired(message: "Click Sign In to authenticate Grok via your browser."),
+                state: .authRequired(message: profile.repairsInEditor
+                    ? "Choose Edit Connection to check your profile or update your token."
+                    : "Click Sign In to authenticate Grok via your browser."),
                 sourceLabel: "Not Connected"
             )
         }

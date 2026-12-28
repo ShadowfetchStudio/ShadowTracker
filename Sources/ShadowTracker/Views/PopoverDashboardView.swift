@@ -79,6 +79,7 @@ struct PopoverDashboardView: View {
                 } label: {
                     Label(engine.settings.privateDashboard ? "Show account details" : "Hide account details",
                           systemImage: engine.settings.privateDashboard ? "eye.slash.fill" : "eye")
+                        .frame(minWidth: 24, minHeight: 24)
                 }
                 .help("Hide or show identifying details on the dashboard")
                 Button(action: onAddAccount) { Label("Add Account", systemImage: "plus").frame(minWidth: 24, minHeight: 24) }

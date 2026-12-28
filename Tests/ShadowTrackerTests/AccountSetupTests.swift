@@ -3,6 +3,24 @@ import XCTest
 @testable import ShadowTrackerCore
 
 final class AccountSetupTests: XCTestCase {
+    func testRepairActionMatchesConnection() {
+        for provider in [ProviderKind.codex, .muse, .grok] {
+            var row = AccountProfile(provider: provider, label: "Work", authSource: .webSession(keychainAccount: "test"))
+            XCTAssertFalse(row.repairsInEditor)
+            row.authSource = .customDirectory(path: "/fixture")
+            XCTAssertTrue(row.repairsInEditor)
+            row.authSource = .manualToken(keychainAccount: "test")
+            XCTAssertTrue(row.repairsInEditor)
+        }
+        for source in [AuthSource.multiAccountFile(path: "/fixture", accountKey: "work"),
+                       .customDirectory(path: "/fixture"), .cliProfile(executablePath: nil, environment: [:])] {
+            XCTAssertTrue(AccountProfile(provider: .muse, label: "Work", authSource: source).repairsInEditor)
+        }
+        for provider in [ProviderKind.claude, .antigravity] {
+            XCTAssertTrue(AccountProfile(provider: provider, label: "Local").repairsInEditor)
+        }
+    }
+
     func testFirstAccountAndProviderChanges() {
         let first = AccountSetupDraft(profiles: [])
         XCTAssertEqual(first.label, "Codex")

@@ -102,6 +102,16 @@ public struct AccountProfile: Identifiable, Codable, Hashable, Sendable {
 }
 
 extension AccountProfile {
+    /// The primary repair action should preserve the selected connection method.
+    public var repairsInEditor: Bool {
+        if provider.usesLocalUsage { return true }
+        switch authSource {
+        case .manualToken: return true
+        case .webSession: return false
+        default: return true
+        }
+    }
+
     // A provider or signed-in user may change without changing the folder.
     // Keep this separate from the path marker so a missing cache does not
     // make another user's trend look like a match.

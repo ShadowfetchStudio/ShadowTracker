@@ -49,7 +49,7 @@ struct AccountCardView: View {
             (snapshot?.windows.isEmpty == false && displayedCredits != nil)
     }
     private var pinned: Bool { profile.isPinnedToMenuBar }
-    private var reconnectTitle: String { profile.provider.usesLocalUsage ? "Edit Connection" : "Sign In" }
+    private var reconnectTitle: String { profile.repairsInEditor ? "Edit Connection" : "Sign In" }
 
     var body: some View {
         RetryAvailability(deadline: snapshot?.retryAfter, now: now) { deadline in
@@ -175,7 +175,7 @@ struct AccountCardView: View {
             if let label = lastReadingLabel(for: reading) { notice(label, login: false) }
         case .authRequired(let message):
             let privateMessage = profile.provider == .claude ? "Check the Claude Code helper and folder." :
-                (profile.provider.usesLocalUsage ? "Check the account setup." : "Sign-in required.")
+                (profile.repairsInEditor ? "Check the account setup." : "Sign-in required.")
             notice(settings.privateDashboard ? privateMessage : message, login: true)
         case .localOnly:
             notice(reading.localUsageMessage, login: false)
@@ -193,7 +193,7 @@ struct AccountCardView: View {
             Text(message).font(.callout).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             if login {
-                Button(reconnectTitle, action: onSignIn).accessibilityLabel("\(reconnectTitle) for \(row.title)")
+                Button(reconnectTitle, action: profile.repairsInEditor ? onEdit : onSignIn).accessibilityLabel("\(reconnectTitle) for \(row.title)")
             } else {
                 refreshButton("Retry").disabled(waiting)
             }
