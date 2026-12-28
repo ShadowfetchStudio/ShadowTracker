@@ -1,0 +1,43 @@
+https://github.com/ShadowfetchStudio/ShadowTracker/releases/tag/v1.4.0-preview.1
+2026-12-28T23:30:03Z
+prerelease = true, draft = false
+Latest stable https://github.com/ShadowfetchStudio/ShadowTracker/releases/tag/v1.3.0
+Tag, clone, source ZIP, release target ff79d29c860235024de43ae7abd9fee32e1e7fca
+Git fsck --full passed on fresh anonymous clone, 53 reachable commits
+1736 files compared byte for byte across source asset, extraction and git clone
+
+sha256:4c4cd7a9d430c8bb6b35bea186dfedb10c8d81058a3ac7436743b22d29de219f SHA256SUMS 191 bytes
+sha256:69db9c92f930e5b686e0e2bd709f08917851921d28e6cb846d85a8ce230c773a ShadowTracker-1.4.0-7-source.zip 19892385 bytes
+sha256:7db599e035ebdb08b96a17ec068d2329c8742c8755f98f8d4d4d20ff5b5d4216 ShadowTracker-1.4.0-7.zip 2881330 bytes
+
+Public app verified with codesign (strict Developer ID requirement), xcrun stapler validate and spctl (Notarized Developer ID).
+Local rebuilds use ad hoc signatures, no Developer ID key.
+
+## public
+Checked ShadowTracker 1.4.0 build 7
+4d845393a38fbe422d4bf6da00e846d88782ed8e08c7307131f1bf8340299beb  WORK/public/install/ShadowTracker.app/Contents/MacOS/ShadowTracker
+Both default stores and home resolve to the disposable root
+Verified absent app support folder
+run 1 ready ms 193.10200000109035 graceful true exit 0 unchanged profiles true no usage files true
+
+## clone
+Executed 243 tests, with 0 failures (0 unexpected) in 11.146 (11.158) seconds
+swift test -c release  50.41s user 4.99s system 138% cpu 39.994 total
+Built local ad hoc macOS app bundle: WORK/recovery/ShadowTracker/dist/ShadowTracker.app
+bash Scripts/build-app.sh  26.99s user 1.92s system 115% cpu 25.121 total
+Checked ShadowTracker 1.4.0 build 7
+ab846dd79127aa8c4f62dd16486769cf04e1f3cdecf0ac2d7a9510f2a715c066  WORK/recovery/ShadowTracker/dist/ShadowTracker.app/Contents/MacOS/ShadowTracker
+Both default stores and home resolve to the disposable root
+Verified absent app support folder
+run 1 ready ms 162.34850000000733 graceful true exit 0 unchanged profiles true no usage files true
+
+## zip
+Executed 243 tests, with 0 failures (0 unexpected) in 8.757 (8.770) seconds
+swift test  46.81s user 8.62s system 234% cpu 23.627 total
+Built local ad hoc macOS app bundle: WORK/public/source/ShadowTracker-1.4.0-7/dist/ShadowTracker.app
+bash Scripts/build-app.sh  32.25s user 2.90s system 129% cpu 27.069 total
+Checked ShadowTracker 1.4.0 build 7
+706749155fb20d7965d63cecc6fa0d9d3e3e4defc76bd87530f466eaa5ee3faf  WORK/public/source/ShadowTracker-1.4.0-7/dist/ShadowTracker.app/Contents/MacOS/ShadowTracker
+Both default stores and home resolve to the disposable root
+Verified absent app support folder
+run 1 ready ms 136.5932500011695 graceful true exit 0 unchanged profiles true no usage files true

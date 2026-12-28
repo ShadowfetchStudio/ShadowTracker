@@ -10,6 +10,7 @@ Read the rules and unresolved issues before each production run. Only verified c
 | 2 | 2026-12-27 | 846fc64 | pending | pending | notary-profile ×1, privacy-action ×1, live-qualification ×1 | None verified | Check the endurance log for gaps, then require live account, VoiceOver, Keychain and fresh board evidence before publishing the draft. <!-- measured --> |
 | 3 | 2026-12-27 | cedd8ec | 76.72 | pending | legacy-attach ×1 | legacy-attach | Check disk-image protocol, mount identity, byte limit and separate device before creating any filler. Use diskutil image attach. <!-- measured --> |
 | 4 | 2026-12-28 | 6234add | 37.94 | pending | endurance-interruption ×1, launch-registration ×1 | None verified | Verify exit, completion marker and elapsed gaps for each endurance process separately. Never join interrupted runs. <!-- measured --> |
+| 5 | 2026-12-28 | 6278795 → ff79d29 | 65.115 | pending | pool-reset ×1, library-ready ×1, shortcut-binding ×2, view-pair ×1, rescan-extractor ×1, refspec-shell ×1 | pool-reset, library-ready, shortcut-binding, view-pair, rescan-extractor, refspec-shell | Before promoting a tag, recover from both public assets in new homes, compare the Git commit and latest stable API, then verify the exact build’s independent endurance receipt and live gates. <!-- measured --> |
 
 ## Bookmark evidence
 
@@ -256,6 +257,108 @@ Read the rules and unresolved issues before each production run. Only verified c
   "date": "2026-12-28",
   "version": "6234add",
   "build_test_seconds": 37.94,
+  "crucible": null
+}
+~~~
+
+</details>
+
+<details><summary>Run 5 · evolution · passed · 658.57 s</summary>
+
+~~~json
+{
+  "job": "evolution",
+  "profile": "arm64-mac27-build7",
+  "unit": "run",
+  "units": 1,
+  "seconds": 658.57,
+  "outcome": "passed",
+  "evidence": "Public testing preview only. Shadowfetch-Review/EVOLUTION-V2.md and Evidence/Preview7/recovery.log cover tag, 1,736 matching files, checksums and all three launches. Stable qualification incomplete.",
+  "issues": {
+    "pool-reset": {
+      "count": 1,
+      "kind": "rework",
+      "seconds": null,
+      "cause": "An expired low balance masked current readings and dictionary order determined ties.",
+      "change": "Prefer current, then tightest, then earliest known reset. Cache validated dates per response."
+    },
+    "library-ready": {
+      "count": 1,
+      "kind": "rework",
+      "seconds": null,
+      "cause": "Benchmark compilation raced the baseline build.",
+      "change": "Wait for a completed release library before linking."
+    },
+    "shortcut-binding": {
+      "count": 2,
+      "kind": "rework",
+      "seconds": null,
+      "cause": "Shift and key case either missed discovery or also accepted plain Command-F.",
+      "change": "Use Option-Command-L and test ordinary keys too."
+    },
+    "view-pair": {
+      "count": 1,
+      "kind": "rework",
+      "seconds": null,
+      "cause": "The view harness compiled during a two-file initializer change.",
+      "change": "Compile against a matched pair of chart consumer and producer."
+    },
+    "rescan-extractor": {
+      "count": 1,
+      "kind": "rework",
+      "seconds": null,
+      "cause": "The disabled modifier moved to a separate line.",
+      "change": "Limit extraction to the full button modifier chain."
+    },
+    "refspec-shell": {
+      "count": 1,
+      "kind": "rework",
+      "seconds": null,
+      "cause": "A zsh modifier changed an unbraced variable before a colon.",
+      "change": "Use explicit git fetch origin tag syntax and separately compare an anonymous clone."
+    }
+  },
+  "verified": {
+    "pool-reset": "Four red methods before, six of six green in four configurations plus both public rebuilds.",
+    "library-ready": "All sixteen paired comparisons completed with checks on both pool values and resets.",
+    "shortcut-binding": "Hosted dashboard and settings callbacks passed including preview exclusion and plain key controls.",
+    "view-pair": "All 28 renders generated and four local suite configurations passed.",
+    "rescan-extractor": "81 routing checks and three deliberately broken variants passed their expected outcomes.",
+    "refspec-shell": "Both resolved to ff79d29 and matched the downloadable archive."
+  },
+  "metrics": {
+    "xctest_cases": 243,
+    "local_configurations": 4,
+    "hosted_and_fixture_checks": 322,
+    "paired_shared_ms_before": 2.053027915,
+    "paired_shared_ms_after": 0.177651875,
+    "paired_unique_ms_before": 1.864686465,
+    "paired_unique_ms_after": 1.890983125,
+    "public_app_bytes": 2881330,
+    "public_source_bytes": 19892385,
+    "public_source_files": 1736,
+    "clean_clone_test_seconds": 39.994,
+    "clean_clone_package_seconds": 25.121,
+    "public_app_ready_ms": 193.102,
+    "removed_scratch_kib": 6497960
+  },
+  "quality": {
+    "Workflow efficiency": "partial | Three discovery button shortcuts work in hosted views. Human timing pending.",
+    "Usability": "partial | Recovery was repeated through three public paths. Real user journeys open.",
+    "Reliability": "partial | Four test configurations, six conflict observations and isolated rollback passed. Endurance running.",
+    "Performance": "partial | Shared reset parser time fell 91.35 percent. Unique resets measured 1.41 percent slower.",
+    "Visual craftsmanship": "partial | Inspected five of 28 local synthetic renders including both appearances.",
+    "Distinctive value": "partial | Two distinct shared model pools select current balances. No comparative live service test.",
+    "Accessibility": "partial | Hosted shortcut and rescan checks passed. Physical keyboard and VoiceOver pending.",
+    "Testing": "pass | 243 methods in four configurations and two fresh public source builds.",
+    "Security and data integrity": "partial | Signed download verified independently. Private login migration not exercised.",
+    "Distribution readiness": "pass | Authorized preview only. Public app and source verified. Latest stable remains 1.3.0."
+  },
+  "next": "Before promoting a tag, recover from both public assets in new homes, compare the Git commit and latest stable API, then verify the exact build’s independent endurance receipt and live gates.",
+  "run": 5,
+  "date": "2026-12-28",
+  "version": "6278795 → ff79d29",
+  "build_test_seconds": 65.115,
   "crucible": null
 }
 ~~~

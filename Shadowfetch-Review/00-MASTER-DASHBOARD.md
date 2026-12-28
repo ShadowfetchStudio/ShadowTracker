@@ -4,6 +4,8 @@
 
 [Build 7 evidence and recovery](EVOLUTION-V2.md) supersedes the publication instructions for older candidates. The owner authorized a public prerelease at `v1.4.0-preview.1` while **1.3.0 (4) remains stable**. Retain the older build 6 draft separately. Do not promote either version to stable on the strength of synthetic or same-host checks. The replacement endurance run uses the older core. Require build-specific endurance, provider and Keychain checks, physical keyboard and VoiceOver, energy, OS and clean-machine verification and a fresh board decision. General release remains **VERIFICATION INCOMPLETE**.
 
+[Public download and recovery](Evidence/Preview7/recovery.log) passed for the signed app, fresh Git clone and separate source ZIP at ff79d29. All 243 tests passed in each local configuration and both public source rebuilds. GitHub still lists 1.3.0 as latest stable.
+
 ## Historical record
 
 ## 1.4.0 (6) · VERIFICATION INCOMPLETE

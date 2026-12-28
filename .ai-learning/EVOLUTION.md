@@ -42,3 +42,9 @@ The first shortcut attempt failed with lowercase Shift-Command-F. Uppercase F al
 The routing test extractor required the scan button and disabled condition on one line. Adding the shortcut and tooltip put those modifiers on separate lines. Limit extraction to the exact rescan button chain and require one disabled condition in it. Recheck the three negative mutations as well as the normal flow.
 
 Prepublication review found incomplete restore advice in Troubleshooting. A three-file restore could leave unrelated settings, pending owners and cleanup records in place. Keep the old app separately and replace the entire support folder from one backup with all copies closed. Keep the source ZIP and checksum list as separate release assets.
+
+## Iteration 24 · recovery drill
+
+The public downloads passed checksums, archive comparison and launch, then zsh interpreted the colon and r after the tag variable as a path modifier. The resulting remote ref did not exist. Use Git's explicit tag fetch syntax and independently compare anonymous tag, clone, archive and published metadata with the frozen commit. Publication itself had succeeded. Never recreate an existing release to repair a local verifier.
+
+The explicit tag fetch, public release metadata and fresh clone all pointed to ff79d29. All 1,736 files matched. Source ZIP debug and clone release tests each passed 243/243. Both ad hoc app builds and the publicly downloaded signed copy launched and quit in isolated stores. Use an independently downloaded source archive as a second recovery path. Preserve the distribution ZIP since a local rebuild cannot recreate Apple's signature. Live account and clean-machine qualification remain separate.

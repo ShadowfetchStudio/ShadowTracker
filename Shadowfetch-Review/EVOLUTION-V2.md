@@ -41,3 +41,52 @@ Build 7 product files froze at 2964542. Later commits through the preview tag ch
 - **Certification.** [Signed archive checks](Evidence/Preview7/distribution.log) on one Apple silicon Mac include strict signature, hardened runtime, Apple notarization, stapling, Gatekeeper, empty and paused isolated starts, a 4 → 7 → restored 4 paused account and six simultaneous-process or restart comparisons. Five metadata unit tests also passed. No change to system Applications or live profiles. The ZIP digest is 7db599e035ebdb08b96a17ec068d2329c8742c8755f98f8d4d4d20ff5b5d4216. Previous stable ZIP digest matched 98aa2e2036fa80131001fbb8d4de11a9488e36b7704e85e301227a5751032bc1. A paused upgrade can leave an empty cache. The harness checks that the cache contains no readings and that the restored directory matches the backup before reopening.
 
 GitHub publication is authorized for testing only. General release remains blocked. The interrupted run and the replacement build 6 synthetic core run cannot qualify build 7. Do not join samples across processes. Require live service comparison, Keychain and browser authorization, sleep, permissions, physical keyboard and VoiceOver, energy and minimum OS runs, separate clean-machine installation and an independent board vote. See [the outstanding work](19-REMAINING-IMPROVEMENTS.md).
+
+## Published preview and recovery drill · December 28, 2026
+
+**Public preview verified. General release verification incomplete.** [Preview 1, 1.4.0 (7)](https://github.com/ShadowfetchStudio/ShadowTracker/releases/tag/v1.4.0-preview.1) was published at 23:30:03 UTC. Its target and tag match ff79d29c860235024de43ae7abd9fee32e1e7fca. The default branch remains at 3dea6f5 and [1.3.0 (4)](https://github.com/ShadowfetchStudio/ShadowTracker/releases/tag/v1.3.0) is still GitHub's latest stable version. Build 6 remains a private draft. No release PR, open ShadowTracker PR or required Actions workflow was found. No stable merge or promotion occurred.
+
+The [recovery receipt](Evidence/Preview7/recovery.log) includes SHA-256 digests, byte counts, launch measurements and build timings. Each public asset was downloaded without signing in. All three matched their local files and GitHub digests. The signed download launched with a new empty support folder and quit cleanly. An independent reviewer repeated the public download, checksum, signature, ticket, Gatekeeper and stable-release checks. The built-in source downloads are optional. The checksummed source asset alone was sufficient for the build.
+
+A fresh HTTPS clone with no Git credential helper, system or global Git configuration passed git fsck, contained 53 commits reachable from the tag and matched all 1,736 source archive files byte for byte. The clone passed all 243 release tests. A separate extraction of the source ZIP without .git passed the same 243 cases in debug. Both started with empty build folders, separate home and temporary directories and fresh module caches. Both produced valid ad hoc signed release apps that passed a build check and isolated launch. All three starts used the same physical Mac. Neither a fresh OS install nor identical rebuilt signatures was tested. Distribution signing requires a Developer ID identity. No personal data, login state or signing key is needed to recover and run the downloaded app. Local connections and history need a separate private backup.
+
+### Final comparison
+
+Percentages apply to the named measurements only. A new capability with a zero baseline has an absolute count instead of a percentage. Pass rates at their ceiling are retained. A 20% gain across all categories is **not demonstrated**.
+
+| Category | Before | After | Change and remaining limit |
+|---|---|---|---|
+| Functionality | 2 of 6 new model-pool cases passed on 6278795 | 6 of 6 | +200% on the targeted cases. Live service comparison pending |
+| Performance | 2.0530 ms shared, 1.8647 ms unique | 0.1777 ms shared, 1.8910 ms unique | 91.35% less time shared, 1.41% more unique. Parser only |
+| Reliability | 4 cases failed | 0 failed | 100% reduction on the six-case regression set. A new response is needed after expiry |
+| Stability | 4 of 4 suite configurations passed | 4 of 4 passed | 0 percentage points. Build-specific endurance open |
+| Interface | 0 of 4 discovery actions advertised shortcuts | 4 of 4 in menu or help | +4. Physical menu dispatch pending |
+| Experience | 0 of 3 buttons with discovery shortcuts | 3 of 3 | +3. No human completion time measured |
+| Accessibility | 0 keyboard rescan actions | 1 | +1. Held scans reject repeats. Physical keyboard and VoiceOver open |
+| Code quality | 2 separate pool selectors | 1 | 50% fewer implementations. Keep both model families covered |
+| Architecture | 2 segment calculations for a drawn expanded trend | 1 | 50% fewer by code inspection. No GPU timing claim |
+| Maintainability | 0 shared metadata guards | 1 used by 4 harnesses | +1. Update expected versions on future builds |
+| Security and privacy | 0 discovery shortcut preview-exclusion checks | 2 hosted negative checks | +2, dashboard callback and status menu. Keychain migration unverified |
+| Automated testing | 237 distinct XCTest cases | 243 | +2.53%. Hosted and fixture assertions 311 → 322 (+3.54%) counted separately |
+| Error handling | 0 shortcut retries after simulated folder denial | 1 | +1. Hosted rescan clears error and resets selections |
+| Resource efficiency | 48 date parses when 2 valid timestamps recur | 2 | 95.83% fewer by inspection of this fixture. No cross-response cache |
+| Compatibility | 1 host architecture, macOS 14 minimum | Same arm64 host and minimum | 0% additional platforms. Minimum OS not run |
+| Data integrity | 18 failed pool assertions on one baseline run | 0 | 100% fewer in the rerun. Baseline dictionary iteration can vary the initial count |
+| Documentation | 0 preview recovery guides | 1 tested guide | +1. Restore the whole matching folder before rollback |
+| Dependencies | 0 third-party Swift packages | 0 | Preserved. Optional Claude helper still requires Python 3 |
+| Installation and distribution | 0 public 1.4.0 binaries | 1 verified notarized app ZIP | +1. Isolated same-host upgrade and rollback only |
+| Production readiness | 0 anonymous source recovery builds of 1.4.0 | 2 | +2, tag and source asset. Stable approval remains blocked |
+
+### Review and follow-up
+
+Two iterations covered preview engineering and public recovery. Architecture and engineering review consolidated the selectors and chart work. Independent integrity review checked current versus expired readings and missing dates. UX, accessibility and QA checks covered the discovery shortcut collision, protected preview mode and disabled retry. Release engineering tested wrong builds, simulated packaging failures and GitHub delivery. Product review found the partial-restore advice and questioned the all-paused discovery route. The documentation now specifies matching backups and available actions. The independent release recheck found no preview delivery blocker. These passes do not count as twelve new board votes. Historical weighted 88.05, chair 80, product 71 and provisional Crucible 64 remain historical judgments.
+
+For the complete change list run `git diff --name-status 6278795 v1.4.0-preview.1`. Product changes affect AntigravityProbe, AccountCardView, SparklineView, LocalAccountsView, PopoverDashboardView, SettingsView, StatusBarController and Scripts/build-app.sh. Regression files, the launch verifier, README, CHANGELOG and review records accompany the changes. Subsequent review-branch commits carry the post-publication evidence only.
+
+The next priorities are to review the uninterrupted run from the downloaded tag, verify live account ownership and Keychain upgrade and rollback with approved disposable profiles, complete physical input and VoiceOver journeys, and measure energy and startup on a clean minimum-OS Mac. Repeat the unique-reset comparison under controlled load before changing that path. Require a new tribunal before any stable release.
+
+### Handoff and cleanup
+
+The measured preview job starts with the Bookmark draft at 18:20:50 Eastern and ends with the last public-source launch receipt at 18:31:49. The single clean clone release test plus sequential app build took 39.994 + 25.121 = 65.115 seconds. Other tests overlapped and their times are not summed. Logs and completion evidence are separate from release certification.
+
+Removed 26 historical scratch SwiftPM cache roots and 40 disposable preview paths totaling 6,497,960 KiB by du before removal. Verified those paths absent. This is disk usage of removed paths, not a measurement of net space gained. Checked for open files and retained mixed folders, signed distribution files, launch results, both synthetic endurance runs, user profiles and all unrelated projects. See [continuity](21-SESSION-CONTINUITY.md) before any subsequent cleanup.
