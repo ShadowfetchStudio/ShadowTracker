@@ -438,7 +438,7 @@ public final class UsageMonitorEngine: ObservableObject {
         return used > primary.usedPercent && item.windows.contains { window in
             guard window.usedPercent == used, let reset = window.resetsAt, reset <= Date() else { return false }
             if item.provider == .claude, point.windowUsage == nil {
-                return (item.checkedAt ?? item.fetchedAt) < reset
+                return (item.firstCheckedAt ?? item.checkedAt ?? item.fetchedAt) < reset
             }
             return true
         }
@@ -784,7 +784,12 @@ public final class UsageMonitorEngine: ObservableObject {
             snapshot.state = .error(message: message)
         }
         snapshot.retryAfter = result.retryAfter
-        if let checkedAt { snapshot.checkedAt = checkedAt }
+        if let checkedAt {
+            if snapshot.provider == .claude, snapshot.firstCheckedAt == nil {
+                snapshot.firstCheckedAt = snapshot.checkedAt ?? checkedAt
+            }
+            snapshot.checkedAt = checkedAt
+        }
         checkedSources[id] = sourceFingerprint(for: current)
         let usable = snapshot.hasCurrentUsage()
         if usable, !replacedSources.contains(id) { legacySnapshots[id] = nil }

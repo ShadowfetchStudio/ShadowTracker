@@ -121,6 +121,8 @@ public struct UsageSnapshot: Identifiable, Codable, Hashable, Sendable {
     var observationFraction: TimeInterval?
     /// A failed check or a local export may retain a reading from an earlier time.
     public var checkedAt: Date?
+    /// Preserves pre-reset evidence when a cached Claude export is checked again.
+    var firstCheckedAt: Date?
     /// Earliest next check after a provider rate limit, including across relaunches.
     public var retryAfter: Date?
     public var sourceLabel: String

@@ -956,6 +956,48 @@ extension SeriesRecoveryTests {
 }
 
 extension SeriesRecoveryTests {
+    func testLegacyPeakSurvivesRestartBeforeHistoryRepair() async throws {
+        let fixture = try exportFixture()
+        let id = fixture.profile.id
+        let now = Int(Date().timeIntervalSince1970)
+        let payload: [String: Any] = ["captured_at": now - 120, "rate_limits": [
+            "five_hour": ["used_percentage": 74, "resets_at": now - 60],
+            "seven_day": ["used_percentage": 24, "resets_at": now + 7200]
+        ]]
+        try JSONSerialization.data(withJSONObject: payload).write(
+            to: fixture.root.appendingPathComponent(ClaudeProbe.usageFileName))
+        let original = fixture.open()
+        await original.refreshAll()
+        original.stop()
+
+        // Model an older writer that checked while the session was still live.
+        var cache = try fixture.disk.readCachedSnapshots()
+        cache[id]?.firstCheckedAt = nil
+        cache[id]?.checkedAt = Date(timeIntervalSince1970: Double(now - 90))
+        XCTAssertTrue(fixture.disk.saveCachedSnapshots(cache))
+        var series = try fixture.disk.readHistory()
+        series[id]?[0].primaryUsedPercent = 74
+        series[id]?[0].windowUsage = nil
+        series[id]?[0].windowResets = nil
+        XCTAssertTrue(fixture.disk.saveHistory(series))
+        let backup = try Data(contentsOf: fixture.history)
+        try Data("[".utf8).write(to: fixture.history)
+        for _ in 0..<2 {
+            let offline = fixture.open()
+            await offline.refreshAll()
+            offline.stop()
+        }
+        try backup.write(to: fixture.history)
+        for _ in 0..<2 {
+            let restored = fixture.open()
+            XCTAssertEqual(restored.menuBarSummary.label, "76%")
+            await restored.refreshAll()
+            XCTAssertEqual(restored.menuBarSummary.label, "76%")
+            XCTAssertEqual(restored.history[id]?.last?.primaryUsedPercent, 74)
+            restored.stop()
+        }
+    }
+
     func testPeakOnlyUpgradeCannotUseALimitAlreadyExpiredAtFirstCheckToCertifyADifferentValue() async throws {
         let fixture = try exportFixture()
         let id = fixture.profile.id
