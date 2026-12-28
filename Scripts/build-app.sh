@@ -57,9 +57,9 @@ cat > "$CONTENTS/Info.plist" << 'PLIST'
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.3.0</string>
+    <string>1.4.0</string>
     <key>CFBundleVersion</key>
-    <string>4</string>
+    <string>5</string>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
     <key>LSUIElement</key>
@@ -73,7 +73,12 @@ cat > "$CONTENTS/Info.plist" << 'PLIST'
 PLIST
 
 plutil -lint "$CONTENTS/Info.plist"
-codesign --force --options runtime --sign - "$APP_BUNDLE"
+if [[ -n "${SHADOWTRACKER_SIGN_IDENTITY:-}" ]]; then
+  codesign --force --options runtime --timestamp --sign "$SHADOWTRACKER_SIGN_IDENTITY" "$APP_BUNDLE"
+  codesign --verify -R='anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists' "$APP_BUNDLE"
+else
+  codesign --force --options runtime --sign - "$APP_BUNDLE"
+fi
 codesign --verify --strict --verbose=2 "$APP_BUNDLE"
 
 # A second build can finish during signing. Publish the staged directory in
@@ -87,4 +92,8 @@ guard renamex_np(args[1], args[2], UInt32(RENAME_EXCL)) == 0 else {
     exit(1)
 }
 SWIFT
-echo "Built local ad hoc macOS app bundle: $FINAL_BUNDLE"
+if [[ -n "${SHADOWTRACKER_SIGN_IDENTITY:-}" ]]; then
+  echo "Built Developer ID macOS app bundle: $FINAL_BUNDLE"
+else
+  echo "Built local ad hoc macOS app bundle: $FINAL_BUNDLE"
+fi

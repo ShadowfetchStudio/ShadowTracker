@@ -4,7 +4,7 @@ dir="Shadowfetch-Review/Evidence/Launch"
 root="$(cd ../../scratch && pwd -P)"
 work=$(mktemp -d "$root/shadowtracker-launch.XXXXXX")
 mkdir "$work/home" "$work/tmp"
-app="$PWD/dist/ShadowTracker.app"
+app="${SHADOWTRACKER_DIST:-$PWD/dist}/ShadowTracker.app"
 codesign --verify --strict "$app"
 shasum -a 256 "$app/Contents/MacOS/ShadowTracker"
 for tool in Preflight Smoke; do

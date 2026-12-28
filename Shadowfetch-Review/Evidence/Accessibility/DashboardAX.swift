@@ -35,7 +35,7 @@ import SwiftUI
         // Enable AX tree creation only in this process. AppKit has no typed
         // setter for this attribute. No system preferences or AX clients.
         NSApp.accessibilitySetValue(true, forAttribute: .init(rawValue: "AXEnhancedUserInterface"))
-        for scenario in ["welcome", "paused", "compare", "expired", "unpaired"] {
+        for scenario in ["welcome", "paused", "compare", "expired", "unpaired", "repair"] {
             try exercise(scenario)
         }
         print("Checks", checks, "failures", failed)
@@ -59,6 +59,10 @@ import SwiftUI
                 QuotaWindow(id: "w", title: "Weekly", usedPercent: 12,
                             windowDurationSeconds: 604800, resetsAt: Date().addingTimeInterval(259200))
             ])
+            if scenario == "repair" {
+                snapshot.windows = []
+                snapshot.state = .authRequired(message: "Choose Edit Connection.")
+            }
             snapshot.sourceFingerprint = p.authSource.readingFingerprint
             return snapshot
         }
@@ -148,6 +152,8 @@ import SwiftUI
         case "paused":
             check(nodes().contains { $0.value == "Tracking is paused" } && item("Refresh all accounts") == nil, "paused state")
             press("Manage Accounts…", callback: "manage")
+        case "repair":
+            press("Edit Connection for Alpine", callback: "edit Alpine")
         case "unpaired":
             check(nodes().contains { $0.value.contains("Usage readings disagree") }, "unpaired timestamps warn")
             check(item("Retry Alpine") != nil, "unpaired timestamps offer retry")

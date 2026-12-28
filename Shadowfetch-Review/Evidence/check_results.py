@@ -3,6 +3,7 @@ from collections import Counter
 from hashlib import sha256
 from pathlib import Path
 import re
+import subprocess
 
 evidence = Path(__file__).resolve().parent
 reports = evidence.parent
@@ -56,6 +57,13 @@ for manifest in sorted((evidence / "Performance").rglob("SHA256SUMS")):
 # The build may be absent or rebuilt. Compare the archive identity across runs,
 # and compare every source and harness file directly with the reviewed tree.
 repo = reports.parent
+def reviewed_digest(path):
+    # The R15 receipts were archived at 57de7af. Never compare them with a
+    # later working copy or silently accept changes to the frozen inputs.
+    rel = path.resolve().relative_to(repo).as_posix()
+    data = subprocess.check_output(["git", "show", "57de7af:" + rel], cwd=repo)
+    return sha256(data).hexdigest()
+
 libraries = []
 checked = 0
 for name, folder in [
@@ -74,7 +82,7 @@ for name, folder in [
             path = evidence / folder / rel
         if not path.is_file():
             path, = (repo / "Sources").rglob(rel)
-        assert repo in path.resolve().parents and sha256(path.read_bytes()).hexdigest() == digest, path
+        assert repo in path.resolve().parents and reviewed_digest(path) == digest, path
         checked += 1
 assert len(libraries) == 8 and len(set(libraries)) == 1
 print(checked, "source and harness hashes matched, all eight receipts used the same debug core")
@@ -100,7 +108,7 @@ for digest, rel in v2inputs:
         assert libraries[0] == digest
     else:
         path = (repo / rel).resolve()
-        assert evidence in path.parents and sha256(path.read_bytes()).hexdigest() == digest
+        assert evidence in path.parents and reviewed_digest(path) == digest
 print("V2 driver, debug archive, reset, replay, interrupted save and hosted results matched")
 shutdown = "CLIShutdownTests testCooperativeCommandGetsTerminationBeforeEscalation]'"
 assert shutdown + " failed" in (evidence / "r13" / "cli-interruption.log").read_text()

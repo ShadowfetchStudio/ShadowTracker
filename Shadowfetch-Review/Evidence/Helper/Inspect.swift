@@ -48,9 +48,11 @@ import SwiftUI
                 let text = contents(host).joined(separator: " | ")
                 print(name, text)
                 let buttons = text.contains("Copy Command") && text.contains("Reveal in Finder") && text.contains("Requires Python 3")
-                let ready = buttons && text.contains("Copy the helper command") && text.contains("previous command")
+                let ready = buttons && text.contains("Save your previous Claude Code status line")
+                    && text.contains("statusLine.type to command") && text.contains("paste the copied command into statusLine.command")
+                    && text.contains("response with usage limits")
                 let missing = !text.contains("Copy Command") && !text.contains("Reveal in Finder") &&
-                    !text.contains("Copy the helper command") && text.contains("Open the bundled ShadowTracker app")
+                    !text.contains("statusLine.command") && !text.contains("statusLine.type") && text.contains("Open the bundled ShadowTracker app")
                 let valid = (present ? ready : missing) && text.contains(ClaudeProbe.usageFileName)
                 if !valid { failures += 1 }
                 print(valid ? "PASS" : "FAIL", CommandLine.arguments[1], name)
