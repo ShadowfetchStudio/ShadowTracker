@@ -38,3 +38,5 @@ The first benchmark compile started before the baseline SwiftPM product existed.
 Six new tests against 6278795 produced 18 failing assertions. The minimum was chosen before expiration checks, and dictionary order decided equal limits. Compare current status first, then remaining amount and first known reset. Keep expired-only readings visibly expired. Cache only validated dates within one response.
 
 The first shortcut attempt failed with lowercase Shift-Command-F. Uppercase F also intercepted plain Command-F. A concurrent half-updated chart signature then stopped a harness compile. After both chart files settled, Option-Command-L passed all 130 hosted discovery, dashboard and controls checks, including negative checks for plain Command-F and Command-L. Keep shortcuts scoped to visible actions and verify unrelated keys before freezing a build.
+
+The routing test extractor required the scan button and disabled condition on one line. Adding the shortcut and tooltip put those modifiers on separate lines. Limit extraction to the exact rescan button chain and require one disabled condition in it. Recheck the three negative mutations as well as the normal flow.
