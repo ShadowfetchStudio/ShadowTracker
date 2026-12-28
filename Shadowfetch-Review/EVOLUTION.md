@@ -1,5 +1,11 @@
 # Evolution 20×20 · 1.3.0 (4) → 1.4.0 (5) candidate
 
+## 1.4.0 (6) · VERIFICATION INCOMPLETE
+
+[Build 6 gate review](BUILD6.md) supersedes the historical release status below. Apple notarization, Gatekeeper, both hosted privacy presses and a paused-profile upgrade and rollback passed. ST-74, ST-77 and ST-83 passed their isolated rechecks. The release remains blocked by live qualification, endurance and a fresh board decision.
+
+## Earlier evidence
+
 The shipped baseline is 3dea6f5. This continuation starts at 3d8753d, after 16 review rounds. The new baseline rerun passed 235 XCTest cases in 7.512 s. No open GitHub issues, PRs or Actions workflows were returned. See 01 for architecture, 13 for inherited defects and 19 for release gates.
 
 ## Baseline and targets before implementation

@@ -1,0 +1,176 @@
+3dea6f5 24 487650a0eabb5673fe6340243720bb5a4b30a468502a4358d5852d0dad6de924
+4c8e2c8 24 a5294701a9b81c219ba4a862a52255af13ae587da34e40bccf84e5e3b69df031
+86c73a2 24 16de1b08b824ec841390725aa2c8bb2ab37ac2e84b7437255dac6a1d3ddce694
+69b0386 24 268cef5e9ebec22d8353a46d7022e858ce95e16fe3c9780589d499d7fe086779 429ea8d25e2922f77f4b040fac464ab95f3d90e4928cffb21e0998631448c63a
+3dea6f5 144 c694e144831d106ccb64fb23f237e0bfedc67cf5a6c6987b3c32d287318ef7f9
+4c8e2c8 144 c9cfcf25f53c35be43355fc5feb3e186efb4f4e105757b833b4e708df1cd690c
+86c73a2 144 104ef21aac7e64854fd0eea5e16011ab349ec9c88f8663ae0809a02672eb633c
+69b0386 144 268cef5e9ebec22d8353a46d7022e858ce95e16fe3c9780589d499d7fe086779 2509b7515b07c1271a634f89d94271548823937728cf6046cbd119e2877519da
+1-144-86c73a2 2026-12-28T00:43:13Z started
+baseline 86c73a2 104ef21aac7e64854fd0eea5e16011ab349ec9c88f8663ae0809a02672eb633c
+candidate 69b0386 2509b7515b07c1271a634f89d94271548823937728cf6046cbd119e2877519da
+12 accounts, cutoff margin seconds after process 969
+48 accounts, cutoff margin seconds after process 963
+2026-12-28T00:43:26Z timed run complete
+Validated 288 stores with 6912 accounts, initial depth 144
+Validated matching inputs, identities, quota, tags and retained timestamps in 288 stores
+
+| 12 | baseline | 96 | 6.639 | 6.360 | 4.921 | 2.76 | 1.42 | 11.00 |
+| 12 | candidate | 96 | 7.063 | 6.121 | 5.655 | 2.61 | 1.56 | 12.45 |
+| 48 | baseline | 48 | 19.815 | 15.563 | 18.476 | 2.85 | 2.36 | 17.80 |
+| 48 | candidate | 48 | 20.580 | 16.359 | 19.558 | 2.94 | 2.53 | 20.59 |
+Verified 288 post-refresh identities
+1-144-4c8e2c8 2026-12-28T00:43:27Z started
+baseline 4c8e2c8 c9cfcf25f53c35be43355fc5feb3e186efb4f4e105757b833b4e708df1cd690c
+candidate 69b0386 2509b7515b07c1271a634f89d94271548823937728cf6046cbd119e2877519da
+12 accounts, cutoff margin seconds after process 959
+48 accounts, cutoff margin seconds after process 955
+2026-12-28T00:43:34Z timed run complete
+Validated 288 stores with 6912 accounts, initial depth 144
+Validated matching inputs, identities, quota, tags and retained timestamps in 288 stores
+
+| 12 | baseline | 96 | 3.645 | 3.682 | 3.113 | 1.14 | 0.92 | 10.13 |
+| 12 | candidate | 96 | 4.497 | 3.517 | 3.876 | 1.20 | 1.06 | 11.27 |
+| 48 | baseline | 48 | 12.919 | 11.833 | 11.899 | 1.82 | 1.69 | 15.38 |
+| 48 | candidate | 48 | 16.504 | 11.845 | 15.107 | 2.16 | 2.01 | 18.77 |
+Verified 288 post-refresh identities
+1-24-86c73a2 2026-12-28T00:43:35Z started
+baseline 86c73a2 16de1b08b824ec841390725aa2c8bb2ab37ac2e84b7437255dac6a1d3ddce694
+candidate 69b0386 429ea8d25e2922f77f4b040fac464ab95f3d90e4928cffb21e0998631448c63a
+12 accounts, cutoff margin seconds after process 144952
+48 accounts, cutoff margin seconds after process 144951
+2026-12-28T00:43:38Z timed run complete
+Validated 288 stores with 6912 accounts, initial depth 24
+Validated matching inputs, identities, quota, tags and retained timestamps in 288 stores
+
+| 12 | baseline | 96 | 1.438 | 1.527 | 1.126 | 0.45 | 0.34 | 9.18 |
+| 12 | candidate | 96 | 1.531 | 1.557 | 1.105 | 0.53 | 0.36 | 9.25 |
+| 48 | baseline | 48 | 4.640 | 3.836 | 3.847 | 0.67 | 0.60 | 11.34 |
+| 48 | candidate | 48 | 4.802 | 4.006 | 3.901 | 0.66 | 0.59 | 11.45 |
+Verified 288 post-refresh identities
+1-24-4c8e2c8 2026-12-28T00:43:39Z started
+baseline 4c8e2c8 a5294701a9b81c219ba4a862a52255af13ae587da34e40bccf84e5e3b69df031
+candidate 69b0386 429ea8d25e2922f77f4b040fac464ab95f3d90e4928cffb21e0998631448c63a
+12 accounts, cutoff margin seconds after process 144949
+48 accounts, cutoff margin seconds after process 144948
+2026-12-28T00:43:41Z timed run complete
+Validated 288 stores with 6912 accounts, initial depth 24
+Validated matching inputs, identities, quota, tags and retained timestamps in 288 stores
+
+| 12 | baseline | 96 | 1.158 | 1.269 | 0.770 | 0.36 | 0.28 | 8.72 |
+| 12 | candidate | 96 | 1.409 | 1.379 | 1.001 | 0.41 | 0.32 | 9.23 |
+| 48 | baseline | 48 | 3.811 | 3.491 | 3.052 | 0.55 | 0.49 | 10.49 |
+| 48 | candidate | 48 | 4.408 | 3.718 | 3.599 | 0.62 | 0.52 | 11.52 |
+Verified 288 post-refresh identities
+2-144-4c8e2c8 2026-12-28T00:43:41Z started
+baseline 4c8e2c8 c9cfcf25f53c35be43355fc5feb3e186efb4f4e105757b833b4e708df1cd690c
+candidate 69b0386 2509b7515b07c1271a634f89d94271548823937728cf6046cbd119e2877519da
+12 accounts, cutoff margin seconds after process 945
+48 accounts, cutoff margin seconds after process 939
+2026-12-28T00:43:50Z timed run complete
+Validated 288 stores with 6912 accounts, initial depth 144
+Validated matching inputs, identities, quota, tags and retained timestamps in 288 stores
+
+| 12 | baseline | 96 | 3.951 | 3.853 | 3.273 | 1.11 | 0.98 | 10.09 |
+| 12 | candidate | 96 | 4.849 | 3.767 | 4.309 | 1.31 | 1.17 | 11.30 |
+| 48 | baseline | 48 | 15.384 | 14.225 | 13.906 | 2.85 | 1.87 | 15.48 |
+| 48 | candidate | 48 | 19.979 | 14.246 | 17.786 | 2.70 | 2.26 | 19.93 |
+Verified 288 post-refresh identities
+2-144-86c73a2 2026-12-28T00:43:52Z started
+baseline 86c73a2 104ef21aac7e64854fd0eea5e16011ab349ec9c88f8663ae0809a02672eb633c
+candidate 69b0386 2509b7515b07c1271a634f89d94271548823937728cf6046cbd119e2877519da
+12 accounts, cutoff margin seconds after process 933
+48 accounts, cutoff margin seconds after process 928
+2026-12-28T00:44:01Z timed run complete
+Validated 288 stores with 6912 accounts, initial depth 144
+Validated matching inputs, identities, quota, tags and retained timestamps in 288 stores
+
+| 12 | baseline | 96 | 4.595 | 3.921 | 3.956 | 1.37 | 1.10 | 10.73 |
+| 12 | candidate | 96 | 4.759 | 3.994 | 4.250 | 1.33 | 1.15 | 11.21 |
+| 48 | baseline | 48 | 18.319 | 14.575 | 16.735 | 2.53 | 2.16 | 16.69 |
+| 48 | candidate | 48 | 18.767 | 13.999 | 17.481 | 2.51 | 2.28 | 19.01 |
+Verified 288 post-refresh identities
+2-24-4c8e2c8 2026-12-28T00:44:03Z started
+baseline 4c8e2c8 a5294701a9b81c219ba4a862a52255af13ae587da34e40bccf84e5e3b69df031
+candidate 69b0386 429ea8d25e2922f77f4b040fac464ab95f3d90e4928cffb21e0998631448c63a
+12 accounts, cutoff margin seconds after process 144925
+48 accounts, cutoff margin seconds after process 144923
+2026-12-28T00:44:06Z timed run complete
+Validated 288 stores with 6912 accounts, initial depth 24
+Validated matching inputs, identities, quota, tags and retained timestamps in 288 stores
+
+| 12 | baseline | 96 | 1.435 | 1.524 | 1.042 | 0.44 | 0.30 | 8.73 |
+| 12 | candidate | 96 | 1.719 | 1.571 | 1.321 | 0.52 | 0.39 | 9.23 |
+| 48 | baseline | 48 | 4.433 | 4.306 | 3.603 | 0.67 | 0.58 | 10.81 |
+| 48 | candidate | 48 | 5.489 | 4.700 | 4.687 | 0.79 | 0.67 | 11.81 |
+Verified 288 post-refresh identities
+2-24-86c73a2 2026-12-28T00:44:07Z started
+baseline 86c73a2 16de1b08b824ec841390725aa2c8bb2ab37ac2e84b7437255dac6a1d3ddce694
+candidate 69b0386 429ea8d25e2922f77f4b040fac464ab95f3d90e4928cffb21e0998631448c63a
+12 accounts, cutoff margin seconds after process 144921
+48 accounts, cutoff margin seconds after process 144911
+2026-12-28T00:44:18Z timed run complete
+Validated 288 stores with 6912 accounts, initial depth 24
+Validated matching inputs, identities, quota, tags and retained timestamps in 288 stores
+
+| 12 | baseline | 96 | 1.943 | 1.926 | 1.383 | 0.59 | 0.46 | 9.27 |
+| 12 | candidate | 96 | 1.921 | 1.780 | 1.445 | 0.57 | 0.46 | 9.33 |
+| 48 | baseline | 48 | 6.590 | 5.925 | 5.026 | 1.55 | 0.77 | 11.88 |
+| 48 | candidate | 48 | 7.721 | 6.433 | 5.041 | 3.14 | 0.77 | 12.10 |
+Verified 288 post-refresh identities
+3-144-86c73a2 2026-12-28T00:44:18Z started
+baseline 86c73a2 104ef21aac7e64854fd0eea5e16011ab349ec9c88f8663ae0809a02672eb633c
+candidate 69b0386 2509b7515b07c1271a634f89d94271548823937728cf6046cbd119e2877519da
+12 accounts, cutoff margin seconds after process 908
+48 accounts, cutoff margin seconds after process 903
+2026-12-28T00:44:26Z timed run complete
+Validated 288 stores with 6912 accounts, initial depth 144
+Validated matching inputs, identities, quota, tags and retained timestamps in 288 stores
+
+| 12 | baseline | 96 | 4.657 | 3.895 | 4.194 | 1.33 | 1.19 | 10.56 |
+| 12 | candidate | 96 | 5.110 | 3.978 | 4.662 | 1.41 | 1.24 | 11.55 |
+| 48 | baseline | 48 | 16.358 | 12.545 | 15.447 | 2.20 | 2.01 | 16.61 |
+| 48 | candidate | 48 | 18.043 | 12.630 | 16.930 | 2.34 | 2.17 | 18.94 |
+Verified 288 post-refresh identities
+3-144-4c8e2c8 2026-12-28T00:44:28Z started
+baseline 4c8e2c8 c9cfcf25f53c35be43355fc5feb3e186efb4f4e105757b833b4e708df1cd690c
+candidate 69b0386 2509b7515b07c1271a634f89d94271548823937728cf6046cbd119e2877519da
+12 accounts, cutoff margin seconds after process 897
+48 accounts, cutoff margin seconds after process 893
+2026-12-28T00:44:36Z timed run complete
+Validated 288 stores with 6912 accounts, initial depth 144
+Validated matching inputs, identities, quota, tags and retained timestamps in 288 stores
+
+| 12 | baseline | 96 | 4.170 | 4.128 | 3.751 | 1.62 | 1.03 | 10.23 |
+| 12 | candidate | 96 | 5.233 | 4.087 | 4.628 | 1.44 | 1.21 | 11.29 |
+| 48 | baseline | 48 | 12.578 | 11.505 | 11.598 | 1.79 | 1.61 | 15.39 |
+| 48 | candidate | 48 | 15.326 | 11.161 | 14.487 | 2.08 | 1.88 | 18.81 |
+Verified 288 post-refresh identities
+3-24-86c73a2 2026-12-28T00:44:37Z started
+baseline 86c73a2 16de1b08b824ec841390725aa2c8bb2ab37ac2e84b7437255dac6a1d3ddce694
+candidate 69b0386 429ea8d25e2922f77f4b040fac464ab95f3d90e4928cffb21e0998631448c63a
+12 accounts, cutoff margin seconds after process 144890
+48 accounts, cutoff margin seconds after process 144886
+2026-12-28T00:44:43Z timed run complete
+Validated 288 stores with 6912 accounts, initial depth 24
+Validated matching inputs, identities, quota, tags and retained timestamps in 288 stores
+
+| 12 | baseline | 96 | 1.219 | 1.199 | 0.886 | 0.36 | 0.30 | 9.13 |
+| 12 | candidate | 96 | 1.379 | 1.269 | 0.950 | 0.45 | 0.33 | 9.22 |
+| 48 | baseline | 48 | 4.901 | 4.375 | 4.064 | 2.28 | 0.59 | 11.38 |
+| 48 | candidate | 48 | 5.378 | 4.408 | 4.571 | 0.72 | 0.66 | 11.51 |
+Verified 288 post-refresh identities
+3-24-4c8e2c8 2026-12-28T00:44:44Z started
+baseline 4c8e2c8 a5294701a9b81c219ba4a862a52255af13ae587da34e40bccf84e5e3b69df031
+candidate 69b0386 429ea8d25e2922f77f4b040fac464ab95f3d90e4928cffb21e0998631448c63a
+12 accounts, cutoff margin seconds after process 144884
+48 accounts, cutoff margin seconds after process 144883
+2026-12-28T00:44:46Z timed run complete
+Validated 288 stores with 6912 accounts, initial depth 24
+Validated matching inputs, identities, quota, tags and retained timestamps in 288 stores
+
+| 12 | baseline | 96 | 1.322 | 1.506 | 0.921 | 0.43 | 0.30 | 8.84 |
+| 12 | candidate | 96 | 1.670 | 1.611 | 1.203 | 0.49 | 0.38 | 9.28 |
+| 48 | baseline | 48 | 3.846 | 3.769 | 3.200 | 0.56 | 0.50 | 10.49 |
+| 48 | candidate | 48 | 4.681 | 3.969 | 3.882 | 0.65 | 0.59 | 11.45 |
+Verified 288 post-refresh identities

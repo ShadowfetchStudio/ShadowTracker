@@ -1,5 +1,11 @@
 # 19 · Remaining improvements and release gates
 
+## 1.4.0 (6) · VERIFICATION INCOMPLETE
+
+[Build 6 gate review](BUILD6.md) supersedes the historical release status below. Apple notarization, Gatekeeper, both hosted privacy presses and a paused-profile upgrade and rollback passed. ST-74, ST-77 and ST-83 passed their isolated rechecks. The release remains blocked by live qualification, endurance and a fresh board decision.
+
+## Earlier evidence
+
 ## Required before a production decision
 
 | Owner | Evidence still required | Acceptance |

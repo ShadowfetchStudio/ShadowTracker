@@ -1,0 +1,8 @@
+2026-12-28T00:45:11Z started
+baseline 4c8e2c8 a5294701a9b81c219ba4a862a52255af13ae587da34e40bccf84e5e3b69df031
+candidate 69b0386 429ea8d25e2922f77f4b040fac464ab95f3d90e4928cffb21e0998631448c63a
+12 accounts, cutoff margin seconds after process 144856
+48 accounts, cutoff margin seconds after process 144854
+2026-12-28T00:45:15Z timed run complete
+Validated 288 stores with 6912 accounts, initial depth 24
+Validated matching inputs, identities, quota, tags and retained timestamps in 288 stores

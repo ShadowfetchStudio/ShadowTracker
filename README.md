@@ -1,10 +1,10 @@
 # ShadowTracker
 
-A macOS menu bar app for comparing usage limits across work and personal accounts. Open the gauge to see which account is closest to its limit and when it resets. ShadowTracker is a work in progress. Provider availability, browser authorization and distribution signing still need live verification.
+A macOS menu bar app for comparing usage limits across work and personal accounts. Open the gauge to see which account is closest to its limit and when it resets. ShadowTracker is a work in progress. Live provider and browser authorization checks remain open.
 
 ## Installation and release status
 
-[1.3.0 build 4](https://github.com/ShadowfetchStudio/ShadowTracker/releases/tag/v1.3.0) is the previous published version. This branch contains [1.4.0 build 5](CHANGELOG.md), an unreleased candidate. Use the local build instructions below for development. Quit any other copy first and back up your support folder before opening a new build. Keep the app in one location if you use the Claude helper.
+[1.3.0 build 4](https://github.com/ShadowfetchStudio/ShadowTracker/releases/tag/v1.3.0) is the previous published version. This branch contains [1.4.0 build 6](CHANGELOG.md), an unreleased Apple silicon candidate that passed notarization and Gatekeeper. Use the local build instructions below for development. Quit any other copy first and back up your support folder before opening a new build. Keep the app in one location if you use the Claude helper.
 
 ## Start without connecting anything
 

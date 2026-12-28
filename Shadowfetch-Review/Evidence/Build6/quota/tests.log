@@ -1,0 +1,92 @@
+Building for debugging...
+[Planning deferred tasks]
+[33 / 64]
+[34 / 65] ShadowTrackerCore
+[44 / 117]
+[46 / 117]
+[52 / 117]
+[54 / 117]
+[58 / 117]
+[60 / 117]
+[64 / 117]
+[68 / 117]
+[70 / 117]
+[71 / 117]
+[86 / 117] ShadowTrackerCore
+[87 / 117] ShadowTrackerCore
+[99 / 118] ShadowTrackerCore
+[103 / 119] ShadowTracker-product
+[115 / 165]
+[122 / 165]
+[124 / 165]
+[127 / 165]
+[131 / 183]
+[134 / 183]
+[135 / 183]
+[138 / 183]
+[139 / 183]
+[141 / 183]
+[142 / 183]
+[154 / 183] ShadowTrackerTests-product
+[160 / 183] ShadowTrackerTests-product
+[162 / 183] ShadowTrackerTests-product
+[166 / 183]
+[178 / 183] ShadowTracker-product
+[179 / 183] ShadowTracker-product
+[181 / 183] ShadowTracker-product
+Build complete! (26.39 sec)
+Test Suite 'Selected tests' started at 2026-12-27 19:43:24.389.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 19:43:24.390.
+Test Suite 'SeriesRecoveryTests' started at 2026-12-27 19:43:24.390.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testCacheRepairRetainsLaterCapturesWithinAndAcrossIntervals]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testCacheRepairRetainsLaterCapturesWithinAndAcrossIntervals]' passed (0.120 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testChangedResetCannotReviveOrExpireAWindowOnReplay]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testChangedResetCannotReviveOrExpireAWindowOnReplay]' passed (0.026 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testContradictoryPeakCannotBeCertifiedByAResetUpgrade]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testContradictoryPeakCannotBeCertifiedByAResetUpgrade]' passed (0.009 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testDelayedLegacyPairRestoresUnchangedClaudeExport]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testDelayedLegacyPairRestoresUnchangedClaudeExport]' passed (0.088 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testDifferentOwnerIsNotBlockedByNewerWorkHistoryDuringCacheRepair]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testDifferentOwnerIsNotBlockedByNewerWorkHistoryDuringCacheRepair]' passed (0.009 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testFractionalResetRemainsExactAcrossCacheAndHistory]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testFractionalResetRemainsExactAcrossCacheAndHistory]' passed (0.006 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testInterruptedMuseCacheIsRetryableAndDoesNotImplyAnInactivePlan]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testInterruptedMuseCacheIsRetryableAndDoesNotImplyAnInactivePlan]' passed (0.006 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testLegacyPeakSurvivesRestartBeforeHistoryRepair]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testLegacyPeakSurvivesRestartBeforeHistoryRepair]' passed (0.009 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testMissingClaudeExportPointsToHelperAndFolder]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testMissingClaudeExportPointsToHelperAndFolder]' passed (0.001 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testOfflineMuseTierIsClearedAfterNewerHistoryOnlySave]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testOfflineMuseTierIsClearedAfterNewerHistoryOnlySave]' passed (0.008 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testOlderMuseConflictCannotKeepAnUnconfirmedTier]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testOlderMuseConflictCannotKeepAnUnconfirmedTier]' passed (0.001 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testPeakOnlyUpgradeCannotUseALimitAlreadyExpiredAtFirstCheckToCertifyADifferentValue]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testPeakOnlyUpgradeCannotUseALimitAlreadyExpiredAtFirstCheckToCertifyADifferentValue]' passed (0.004 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testReactivatedMuseDoesNotReopenAnEarlierInactivePlan]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testReactivatedMuseDoesNotReopenAnEarlierInactivePlan]' passed (0.010 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testRepeatedCacheOutagesPreserveMiddleOrdinaryInterval]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testRepeatedCacheOutagesPreserveMiddleOrdinaryInterval]' passed (0.049 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testSameIntervalRepairPreservesOnlyTheOriginalSeriesEvidence]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testSameIntervalRepairPreservesOnlyTheOriginalSeriesEvidence]' passed (0.119 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testSampleSerializationPreservesEveryOptionalFieldAndLegacyShape]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testSampleSerializationPreservesEveryOptionalFieldAndLegacyShape]' passed (0.006 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testSelectorOnlyUpgradeNeverTransfersWorkHistoryToPersonal]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testSelectorOnlyUpgradeNeverTransfersWorkHistoryToPersonal]' passed (0.018 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testTiedExportRequiresTheSameValuesAcrossWindowsAfterAnInterruption]' passed (0.063 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testUnavailableSnapshotCannotAdmitConflictingOrOlderClaudeExport]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testUnavailableSnapshotCannotAdmitConflictingOrOlderClaudeExport]' passed (0.039 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testUnpairedLegacyPointWaitsForANewerCapture]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testUnpairedLegacyPointWaitsForANewerCapture]' passed (0.004 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testUpgradeCanRefineARoundedResetOnceWithoutChangingItsSecond]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testUpgradeCanRefineARoundedResetOnceWithoutChangingItsSecond]' passed (0.012 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testUpgradePreservesBothLimitsAcrossAnInterruption]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testUpgradePreservesBothLimitsAcrossAnInterruption]' passed (0.029 seconds).
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testWeeklyReadingSurvivesReopeningAnExportFirstReadAfterTheFastReset]' started.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testWeeklyReadingSurvivesReopeningAnExportFirstReadAfterTheFastReset]' passed (0.006 seconds).
+Test Suite 'SeriesRecoveryTests' passed at 2026-12-27 19:43:25.033.
+	 Executed 23 tests, with 0 failures (0 unexpected) in 0.641 (0.643) seconds
+Test Suite 'ShadowTrackerTests.xctest' passed at 2026-12-27 19:43:25.033.
+	 Executed 23 tests, with 0 failures (0 unexpected) in 0.641 (0.643) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 19:43:25.034.
+	 Executed 23 tests, with 0 failures (0 unexpected) in 0.641 (0.644) seconds

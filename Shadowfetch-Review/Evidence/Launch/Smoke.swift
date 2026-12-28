@@ -1,6 +1,6 @@
 import AppKit
 import Foundation
-import ShadowTrackerCore
+@testable import ShadowTrackerCore
 
 let scratch = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true).standardizedFileURL
 let app = URL(fileURLWithPath: CommandLine.arguments[2], isDirectory: true).standardizedFileURL
@@ -10,7 +10,8 @@ let profiles = ProfileStore(baseDirectory: dataDir)
 let original = profiles.loadProfiles()
 let empty = CommandLine.arguments.contains("--empty")
 precondition(empty ? original.isEmpty : original.count == 1 && original[0].label == "Paused QA fixture" && !original[0].isEnabled)
-for index in 1...(empty ? 1 : 3) {
+let upgrade = CommandLine.arguments.contains("--upgrade")
+for index in 1...((empty || upgrade) ? 1 : 3) {
     let child = Process()
     child.executableURL = executable
     child.currentDirectoryURL = scratch
@@ -48,5 +49,10 @@ for index in 1...(empty ? 1 : 3) {
              && !FileManager.default.fileExists(atPath: dataDir.appendingPathComponent("history_48h.json").path)
     print("run", index, "ready ms", (ready ?? -1) * 1000, "graceful", graceful, "exit", child.terminationStatus,
           "unchanged profiles", unchanged, "no usage files", clean)
-    guard ready != nil, graceful, child.terminationStatus == 0, unchanged, clean else { exit(1) }
+    guard ready != nil, graceful, child.terminationStatus == 0, unchanged else { exit(1) }
+    if upgrade {
+        // 1.3 writes an empty snapshot array even with every profile paused.
+        let disk = UsageHistoryStore(baseDirectory: dataDir)
+        guard try disk.readCachedSnapshots(repair: false).isEmpty, try disk.readHistory(repair: false).isEmpty else { exit(1) }
+    } else if !clean { exit(1) }
 }

@@ -1,0 +1,19 @@
+# ShadowTracker 1.4.0 build 6 · VERIFICATION INCOMPLETE
+
+Reviewed source ce7e9ca. The release branch contains the signed candidate's source. The ZIP is a separate Apple silicon artifact. No public tag or approval. The chair independently confirmed notarization, hosted privacy presses, paused-profile migration and the three isolated corrections. The prior 88.05 weighted result and 80 chair rating are historical. No current vote or new score is implied.
+
+## Corrections verified
+
+- [Controls](Evidence/Build6/Controls.log) passed 58/58. The native switch changed state but reported false twice. The checkbox exposes its label directly. After adapting the split-label locator, both presses returned true and state, tooltip, redaction and accessibility values agreed. This does not establish screen reader speech or physical focus.
+- [Quota and recovery](Evidence/Build6/quota/README.md) closes ST-74 and ST-83 for the reproduced scenarios. Real R13 file writes, conflicting reset replays, reversed windows, privacy, restarts and stale Muse plan checks passed. These fixtures ran against 846fc64. The only subsequent application source change is the Settings checkbox.
+- [Performance](Evidence/Build6/performance/summary.log) closes ST-77 for the pooled refresh gate. All eight comparisons stayed within 10%, even after dropping any one group. Four single groups missed. Reopens were up to 29.30% slower against R7. The 120 process pairs included 5,760 synthetic stores. The identical core was used in build 6. Run summarize.py and compare with summary.log.
+- [Notarization](Evidence/Build6/ticket6.log) used the signed-in Xcode Developer ID workflow after both documented command-line profiles were unavailable. Build 5 was also notarized, then superseded by the checkbox change. The build 6 app and extracted copy passed stapling and Gatekeeper. SHA-256 for ShadowTracker-1.4.0-6.zip is `fccde955f44c2af9fe576a796c6f15607aafe1dca17e69922116c76baf29f357`.
+- [Upgrade](Evidence/Build6/upgrade.log) used GitHub's published 1.3.0 ZIP, matched against its GitHub digest, and a disposable paused account. Build 4 writes an empty cache even when paused. The test read that cache without repairing it, preserved account bytes, restored the backup and relaunched 4. No credential migration was attempted. Four additional starts passed with empty or paused stores.
+
+## Regression and remaining work
+
+All 237 cases passed in each of debug, release, Thread Sanitizer and Address Sanitizer. [Receipts](Evidence/Build6/) include 311 hosted checks, three window mutation controls, 16 package races, 260 replay observations and two intentional interruptions. Hosted harnesses still warn about deprecated accessibility inspection APIs. No user account was connected.
+
+The release-core endurance run started December 27 at 19:47 Eastern. It uses two synthetic Claude folders, real 30-second polling and periodic disk checks. Check workspace scratch/st-gates-1942/soak/observations.log for completion, gaps and failure output. The first observation alone cannot establish 48-hour reliability. This is a core run, not GUI endurance.
+
+Keep publication blocked pending the remaining [live gates](19-REMAINING-IMPROVEMENTS.md), including authenticated provider comparisons, Keychain migration and denial, live keyboard and VoiceOver journeys, energy, minimum OS, clean-machine installation, recovery under physical storage failure and a fresh board decision. Current host accessibility trust was false. Do not treat the narrow upgrade or timing results as all-platform qualification.

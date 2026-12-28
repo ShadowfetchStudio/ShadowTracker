@@ -1,0 +1,16 @@
+start true-true-3-0 16% 3.2855429649353027
+start true-true-3-1 16% 3.283453941345215
+start true-false-3-0 16% 3.28200101852417
+start true-false-3-1 16% 3.280622959136963
+start false-true-3-0 16% 3.279371976852417
+start false-true-3-1 16% 3.2782540321350098
+start false-false-3-0 16% 3.2771079540252686
+start false-false-3-1 16% 3.2759950160980225
+finish true-true-3-0 68% 68% true true true true true true PASS
+finish true-true-3-1 68% 68% true true true true true true PASS
+finish true-false-3-0 16% 16% true true true true true true PASS
+finish true-false-3-1 16% 16% true true true true true true PASS
+finish false-true-3-0 68% 68% true true true true true true PASS
+finish false-true-3-1 68% 68% true true true true true true PASS
+finish false-false-3-0 16% 16% true true true true true true PASS
+finish false-false-3-1 16% 16% true true true true true true PASS

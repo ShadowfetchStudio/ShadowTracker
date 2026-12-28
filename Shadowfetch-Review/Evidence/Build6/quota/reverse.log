@@ -1,0 +1,48 @@
+start true-true-0-0 16% 2.6609621047973633
+start true-true-0-1 16% 2.6389060020446777
+start true-true-1-0 16% 2.629554033279419
+start true-true-1-1 16% 2.626758098602295
+start true-true-2-0 16% 2.6239380836486816
+start true-true-2-1 16% 2.6196608543395996
+start true-false-0-0 16% 2.6169018745422363
+start true-false-0-1 16% 2.6130950450897217
+start true-false-1-0 16% 2.611217975616455
+start true-false-1-1 16% 2.6089069843292236
+start true-false-2-0 16% 2.6041650772094727
+start true-false-2-1 16% 2.60201096534729
+start false-true-0-0 16% 2.598423957824707
+start false-true-0-1 16% 2.59645414352417
+start false-true-1-0 16% 2.5926198959350586
+start false-true-1-1 16% 2.5886149406433105
+start false-true-2-0 16% 2.585942029953003
+start false-true-2-1 16% 2.583437919616699
+start false-false-0-0 16% 2.5804409980773926
+start false-false-0-1 16% 2.578014850616455
+start false-false-1-0 16% 2.5751161575317383
+start false-false-1-1 16% 2.5734128952026367
+start false-false-2-0 16% 2.5711829662323
+start false-false-2-1 16% 2.5684690475463867
+finish true-true-0-0 68% 68% true true true true true true PASS
+finish true-true-0-1 68% 68% true true true true true true PASS
+finish true-true-1-0 68% 68% true true true true true true PASS
+finish true-true-1-1 68% 68% true true true true true true PASS
+finish true-true-2-0 68% 68% true true true true true true PASS
+finish true-true-2-1 68% 68% true true true true true true PASS
+finish true-false-0-0 16% 16% true true true true true true PASS
+finish true-false-0-1 16% 16% true true true true true true PASS
+finish true-false-1-0 16% 16% true true true true true true PASS
+finish true-false-1-1 16% 16% true true true true true true PASS
+finish true-false-2-0 16% 16% true true true true true true PASS
+finish true-false-2-1 16% 16% true true true true true true PASS
+finish false-true-0-0 68% 68% true true true true true true PASS
+finish false-true-0-1 68% 68% true true true true true true PASS
+finish false-true-1-0 68% 68% true true true true true true PASS
+finish false-true-1-1 68% 68% true true true true true true PASS
+finish false-true-2-0 68% 68% true true true true true true PASS
+finish false-true-2-1 68% 68% true true true true true true PASS
+finish false-false-0-0 16% 16% true true true true true true PASS
+finish false-false-0-1 16% 16% true true true true true true PASS
+finish false-false-1-0 16% 16% true true true true true true PASS
+finish false-false-1-1 16% 16% true true true true true true PASS
+finish false-false-2-0 16% 16% true true true true true true PASS
+finish false-false-2-1 16% 16% true true true true true true PASS

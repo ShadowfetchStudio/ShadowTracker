@@ -1,0 +1,43 @@
+Test Suite 'Selected tests' started at 2026-12-27 19:45:42.433.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 19:45:42.434.
+Test Suite 'ProfileConflictTests' started at 2026-12-27 19:45:42.434.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testCorruptionAfterOpeningRejectsReplacementWithoutRewritingOtherFiles]' started.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testCorruptionAfterOpeningRejectsReplacementWithoutRewritingOtherFiles]' passed (0.031 seconds).
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testDelayedExportAcrossSiblingReconnectUsesLatestCaptureThroughTwoRestarts]' started.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testDelayedExportAcrossSiblingReconnectUsesLatestCaptureThroughTwoRestarts]' passed (0.044 seconds).
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testDeniedOwnerBindingKeepsPrivateFallbackAndAllowsPinAfterRepair]' started.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testDeniedOwnerBindingKeepsPrivateFallbackAndAllowsPinAfterRepair]' passed (0.006 seconds).
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testExpiryDoesNotPruneFreshSiblingSavedByAnotherEngine]' started.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testExpiryDoesNotPruneFreshSiblingSavedByAnotherEngine]' passed (0.005 seconds).
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testFailedCommitRestoresExactDiskBytesAndPrivateModeForBothReadingFiles]' started.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testFailedCommitRestoresExactDiskBytesAndPrivateModeForBothReadingFiles]' passed (0.009 seconds).
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testHeldPollMergesConcurrentSiblingResultWithAndWithoutMetadataEdits]' started.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testHeldPollMergesConcurrentSiblingResultWithAndWithoutMetadataEdits]' passed (0.016 seconds).
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testLegacyMuseNormalizationAndOwnBindingPermitConsecutiveEdits]' started.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testLegacyMuseNormalizationAndOwnBindingPermitConsecutiveEdits]' passed (0.007 seconds).
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testPinAfterBindingCannotUndoIndependentRenameReorderOrSiblingIdentity]' started.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testPinAfterBindingCannotUndoIndependentRenameReorderOrSiblingIdentity]' passed (0.004 seconds).
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testPollStopAndExpiryCannotOverwriteReplacementEvenAfterRejectedEdit]' started.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testPollStopAndExpiryCannotOverwriteReplacementEvenAfterRejectedEdit]' passed (0.028 seconds).
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testRejectedReconnectPreservesThreeFilesAndNewerSiblingAcrossTwoRestarts]' started.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testRejectedReconnectPreservesThreeFilesAndNewerSiblingAcrossTwoRestarts]' passed (0.026 seconds).
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testStaleEditAndDeletionCannotReplaceIndependentlyRepairedEmail]' started.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testStaleEditAndDeletionCannotReplaceIndependentlyRepairedEmail]' passed (0.005 seconds).
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testStaleThirdFolderCannotOverwriteNewerQuotaUnderSameID]' started.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testStaleThirdFolderCannotOverwriteNewerQuotaUnderSameID]' passed (0.007 seconds).
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testStopCannotFlushAnUnfinishedBatchAfterAnotherEngineReplacesSource]' started.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testStopCannotFlushAnUnfinishedBatchAfterAnotherEngineReplacesSource]' passed (0.008 seconds).
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testSubsecondObservationsMergeByCaptureTimeAndPreferDiskOnTies]' started.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testSubsecondObservationsMergeByCaptureTimeAndPreferDiskOnTies]' passed (0.105 seconds).
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testSuccessfulReconnectKeepsNewerDiskReadingAndTrendForPausedSibling]' started.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testSuccessfulReconnectKeepsNewerDiskReadingAndTrendForPausedSibling]' passed (0.015 seconds).
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testSuccessfulReconnectKeepsUnflushedSiblingWhileBatchIsInFlight]' started.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testSuccessfulReconnectKeepsUnflushedSiblingWhileBatchIsInFlight]' passed (0.013 seconds).
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether]' started.
+Test Case '-[ShadowTrackerTests.ProfileConflictTests testWholeSecondExportTieKeepsCommittedHeadlineAndTrendTogether]' passed (0.072 seconds).
+Test Suite 'ProfileConflictTests' passed at 2026-12-27 19:45:42.836.
+	 Executed 17 tests, with 0 failures (0 unexpected) in 0.400 (0.402) seconds
+Test Suite 'ShadowTrackerTests.xctest' passed at 2026-12-27 19:45:42.836.
+	 Executed 17 tests, with 0 failures (0 unexpected) in 0.400 (0.402) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 19:45:42.836.
+	 Executed 17 tests, with 0 failures (0 unexpected) in 0.400 (0.403) seconds

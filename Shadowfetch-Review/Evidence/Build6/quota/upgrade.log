@@ -1,0 +1,96 @@
+before invalid-false-false--1 paired [38.0, 38.0] stored amounts true
+reopen invalid-false-false--1 none windows [] peak 38.0
+reopen invalid-false-false--1 none windows [] peak 38.0
+upgrade invalid-false-false--1 conflict none control 62% new 54% PASS
+before invalid-false-false-0 paired [38.0, 38.0] stored amounts true
+reopen invalid-false-false-0 none windows [] peak 38.0
+reopen invalid-false-false-0 none windows [] peak 38.0
+upgrade invalid-false-false-0 conflict none control 62% new 54% PASS
+before missing export-false-false--1 paired [38.0, 38.0] stored amounts true
+reopen missing export-false-false--1 none windows [] peak 38.0
+reopen missing export-false-false--1 none windows [] peak 38.0
+upgrade missing export-false-false--1 conflict none control 62% new 54% PASS
+before missing export-false-false-0 paired [38.0, 38.0] stored amounts true
+reopen missing export-false-false-0 none windows [] peak 38.0
+reopen missing export-false-false-0 none windows [] peak 38.0
+upgrade missing export-false-false-0 conflict none control 62% new 54% PASS
+before missing snapshot-false-false--1 paired [38.0, 38.0] stored amounts true
+reopen missing snapshot-false-false--1 none windows [] peak 38.0
+reopen missing snapshot-false-false--1 none windows [] peak 38.0
+upgrade missing snapshot-false-false--1 conflict none control 62% new 54% PASS
+before missing snapshot-false-false-0 paired [38.0, 38.0] stored amounts true
+reopen missing snapshot-false-false-0 none windows [] peak 38.0
+reopen missing snapshot-false-false-0 none windows [] peak 38.0
+upgrade missing snapshot-false-false-0 conflict none control 62% new 54% PASS
+before invalid-false-true--1 paired [38.0, 38.0] stored amounts true
+reopen invalid-false-true--1 none windows [] peak 38.0
+reopen invalid-false-true--1 none windows [] peak 38.0
+upgrade invalid-false-true--1 conflict none control 62% new 54% PASS
+before invalid-false-true-0 paired [38.0, 38.0] stored amounts true
+reopen invalid-false-true-0 none windows [] peak 38.0
+reopen invalid-false-true-0 none windows [] peak 38.0
+upgrade invalid-false-true-0 conflict none control 62% new 54% PASS
+before missing export-false-true--1 paired [38.0, 38.0] stored amounts true
+reopen missing export-false-true--1 none windows [] peak 38.0
+reopen missing export-false-true--1 none windows [] peak 38.0
+upgrade missing export-false-true--1 conflict none control 62% new 54% PASS
+before missing export-false-true-0 paired [38.0, 38.0] stored amounts true
+reopen missing export-false-true-0 none windows [] peak 38.0
+reopen missing export-false-true-0 none windows [] peak 38.0
+upgrade missing export-false-true-0 conflict none control 62% new 54% PASS
+before missing snapshot-false-true--1 paired [38.0, 38.0] stored amounts true
+reopen missing snapshot-false-true--1 none windows [] peak 38.0
+reopen missing snapshot-false-true--1 none windows [] peak 38.0
+upgrade missing snapshot-false-true--1 conflict none control 62% new 54% PASS
+before missing snapshot-false-true-0 paired [38.0, 38.0] stored amounts true
+reopen missing snapshot-false-true-0 none windows [] peak 38.0
+reopen missing snapshot-false-true-0 none windows [] peak 38.0
+upgrade missing snapshot-false-true-0 conflict none control 62% new 54% PASS
+before invalid-true-false--1 paired [38.0, 38.0] stored amounts true
+reopen invalid-true-false--1 none windows [] peak 38.0
+reopen invalid-true-false--1 none windows [] peak 38.0
+upgrade invalid-true-false--1 conflict none control 62% new 54% PASS
+before invalid-true-false-0 paired [38.0, 38.0] stored amounts true
+reopen invalid-true-false-0 none windows [] peak 38.0
+reopen invalid-true-false-0 none windows [] peak 38.0
+upgrade invalid-true-false-0 conflict none control 62% new 54% PASS
+before missing export-true-false--1 paired [38.0, 38.0] stored amounts true
+reopen missing export-true-false--1 none windows [] peak 38.0
+reopen missing export-true-false--1 none windows [] peak 38.0
+upgrade missing export-true-false--1 conflict none control 62% new 54% PASS
+before missing export-true-false-0 paired [38.0, 38.0] stored amounts true
+reopen missing export-true-false-0 none windows [] peak 38.0
+reopen missing export-true-false-0 none windows [] peak 38.0
+upgrade missing export-true-false-0 conflict none control 62% new 54% PASS
+before missing snapshot-true-false--1 paired [38.0, 38.0] stored amounts true
+reopen missing snapshot-true-false--1 none windows [] peak 38.0
+reopen missing snapshot-true-false--1 none windows [] peak 38.0
+upgrade missing snapshot-true-false--1 conflict none control 62% new 54% PASS
+before missing snapshot-true-false-0 paired [38.0, 38.0] stored amounts true
+reopen missing snapshot-true-false-0 none windows [] peak 38.0
+reopen missing snapshot-true-false-0 none windows [] peak 38.0
+upgrade missing snapshot-true-false-0 conflict none control 62% new 54% PASS
+before invalid-true-true--1 paired [38.0, 38.0] stored amounts true
+reopen invalid-true-true--1 none windows [] peak 38.0
+reopen invalid-true-true--1 none windows [] peak 38.0
+upgrade invalid-true-true--1 conflict none control 62% new 54% PASS
+before invalid-true-true-0 paired [38.0, 38.0] stored amounts true
+reopen invalid-true-true-0 none windows [] peak 38.0
+reopen invalid-true-true-0 none windows [] peak 38.0
+upgrade invalid-true-true-0 conflict none control 62% new 54% PASS
+before missing export-true-true--1 paired [38.0, 38.0] stored amounts true
+reopen missing export-true-true--1 none windows [] peak 38.0
+reopen missing export-true-true--1 none windows [] peak 38.0
+upgrade missing export-true-true--1 conflict none control 62% new 54% PASS
+before missing export-true-true-0 paired [38.0, 38.0] stored amounts true
+reopen missing export-true-true-0 none windows [] peak 38.0
+reopen missing export-true-true-0 none windows [] peak 38.0
+upgrade missing export-true-true-0 conflict none control 62% new 54% PASS
+before missing snapshot-true-true--1 paired [38.0, 38.0] stored amounts true
+reopen missing snapshot-true-true--1 none windows [] peak 38.0
+reopen missing snapshot-true-true--1 none windows [] peak 38.0
+upgrade missing snapshot-true-true--1 conflict none control 62% new 54% PASS
+before missing snapshot-true-true-0 paired [38.0, 38.0] stored amounts true
+reopen missing snapshot-true-true-0 none windows [] peak 38.0
+reopen missing snapshot-true-true-0 none windows [] peak 38.0
+upgrade missing snapshot-true-true-0 conflict none control 62% new 54% PASS

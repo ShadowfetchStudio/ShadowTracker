@@ -1,6 +1,12 @@
 # 21 · Continuing the ShadowTracker review
 
-## Current · 1.4.0 (5) · VERIFICATION INCOMPLETE
+## 1.4.0 (6) · VERIFICATION INCOMPLETE
+
+[Build 6 gate review](BUILD6.md) supersedes the historical release status below. Apple notarization, Gatekeeper, both hosted privacy presses and a paused-profile upgrade and rollback passed. ST-74, ST-77 and ST-83 passed their isolated rechecks. The release remains blocked by live qualification, endurance and a fresh board decision.
+
+## Earlier evidence
+
+## Prior · 1.4.0 (5) · VERIFICATION INCOMPLETE
 
 [Evolution results](EVOLUTION.md) and [release decision](20-FINAL-RELEASE-DECISION.md) supersede the historical status below. Code through a3b3d55. Use the review branch and preserve main at the last release pending certification. 237 tests × 4 passed, plus a clean release suite. Two fixture and packaging failures were resolved. Gatekeeper rejected the signed ZIP’s extracted app pending notarization checks. The recovery callback and restart correction passed. Live accounts, Keychain, accessibility and hardware gates remain open. See the register for three new corrected findings and three inherited holds. Resume with the original ST-74, ST-77 and ST-83 comparison matrices. The R16 benchmark scripts are incomplete historical work and have no final receipts. Use Evidence/Evolution/check.py for the new run.
 

@@ -1,0 +1,4 @@
+a65487a610069fd9340b1d382bff3b0099568a8c51a47a6ff6a23588409dc5fc  <local-path>
+Both default stores and home resolve to the disposable root
+Verified absent app support folder
+run 1 ready ms 124.3217916926369 graceful true exit 0 unchanged profiles true no usage files true

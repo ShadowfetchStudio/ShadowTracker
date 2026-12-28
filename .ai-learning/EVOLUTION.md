@@ -13,3 +13,7 @@ The refreshed helper matrix passed all eight modes and the packaging harness pas
 The historical R15 receipt checker stopped at the newer card digest. Run it against the frozen inputs at 57de7af. Do not replace recorded hashes with those of the working tree. The hosted AX extension passed 46 checks including the primary editor callback.
 
 The R15 export passed all 41 input digests with the original matrix. Pin the audit to those exact blobs, and keep the current suite independent.
+
+## Iteration 20 · build 6
+
+Both documented notarytool profiles were absent. The workspace Xcode Developer ID archive path authenticated and returned two notarized builds. Preserve its matching archive and submission reference privately. Retain export retries during Apple processing. A switch style failed to change both false press results. A native checkbox combined its label and control, defeating the split-only locator. Match the labeled checkbox and require UI state and successful press returns. All 58 Controls checks passed. Keep the live VoiceOver gate open. The original R13 seed tool must be compiled against the original core. A newer reader assumes later fields. See Shadowfetch-Review/BUILD6.md for the independent checks and open gates.

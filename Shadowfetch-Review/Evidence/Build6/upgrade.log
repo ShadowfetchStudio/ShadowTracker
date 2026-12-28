@@ -1,0 +1,5 @@
+Both default stores and home resolve to the disposable root
+run 1 ready ms 163.1681666476652 graceful true exit 0 unchanged profiles true no usage files false
+run 1 ready ms 197.0792916836217 graceful true exit 0 unchanged profiles true no usage files false
+run 1 ready ms 60.30233338242397 graceful true exit 0 unchanged profiles true no usage files false
+PASS paused profile 4 → 6 → restored 4

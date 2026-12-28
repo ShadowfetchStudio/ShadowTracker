@@ -62,3 +62,5 @@ The destructive simulations cover invalid data, cancellation, delayed responses,
 ## 1.4.0 (5) candidate
 
 Keep the 35 → 71 product judgment and provisional 64/100 Crucible score. The [new report](../Shadowfetch-Review/EVOLUTION.md) adds fault reproduction, recovery across restarts, a matched acceleration check, refinement of the primary repair action and a failed distribution gate. Developer ID is now verified locally. Gatekeeper failed and the remaining user, provider and endurance checks block certification.
+
+Build 6 keeps the last provisional scores. Notarization, Gatekeeper and the hosted checkbox now pass. Five complete live jobs, minimum OS, physical accessibility and certification remain open. See Shadowfetch-Review/BUILD6.md.

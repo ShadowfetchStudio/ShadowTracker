@@ -1,0 +1,5 @@
+a65487a610069fd9340b1d382bff3b0099568a8c51a47a6ff6a23588409dc5fc  <local-path>
+Both default stores and home resolve to the disposable root
+run 1 ready ms 111.67816666420549 graceful true exit 0 unchanged profiles true no usage files true
+run 2 ready ms 81.69458335032687 graceful true exit 0 unchanged profiles true no usage files true
+run 3 ready ms 81.72575000207871 graceful true exit 0 unchanged profiles true no usage files true
