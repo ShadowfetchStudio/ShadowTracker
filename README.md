@@ -4,13 +4,33 @@ A macOS menu bar app for comparing usage limits across work and personal account
 
 ## Installation and release status
 
-[1.3.0 build 4](https://github.com/ShadowfetchStudio/ShadowTracker/releases/tag/v1.3.0) is the previous published version. This branch contains [1.4.0 build 6](CHANGELOG.md), an unreleased Apple silicon candidate that passed notarization and Gatekeeper. Use the local build instructions below for development. Quit any other copy first and back up your support folder before opening a new build. Keep the app in one location if you use the Claude helper.
+[**1.3.0 build 4**](https://github.com/ShadowfetchStudio/ShadowTracker/releases/tag/v1.3.0) remains the latest stable release.
+
+[**Download 1.4.0 Preview 1 (build 7)**](https://github.com/ShadowfetchStudio/ShadowTracker/releases/download/v1.4.0-preview.1/ShadowTracker-1.4.0-7.zip) for testing on Apple silicon. The app requires macOS 14 or later. See the [preview release](https://github.com/ShadowfetchStudio/ShadowTracker/releases/tag/v1.4.0-preview.1) for checksums, source and limitations. Live account migration, VoiceOver, minimum OS, clean-machine and endurance checks are still open.
+
+1. Quit other copies. If upgrading, move the old app to a separate backup folder and privately back up the entire `~/Library/Application Support/ShadowTracker` folder. Read the [rollback instructions](#connection-options) first.
+2. Download the app ZIP. To check it, run `shasum -a 256 ShadowTracker-1.4.0-7.zip` in the download folder and compare the result with the app entry in `SHA256SUMS` on the release page.
+3. Unzip, move **ShadowTracker.app** to Applications and open it. Look for the gauge in the menu bar. Keep the app in one location if you use the Claude helper.
+
+### Recover the preview on another Mac
+
+The app ZIP runs without a checkout. For development, download the [source ZIP](https://github.com/ShadowfetchStudio/ShadowTracker/releases/download/v1.4.0-preview.1/ShadowTracker-1.4.0-7-source.zip) and follow [Build locally](#build-locally), or retrieve the full Git history and switch to the exact preview.
+
+```bash
+git clone https://github.com/ShadowfetchStudio/ShadowTracker.git
+cd ShadowTracker
+git switch --detach v1.4.0-preview.1
+swift test -c release
+bash Scripts/build-app.sh
+```
+
+The release contains the program and source. Account settings, usage history, credentials and signing keys stay private. Without a personal backup, add your accounts again and reconnect them after installation.
 
 ## Start without connecting anything
 
 Open the gauge and choose **Explore with Sample Data**. Expand a card to inspect its usage trend. **Exit Preview** returns to your accounts. Preview suspends live checks. A fresh start leaves all providers disconnected.
 
-To connect an account, choose **Add Account** (⌘N), give it a name such as “Work” or “Personal” and choose a connection. **Find Local Accounts** looks for existing profiles on this Mac. Select the ones you want and choose **Add Selected**. Scanning alone never enrolls them. A discovered profile still needs a successful usage check. If a scan is incomplete, check access to the indicated profile folder or file and choose **Scan Again**. Selections are kept for sources that still match. If an older setup lists the same Muse profile twice, ShadowTracker pauses the duplicate. Choose a different folder before resuming it.
+To connect an account, choose **Add Account** (⌘N), give it a name such as “Work” or “Personal” and choose a connection. **Find Local Accounts** (⌥⌘L when offered) looks for existing profiles on this Mac. Select the ones you want and choose **Add Selected**. Scanning alone never enrolls them. A discovered profile still needs a successful usage check. If a scan is incomplete, check access to the indicated profile folder or file and choose **Scan Again** (⌘R). Selections are kept for matching sources returned by the scan. If the scan fails entirely, select the profiles again after retrying. If an older setup lists the same Muse profile twice, ShadowTracker pauses the duplicate. Choose a different folder before resuming it.
 
 Choose a pin beside a card to follow just that account. A dash means there is no current quota for the selected account. **Settings** (⌘,) lets you change the menu style, switch between used and remaining percentages, set the refresh interval from 30 seconds to 15 minutes, and pause or reorder accounts. The default is one minute. The vertical mark on a bar represents even usage over a known reset period. The trend shows the highest percentage used across the account’s windows at each recorded time.
 
@@ -43,7 +63,7 @@ ShadowTracker reads the documented [usage fields](https://code.claude.com/docs/e
 - Press ⌘R to refresh. A failed check can leave a dated reading. Retry after reconnecting to the network. Use **Sign In** for a browser session or **Edit Connection** for a local source or manual token. A successful request may still lack usable quota data. If the provider asks for a pause, wait until the displayed time. This can happen after an unsuccessful edit, even while your saved quota is still visible. Refreshing early will skip that account. A Grok monthly cap shows how much more you can spend before reaching that cap.
 - Hide details with the eye in the menu before sharing your screen. Setup and Settings still show identifying information. This changes presentation only. Selected providers may receive requests. Discovery checks local folders and the presence of an Antigravity Keychain item. The app stores its own connection secrets in Keychain.
 - The local folder `~/Library/Application Support/ShadowTracker` contains account metadata, settings, latest readings, up to 48 hours of trend samples, and any pending cleanup record. These files can contain names, paths and identifiers. Checked local connections include a source fingerprint in the snapshot and newest trend point. That point also records a fingerprint of the provider and account identifier. This keeps two folders separate even if a backup reuses an account ID. For Claude or readings with several limits, a recent trend point can also retain the window identifiers, percentages and reset times to check repeated readings. An older cache may record resets only to the second. A matching export can restore the exact time. Claude snapshots also preserve when the export was first checked so a later refresh cannot erase evidence of a reset. If an older trend has no matching snapshot, or saved readings already disagree, wait for a newer export. These details expire with the trend. If the snapshot cache becomes unreadable, a new trend point can temporarily include the provider, saved account identifier and selected Cockpit account key. If the app cannot save a verified identity during recovery, it keeps the account ID, provider and identifier, including any Cockpit selection and local connection fingerprint, in `pending_owners.json` until repair or removal. If a restore points the same row at a different folder, the old trend stays hidden until the new connection supplies a fresh reading. These local files can appear in backups. Do not include them, authentication files, codes or tokens in public reports.
-- If a file is unreadable, quit, preserve that folder and restore accounts.json, snapshot_cache.json and history_48h.json together from the same backup before reopening. Check free space and permissions. A restored profile may require sign-in again. Avoid running multiple copies at once.
+- If a file is unreadable, quit all copies and check free space and permissions. For recovery, set the entire current support folder aside. Restore the entire ShadowTracker support folder from one backup without merging files, then open the matching version of the app. A restored profile may require sign-in again. Avoid running multiple copies at once.
 - Use **Settings → Accounts → … → Remove Account** to confirm removal. If cleanup is interrupted, restore storage or Keychain access and choose **Retry Cleanup** in Settings. Removing a profile leaves external sign-ins, subscriptions and backups alone. To stop Claude exports, restore the prior status line configuration and remove only the helper’s usage file from the selected profile.
 - Before uninstalling, disable launch at login, remove accounts, resolve any pending cleanup and quit. Removing the app alone leaves the support folder and Keychain items behind. Keep a backup if you plan to return. Remove the remaining ShadowTracker support folder only if you no longer need its contents.
 
@@ -64,7 +84,7 @@ The script creates an ad hoc signed development build for the current architectu
 
 Set `SHADOWTRACKER_SIGN_IDENTITY` to the Developer ID Application identity and `SHADOWTRACKER_DIST` to a fresh absolute output directory before running `./Scripts/build-app.sh`. The build uses a secure timestamp. Run `./Scripts/archive-app.sh "$SHADOWTRACKER_DIST/ShadowTracker.app" --candidate` for a local ZIP suitable for submission to Apple. This verifies the signature and compares extracted files. Keep the candidate private.
 
-After successful notarization, staple the ticket to the original app. Run the archive command again without `--candidate`. It requires a valid staple and Gatekeeper assessment. Verify the printed SHA-256 against a fresh download and repeat the launch checks on a clean Mac. See the [release gates](Shadowfetch-Review/19-REMAINING-IMPROVEMENTS.md) before tagging.
+After successful notarization, staple the ticket to the original app. Run the archive command again without `--candidate`. It requires a valid staple and Gatekeeper assessment. Verify the printed SHA-256 against a fresh download and repeat the launch checks on a clean Mac. See the [release gates](Shadowfetch-Review/19-REMAINING-IMPROVEMENTS.md) before a stable release.
 
 ## Inspiration
 

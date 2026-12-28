@@ -1,0 +1,424 @@
+## Accessibility
+PASS heading
+PASS AXPress Add Account…
+PASS AXPress Find Local Accounts…
+PASS Option-Cmd-L availability true and discovery callback
+PASS window Cmd-n → add
+PASS window Cmd-, → settings
+PASS window Cmd-q → quit
+PASS AXPress Explore with Sample Data
+PASS sample mode
+PASS Option-Cmd-L availability false and discovery callback
+PASS AXPress Exit Preview
+PASS return to welcome
+PASS heading
+PASS paused state
+PASS AXPress Manage Accounts…
+PASS heading
+PASS Option-Cmd-L availability true and discovery callback
+PASS provider picker
+PASS refresh label
+PASS tightest quota
+PASS four readable quotas
+PASS critical quota warning
+PASS window Cmd-n → add
+PASS AXPress Alpine, Codex · TestPlan · t@alpine.invalid
+PASS expanded account actions
+PASS usage trend
+PASS AXPress Edit Alpine
+PASS AXPress Alpine, Codex · TestPlan · t@alpine.invalid
+PASS collapse
+PASS AXPress Pin Alpine to the menu bar
+PASS pin changes headline
+PASS AXPress Unpin Alpine
+PASS one match
+PASS AXPress Clear search
+PASS empty search
+PASS AXPress Clear Filters
+PASS recover both accounts
+PASS AXPress Hide account details
+PASS AX identity redaction
+PASS AXPress Show account details
+PASS used mode
+PASS heading
+PASS expired reading and retry
+PASS heading
+PASS unpaired timestamps warn
+PASS unpaired timestamps offer retry
+PASS unpaired readings cannot claim a current quota
+PASS heading
+PASS AXPress Edit Connection for Alpine
+Checks 49 failures 0
+## Discovery
+PASS partial result provides explicit recovery instructions
+PASS initial choices empty and Add Selected disabled
+PASS first selection enables Add Selected (1)
+PASS second selection raises count to two
+PASS deselecting lowers count
+PASS Cmd-R retries the partial scan exactly once
+PASS Cmd-R cannot repeat a held scan
+PASS rescan disables repeat scan and import while held
+PASS successful retry clears warning and enables Scan Again
+PASS previous choice follows its source across reordered IDs
+PASS a removed choice cannot import a different candidate
+PASS partial empty result offers corrective action, retry and manual entry
+PASS a successful empty scan is distinguished from partial discovery
+PASS folder failure offers recovery and retry
+PASS next successful scan resets error and selections
+PASS scans and selection never enroll profiles
+PASS explicit import persists only the chosen synthetic profile
+Checks 17 failures 0
+## CreditLayout
+PASS current-public viewport 110.0 document 104.0 extra -6.0
+PASS waiting-public viewport 155.0 document 146.0 extra -9.0
+PASS stale-public viewport 142.0 document 136.0 extra -6.0
+PASS both-public viewport 170.0 document 161.0 extra -9.0
+PASS current-private viewport 110.0 document 104.0 extra -6.0
+PASS waiting-private viewport 155.0 document 146.0 extra -9.0
+PASS stale-private viewport 142.0 document 136.0 extra -6.0
+PASS both-private viewport 170.0 document 161.0 extra -9.0
+Cases 8 failures 0
+## Controls
+PASS light remaining iconOnly missing | No current quota. Open ShadowTracker to check accounts.
+PASS light remaining iconOnly full | Studio · Session · 100% left
+PASS light remaining iconOnly zero | Studio · Session · 0% left
+PASS light remaining iconAndLowest missing | No current quota. Open ShadowTracker to check accounts.
+PASS light remaining iconAndLowest full | Studio · Session · 100% left
+PASS light remaining iconAndLowest zero | Studio · Session · 0% left
+PASS light used iconOnly missing | No current quota. Open ShadowTracker to check accounts.
+PASS light used iconOnly zero | Studio · Session · 0% used
+PASS light used iconOnly full | Studio · Session · 100% used
+PASS light used iconAndLowest missing | No current quota. Open ShadowTracker to check accounts.
+PASS light used iconAndLowest zero | Studio · Session · 0% used
+PASS light used iconAndLowest full | Studio · Session · 100% used
+PASS light missing central mark 22×6 px, opaque arc pixels 0
+PASS light zero central mark 12×12 px, opaque arc pixels 0
+PASS light full central mark 12×12 px, opaque arc pixels 1066
+PASS dark remaining iconOnly missing | No current quota. Open ShadowTracker to check accounts.
+PASS dark remaining iconOnly full | Studio · Session · 100% left
+PASS dark remaining iconOnly zero | Studio · Session · 0% left
+PASS dark remaining iconAndLowest missing | No current quota. Open ShadowTracker to check accounts.
+PASS dark remaining iconAndLowest full | Studio · Session · 100% left
+PASS dark remaining iconAndLowest zero | Studio · Session · 0% left
+PASS dark used iconOnly missing | No current quota. Open ShadowTracker to check accounts.
+PASS dark used iconOnly zero | Studio · Session · 0% used
+PASS dark used iconOnly full | Studio · Session · 100% used
+PASS dark used iconAndLowest missing | No current quota. Open ShadowTracker to check accounts.
+PASS dark used iconAndLowest zero | Studio · Session · 0% used
+PASS dark used iconAndLowest full | Studio · Session · 100% used
+PASS dark missing central mark 22×6 px, opaque arc pixels 0
+PASS dark zero central mark 12×12 px, opaque arc pixels 0
+PASS dark full central mark 12×12 px, opaque arc pixels 1066
+PASS status menu assigns Option-Cmd-L to local discovery
+PASS preview omits discovery in status menu
+PASS keyboard reorder guidance
+PASS Cmd-F alone does not start discovery
+PASS Cmd-L alone does not start discovery
+PASS Option-Cmd-L starts only discovery in Accounts
+PASS row 1 named static text
+PASS row 1 More menu exposes matching target in AXTitle and AXHelp
+PASS Pause includes row 1
+PASS Edit includes row 1
+PASS row 2 named static text
+PASS row 2 More menu exposes matching target in AXTitle and AXHelp
+PASS Pause includes row 2
+PASS Edit includes row 2
+PASS Cmd-N requests a new account
+PASS Edit targets the second duplicate
+PASS Pause targets the second duplicate
+PASS Resume restores the second duplicate
+PASS privacy starts off
+PASS Privacy AXPress reports success for setting true
+PASS privacy state true matches tooltip and AX value while Settings retains name
+PASS Privacy AXPress reports success for setting false
+PASS privacy state false matches tooltip and AX value while Settings retains name
+PASS second duplicate identified in confirmation
+PASS Return preserves both profiles
+PASS Cancel preserves both profiles
+PASS explicit removal affects only the second synthetic account
+PASS stale removal callback cannot delete the replacement
+PASS idle row with no observations reports no reading
+PASS two failed drafts leave one actual reading intact
+PASS Settings reports the exact dashboard deadline for row 1
+PASS Settings reports the exact dashboard deadline for row 2
+PASS healthy account resumes Tracking after wait
+PASS draft-only row directs retry to the dashboard after expiry
+Checks 64 failures 0
+## Windows2
+PASS same provider and label, distinct IDs
+PASS editor A makes exactly one presentation request
+PASS editor A receives requested profile ID
+PASS editor B makes exactly one presentation request
+PASS editor B receives requested profile ID
+PASS editor Add makes exactly one presentation request
+PASS editor Add receives requested profile ID
+PASS three isolated drafts
+PASS distinct window titles for matching labels
+PASS editor A again makes exactly one presentation request
+PASS editor A again receives requested profile ID
+PASS reopening A preserves A
+PASS editor Add again makes exactly one presentation request
+PASS editor Add again receives requested profile ID
+PASS reopening Add preserves Add
+PASS authorization intents attach to the right drafts
+PASS repeated sign-in for A selects A’s parent
+PASS cancel A sign-in keeps both drafts and B sign-in
+PASS cancel A closes only A
+PASS editor new A makes exactly one presentation request
+PASS editor new A receives requested profile ID
+PASS closed A gets a fresh editor
+PASS direct close removes only A
+PASS editor B again makes exactly one presentation request
+PASS editor B again receives requested profile ID
+PASS B still has its unsaved draft
+PASS cancel Add leaves B
+PASS inert scan runs once outside preview
+PASS partial report retains the usable unselected candidate and excludes saved accounts
+PASS rescan retains selection by source across new IDs only
+PASS one detached scan is in flight, rescan disabled
+PASS cancel ignores late scan result
+PASS one detached scan is in flight, rescan disabled
+PASS cancel ignores late scan error
+PASS ordinary scan failure clears stale selection and allows retry
+PASS discovery reuses the open window
+PASS one detached scan is in flight, rescan disabled
+PASS Combine observer closes discovery on preview
+PASS preview ignores late scan result even without parent cancellation
+PASS preview dismisses pending authorization
+PASS preview preserves the existing editor draft
+PASS preview blocks new discovery, edit, add and authorization routes
+PASS Scan Again disabled in preview
+PASS forced scan task still skips discovery during preview
+PASS fresh discovery window after exiting preview
+PASS manual entry from discovery opens Add alongside B
+PASS save callback dismisses only B and requests the dashboard
+PASS editor registry drains on close
+PASS no changes to saved profiles or usage
+PASS editor before reorder makes exactly one presentation request
+PASS editor before reorder receives requested profile ID
+PASS editor after reorder makes exactly one presentation request
+PASS editor after reorder receives requested profile ID
+PASS reorder updates earlier editor without collision
+PASS both existing titles follow privacy
+PASS retitling leaves draft intact
+PASS pause row 1
+PASS pause row 2
+PASS editor paused one makes exactly one presentation request
+PASS editor paused one receives requested profile ID
+PASS editor paused two makes exactly one presentation request
+PASS editor paused two receives requested profile ID
+PASS paused private editors have distinct row titles without names
+PASS editor paused one again makes exactly one presentation request
+PASS editor paused one again receives requested profile ID
+PASS reopen correct paused editor
+PASS two active accounts around a paused sibling
+PASS editor first before preview makes exactly one presentation request
+PASS editor first before preview receives requested profile ID
+PASS editor third before preview makes exactly one presentation request
+PASS editor third before preview receives requested profile ID
+PASS duplicate active names distinguished before preview
+PASS active label imitates a generated paused title
+PASS privacy in preview uses distinct saved account numbers
+PASS exit from preview retains the saved private titles without reopening
+PASS disabling privacy during preview restores actual names and numbering
+PASS a literal active label and a generated paused title stay distinct
+PASS paused titles update on reorder without reopening
+PASS both dirty editors retain their IDs and text
+PASS remove accounts with open drafts
+PASS removed drafts remain distinct without identifying details
+Checks 81 failures 0
+PASS negative control rejected routing B to A (mutated scratch copy only)
+PASS negative control detected missing guard in IgnoreCancellation (mutated scratch copy only)
+PASS negative control detected missing guard in IgnorePreview (mutated scratch copy only)
+## Disclosure
+PASS ST-53 private note-only card has no disclosure
+PASS no hidden note or account label
+PASS public preview expands to its note
+PASS expected graph breaks = 0
+PASS expand non-preview dashboard account
+PASS trend retains first and latest values
+PASS continuous readings do not claim a gap
+PASS expected graph breaks = 1
+PASS expand non-preview dashboard account
+PASS trend retains first and latest values
+PASS ST-43 AX trend value identifies 1 gap
+PASS ST-43 separate text summary identifies 1 gap
+PASS expected graph breaks = 2
+PASS expand non-preview dashboard account
+PASS trend retains first and latest values
+PASS ST-43 AX trend value identifies 2 gaps
+PASS ST-43 separate text summary identifies 2 gaps
+PASS pin action selects row 1
+PASS ST-44 Settings matches pinned row 1 title
+PASS pin action selects row 2
+PASS ST-44 Settings matches pinned row 2 title
+PASS pin action selects row 3
+PASS ST-44 Settings matches pinned row 3 title
+PASS ST-44 all three Pin commands are distinct
+Checks 24 failures 0
+## Retry
+PASS public control exposes fixture identity
+PASS only Retry present and disabled before expansion
+PASS collapsed card gives the exact wait time
+PASS AXPress expands the card
+PASS reading time appears only with retained usage · expanded, waiting
+PASS public control exposes fixture identity
+PASS expanded card gives the exact wait time
+PASS Retry disabled before deadline
+PASS Retry cannot trigger early
+PASS Refresh disabled before deadline
+PASS Refresh cannot trigger early
+PASS waiting checks completed before deadline
+PASS both controls still disabled near deadline
+PASS reading time appears only with retained usage · expired with fixed dashboard clock
+PASS public control exposes fixture identity
+PASS timeline replaces the wait message by 0.6 s after deadline
+PASS Retry enabled after deadline
+PASS Retry triggers exactly once after deadline
+PASS Refresh enabled after deadline
+PASS Refresh triggers exactly once after deadline
+Checks paused. Try again after Dec 28, 2026 at 6:26:48 PM.
+PASS private AX tree hides synthetic label, address, plan, source, note and diagnostic
+PASS only Retry present and disabled before expansion
+PASS collapsed card gives the exact wait time
+PASS AXPress expands the card
+Checks paused. Try again after Dec 28, 2026 at 6:26:48 PM.
+PASS reading time appears only with retained usage · expanded, waiting
+PASS private AX tree hides synthetic label, address, plan, source, note and diagnostic
+PASS expanded card gives the exact wait time
+PASS retains prior reading context
+PASS Retry disabled before deadline
+PASS Retry cannot trigger early
+PASS Refresh disabled before deadline
+PASS Refresh cannot trigger early
+PASS waiting checks completed before deadline
+PASS both controls still disabled near deadline
+PASS reading time appears only with retained usage · expired with fixed dashboard clock
+PASS private AX tree hides synthetic label, address, plan, source, note and diagnostic
+PASS timeline replaces the wait message by 0.6 s after deadline
+PASS Retry enabled after deadline
+PASS Retry triggers exactly once after deadline
+PASS Refresh enabled after deadline
+PASS Refresh triggers exactly once after deadline
+PASS public balance, 600s old keeps amount, deadline and privacy
+PASS public balance, 600s old indicates age when stale
+PASS public balance, 2099s old keeps amount, deadline and privacy
+PASS public balance, 2099s old indicates age when stale
+PASS public balance, 2100s old keeps amount, deadline and privacy
+PASS public balance, 2100s old indicates age when stale
+Checks paused. Try again after Dec 28, 2026 at 6:26:53 PM.
+PASS public balance, 2101s old keeps amount, deadline and privacy
+PASS public balance, 2101s old indicates age when stale
+Checks paused. Try again after Dec 28, 2026 at 6:26:53 PM.
+PASS public balance, 3600s old keeps amount, deadline and privacy
+PASS public balance, 3600s old indicates age when stale
+PASS private balance, 600s old keeps amount, deadline and privacy
+PASS private balance, 600s old indicates age when stale
+PASS private balance, 2099s old keeps amount, deadline and privacy
+PASS private balance, 2099s old indicates age when stale
+PASS private balance, 2100s old keeps amount, deadline and privacy
+PASS private balance, 2100s old indicates age when stale
+Checks paused. Try again after Dec 28, 2026 at 6:26:53 PM.
+PASS private balance, 2101s old keeps amount, deadline and privacy
+PASS private balance, 2101s old indicates age when stale
+Checks paused. Try again after Dec 28, 2026 at 6:26:53 PM.
+PASS private balance, 3600s old keeps amount, deadline and privacy
+PASS private balance, 3600s old indicates age when stale
+PASS public balance, 600s old preserves the same age context after expiry
+PASS public balance, 2099s old preserves the same age context after expiry
+PASS public balance, 2100s old preserves the same age context after expiry
+PASS public balance, 2101s old preserves the same age context after expiry
+PASS public balance, 3600s old preserves the same age context after expiry
+PASS private balance, 600s old preserves the same age context after expiry
+PASS private balance, 2099s old preserves the same age context after expiry
+PASS private balance, 2100s old preserves the same age context after expiry
+PASS private balance, 2101s old preserves the same age context after expiry
+PASS private balance, 3600s old preserves the same age context after expiry
+Summary 71 of 71 passed, 0 failed
+## Helper
+PASS absent Default-light
+PASS absent Default-dark
+PASS absent Custom-light
+PASS absent Custom-dark
+absent checks 4 failures 0
+PASS present Default-light
+PASS present Default-dark
+PASS present Custom-light
+PASS present Custom-dark
+present checks 4 failures 0
+## PackagingRace
+PASS relative success exit=0 announced=True nested=False destination_ok=True clean=True
+PASS relative existing exit=1 announced=False nested=False destination_ok=True clean=True
+PASS relative sign-error exit=9 announced=False nested=False destination_ok=True clean=True
+PASS relative verify-error exit=8 announced=False nested=False destination_ok=True clean=True
+PASS relative late-dir exit=1 announced=False nested=False destination_ok=True clean=True
+PASS relative late-empty exit=1 announced=False nested=False destination_ok=True clean=True
+PASS relative late-file exit=1 announced=False nested=False destination_ok=True clean=True
+PASS relative late-symlink exit=1 announced=False nested=False destination_ok=True clean=True
+PASS absolute success exit=0 announced=True nested=False destination_ok=True clean=True
+PASS absolute existing exit=1 announced=False nested=False destination_ok=True clean=True
+PASS absolute sign-error exit=9 announced=False nested=False destination_ok=True clean=True
+PASS absolute verify-error exit=8 announced=False nested=False destination_ok=True clean=True
+PASS absolute late-dir exit=1 announced=False nested=False destination_ok=True clean=True
+PASS absolute late-empty exit=1 announced=False nested=False destination_ok=True clean=True
+PASS absolute late-file exit=1 announced=False nested=False destination_ok=True clean=True
+PASS absolute late-symlink exit=1 announced=False nested=False destination_ok=True clean=True
+16/16 passed in 2.125 s
+## V2
+PASS claude private false dark true ["AXStaticText | Check the Claude Code helper and folder."]
+PASS claude private true dark false ["AXStaticText | Check the Claude Code helper and folder."]
+PASS claude private true dark true ["AXStaticText | Check the Claude Code helper and folder."]
+PASS expired-true-true ["62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]"]
+PASS lower-true-true ["62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]"]
+PASS current-true-true ["10% [90]", "10% [90]", "10% [90]", "10% [90]", "10% [90]", "10% [90]"]
+PASS weekly-true-true ["62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]"]
+PASS expired-true-false ["62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]"]
+PASS lower-true-false ["62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]"]
+PASS current-true-false ["10% [90]", "10% [90]", "10% [90]", "10% [90]", "10% [90]"]
+PASS weekly-true-false ["62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]"]
+PASS expired-false-true ["62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]"]
+PASS lower-false-true ["62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]"]
+PASS current-false-true ["10% [90]", "10% [90]", "10% [90]", "10% [90]", "10% [90]", "10% [90]"]
+PASS weekly-false-true ["62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]"]
+PASS expired-false-false ["62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]"]
+PASS lower-false-false ["62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]"]
+PASS current-false-false ["10% [90]", "10% [90]", "10% [90]", "10% [90]", "10% [90]"]
+PASS weekly-false-false ["62% [38]", "62% [38]", "62% [38]", "62% [38]", "62% [38]"]
+PASS true-false--1
+PASS true-false-0
+PASS true-false-1
+PASS true-true--1
+PASS true-true-0
+PASS true-true-1
+PASS false-false--1
+PASS false-false-0
+PASS false-false-1
+PASS false-true--1
+PASS false-true-0
+PASS false-true-1
+PASS web private false dark false ["AXStaticText | Usage readings disagree. Refresh to check again.", "AXButton | Retry Work"]
+PASS web private false dark true ["AXStaticText | Usage readings disagree. Refresh to check again.", "AXButton | Retry Work"]
+PASS web private true dark false ["AXStaticText | Couldn’t refresh.", "AXButton | Retry Muse 1"]
+PASS web private true dark true ["AXStaticText | Couldn’t refresh.", "AXButton | Retry Muse 1"]
+PASS cli private false dark false ["AXStaticText | Usage readings disagree. Refresh to check again.", "AXButton | Retry Work"]
+PASS cli private false dark true ["AXStaticText | Usage readings disagree. Refresh to check again.", "AXButton | Retry Work"]
+PASS cli private true dark false ["AXStaticText | Couldn’t refresh.", "AXButton | Retry Muse 1"]
+PASS cli private true dark true ["AXStaticText | Couldn’t refresh.", "AXButton | Retry Muse 1"]
+PASS web-inactive private false dark false ["AXStaticText | Signed in, no active Muse Code subscription. Check your plan or choose another account.", "AXButton | Retry Work"]
+PASS web-inactive private false dark true ["AXStaticText | Signed in, no active Muse Code subscription. Check your plan or choose another account.", "AXButton | Retry Work"]
+PASS web-inactive private true dark false ["AXStaticText | Signed in, no active Muse Code subscription. Check your plan or choose another account.", "AXButton | Retry Muse 1"]
+PASS web-inactive private true dark true ["AXStaticText | Signed in, no active Muse Code subscription. Check your plan or choose another account.", "AXButton | Retry Muse 1"]
+PASS web-control private false dark false []
+PASS web-control private false dark true []
+PASS web-control private true dark false []
+PASS web-control private true dark true []
+PASS cli-control private false dark false []
+PASS cli-control private false dark true []
+PASS cli-control private true dark false []
+PASS cli-control private true dark true []
+PASS claude private false dark false ["AXStaticText | Check the Claude Code helper and folder."]
+PASS claude private false dark true ["AXStaticText | Check the Claude Code helper and folder."]
+PASS claude private true dark false ["AXStaticText | Check the Claude Code helper and folder."]
+PASS claude private true dark true ["AXStaticText | Check the Claude Code helper and folder."]
+PASS 16 reset cases, 12 ordering cases, 24 offscreen checks and two interrupted-save journeys
+52 cases 260 observations 0 failed
