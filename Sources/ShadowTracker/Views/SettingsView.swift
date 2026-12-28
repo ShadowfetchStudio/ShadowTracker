@@ -252,6 +252,7 @@ struct SettingsView: View {
                 }
                 Toggle("Show usage trends", isOn: $engine.settings.showSparklines)
                 Toggle("Hide account details on the dashboard", isOn: $engine.settings.privateDashboard)
+                    .toggleStyle(.checkbox)
             } footer: {
                 Text("Hides labels, email addresses and sources in the menu and tooltip. Settings and setup windows still show identifying details.").foregroundStyle(Color.primary.opacity(0.9))
             }

@@ -218,14 +218,20 @@ import SwiftUI
                                             onEdit: { _ in fatalError() }, onFind: { fatalError() }, tab: .display))
         defer { display.window.close() }
         display.dump("display")
-        let nodes = display.nodes
-        if let idx = nodes.firstIndex(where: { $0.value == "Hide account details on the dashboard" }),
-           let toggle = nodes.dropFirst(idx + 1).first(where: { $0.role == "AXCheckBox" }) {
+        func privacyControl() -> Node? {
+            let title = "Hide account details on the dashboard"
+            let nodes = display.nodes
+            if let box = nodes.first(where: { $0.role == "AXCheckBox" && $0.label == title }) {
+                return box
+            }
+            guard let index = nodes.firstIndex(where: { $0.value == title }),
+                  let box = nodes.dropFirst(index + 1).first, box.role == "AXCheckBox" else { return nil }
+            return box
+        }
+        if let toggle = privacyControl() {
             check(toggle.value == "0" && !model.settings.privateDashboard, "privacy starts off")
             for expected in [true, false] {
-                let current = display.nodes
-                guard let index = current.firstIndex(where: { $0.value == "Hide account details on the dashboard" }),
-                      let control = current.dropFirst(index + 1).first(where: { $0.role == "AXCheckBox" }) else {
+                guard let control = privacyControl() else {
                     check(false, "missing privacy control")
                     break
                 }
@@ -233,6 +239,7 @@ import SwiftUI
                 display.settle()
                 let button = DetachedGauge(model).render()
                 let expectedName = expected ? "Codex 2" : "Codex 2 · Studio"
+                check(result, "Privacy AXPress reports success for setting \(expected)")
                 print(result ? "INFO" : "WARN", "Privacy AXPress returned", result, "setting",model.settings.privateDashboard,
                       "tooltip", button.toolTip ?? "nil")
                 check(model.settings.privateDashboard == expected && button.toolTip == "\(expectedName) · Session · 0% left"
