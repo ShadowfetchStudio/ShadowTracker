@@ -173,6 +173,41 @@ public struct AntigravityProbe: ProviderProbe {
         }
     }
 
+    private struct PoolReading {
+        let remaining: Double
+        let reset: Date?
+
+        // Keep expired-only readings available for the dated fallback. Never let
+        // an expired model outrank a live member of the same shared allowance.
+        func precedes(_ other: PoolReading, now: Date) -> Bool {
+            let current = reset.map { $0 > now } ?? true
+            let otherCurrent = other.reset.map { $0 > now } ?? true
+            if current != otherCurrent { return current }
+            if remaining != other.remaining { return remaining < other.remaining }
+            switch (reset, other.reset) {
+            case let (a?, b?): return a < b
+            case (_?, nil): return true
+            default: return false
+            }
+        }
+    }
+
+    private enum Pool: CaseIterable {
+        case gemini, claudeGPT
+
+        init?(model: String) {
+            let name = model.lowercased()
+            guard !name.hasPrefix("tab_"), !name.hasPrefix("chat_") else { return nil }
+            if name.contains("gemini") {
+                self = .gemini
+            } else if name.contains("claude") || name.contains("gpt") || name.contains("opus") || name.contains("sonnet") {
+                self = .claudeGPT
+            } else {
+                return nil
+            }
+        }
+    }
+
     /// Pure parser exposed for unit testing.
     public static func parseFetchAvailableModelsResponse(
         data: Data,
@@ -185,51 +220,36 @@ public struct AntigravityProbe: ProviderProbe {
             return nil
         }
 
-        // Group models into Gemini vs Claude + GPT shared pools (matching `agy /usage`).
-        var geminiMinRemaining: Double?
-        var geminiReset: Date?
-        var claudeGPTMinRemaining: Double?
-        var claudeGPTReset: Date?
+        var readings: [Pool: PoolReading] = [:]
+        var dates: [String: Date] = [:]
+        for (model, payload) in models {
+            guard let pool = Pool(model: model),
+                  let quota = payload["quotaInfo"] as? [String: Any],
+                  let remaining = ProbeUtilities.doubleValue(quota["remainingFraction"]),
+                  (0...1).contains(remaining) else { continue }
 
-        for (modelID, payload) in models {
-            let lower = modelID.lowercased()
-            if lower.hasPrefix("tab_") || lower.hasPrefix("chat_") { continue }
-            guard let quotaInfo = payload["quotaInfo"] as? [String: Any],
-                  let remainingFraction = ProbeUtilities.doubleValue(quotaInfo["remainingFraction"]),
-                  (0...1).contains(remainingFraction),
-                  let reset = WindowReset(iso8601: quotaInfo["resetTime"]) else {
-                continue
-            }
-
-            if lower.contains("gemini") {
-                if geminiMinRemaining == nil || remainingFraction < geminiMinRemaining! {
-                    geminiMinRemaining = remainingFraction
-                    geminiReset = reset.date
-                }
-            } else if lower.contains("claude") || lower.contains("gpt") || lower.contains("opus") || lower.contains("sonnet") {
-                if claudeGPTMinRemaining == nil || remainingFraction < claudeGPTMinRemaining! {
-                    claudeGPTMinRemaining = remainingFraction
-                    claudeGPTReset = reset.date
+            // A missing reset is valid. An explicit null or malformed date is not.
+            var reset: Date?
+            if let raw = quota["resetTime"] {
+                guard let text = raw as? String else { continue }
+                if let known = dates[text] {
+                    reset = known
+                } else {
+                    guard let parsed = ProbeUtilities.parseISO8601(text) else { continue }
+                    dates[text] = parsed
+                    reset = parsed
                 }
             }
+            let candidate = PoolReading(remaining: remaining, reset: reset)
+            if let previous = readings[pool], !candidate.precedes(previous, now: now) { continue }
+            readings[pool] = candidate
         }
 
-        var windows: [QuotaWindow] = []
-        if let rem = geminiMinRemaining {
-            windows.append(QuotaWindow(
-                id: "agy-gemini",
-                title: "Gemini Pool",
-                usedPercent: (1.0 - rem) * 100.0,
-                resetsAt: geminiReset
-            ))
-        }
-        if let rem = claudeGPTMinRemaining {
-            windows.append(QuotaWindow(
-                id: "agy-claude-gpt",
-                title: "Claude + GPT Pool",
-                usedPercent: (1.0 - rem) * 100.0,
-                resetsAt: claudeGPTReset
-            ))
+        let windows: [QuotaWindow] = Pool.allCases.compactMap { pool in
+            guard let reading = readings[pool] else { return nil }
+            return QuotaWindow(id: pool == .gemini ? "agy-gemini" : "agy-claude-gpt",
+                               title: pool == .gemini ? "Gemini Pool" : "Claude + GPT Pool",
+                               usedPercent: (1 - reading.remaining) * 100, resetsAt: reading.reset)
         }
 
         guard !windows.isEmpty else { return nil }
