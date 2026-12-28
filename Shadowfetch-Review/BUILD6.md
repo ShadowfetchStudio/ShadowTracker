@@ -17,3 +17,7 @@ All 237 cases passed in each of debug, release, Thread Sanitizer and Address San
 The release-core endurance run started December 27 at 19:47 Eastern. It uses two synthetic Claude folders, real 30-second polling and periodic disk checks. Check workspace scratch/st-gates-1942/soak/observations.log for completion, gaps and failure output. The first observation alone cannot establish 48-hour reliability. This is a core run, not GUI endurance.
 
 Keep publication blocked pending the remaining [live gates](19-REMAINING-IMPROVEMENTS.md), including authenticated provider comparisons, Keychain migration and denial, live keyboard and VoiceOver journeys, energy, minimum OS, clean-machine installation, recovery under physical storage failure and a fresh board decision. Current host accessibility trust was false. Do not treat the narrow upgrade or timing results as all-platform qualification.
+
+### GitHub draft verification
+
+The private draft attached the notarized ZIP to the reviewed source at e31f366. GitHub reported the expected SHA-256. A fresh authenticated download matched the staged ZIP byte for byte. The extracted app passed strict signature validation, ticket validation and Gatekeeper again. An isolated empty start reached launch notification in 225.7 ms, terminated gracefully and created no usage files. This was a same-host check. The public latest release is still 1.3.0. Keep the draft unpublished until the outstanding board requirements pass.
