@@ -1,4 +1,4 @@
-"""Use a fresh workspace scratch child with the build 6 app and Preflight binary."""
+"""Use a fresh workspace scratch child with the candidate app and Preflight binary."""
 import json
 import os
 from pathlib import Path
@@ -8,14 +8,17 @@ import tempfile
 import time
 import uuid
 
+from verify_bundle import verify_bundle
+
 if not __debug__:
     raise SystemExit('Assertions required')
 root = Path(sys.argv[1]).resolve()
 assert root.parent == Path('../../scratch').resolve()
-home = Path(tempfile.mkdtemp(dir=root))
-env = dict(PATH='/usr/bin:/bin', HOME=str(home), CFFIXED_USER_HOME=str(home), TMPDIR=str(home))
 app = root/'ShadowTracker.app'
 subprocess.run(['codesign', '--verify', '--strict', app], check=True)
+verify_bundle(app)
+home = Path(tempfile.mkdtemp(dir=root))
+env = dict(PATH='/usr/bin:/bin', HOME=str(home), CFFIXED_USER_HOME=str(home), TMPDIR=str(home))
 subprocess.run([root/'Preflight', home, '--empty'], check=True, env=env)
 store = home/'Library/Application Support/ShadowTracker'
 store.mkdir(parents=True, mode=0o700)

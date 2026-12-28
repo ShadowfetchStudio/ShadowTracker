@@ -1,5 +1,17 @@
 # Packaged app smoke test
 
+## Build selection and prerequisites
+
+Run from the repository root on macOS with Python 3 and the Swift development tools. The harnesses expect an existing writable workspace directory at `../../scratch`. Run `swift build` and confirm that `.build/debug` contains both `ShadowTrackerCore.swiftmodule` and `libShadowTrackerCore.a` before compiling Preflight and Smoke. Set `SHADOWTRACKER_DIST` to the directory containing ShadowTracker.app for run.sh. Its default is dist.
+
+The launch, upgrade, storage and conflict checks require a strict signature verification and the exact bundle identifier `com.shadowfetch.shadowtracker`, version 1.4.0 and build 7. To replay the previous candidate, prefix the individual command with `SHADOWTRACKER_EXPECTED_BUILD=6`. This override never changes the published control, which must be 1.3.0 build 4. The checks establish build selection. Distribution still requires separate Developer ID, ticket and Gatekeeper checks.
+
+Run `python3 -B Shadowfetch-Review/Evidence/Launch/test_verify_bundle.py` for isolated metadata tests. No executable or signing identity is needed for these fixtures.
+
+For upgrade and rollback, run `bash Shadowfetch-Review/Evidence/Launch/upgrade.sh "$OLD_APP" "$NEW_APP"` with absolute paths to the extracted published and candidate bundles. A disposable paused profile runs under the published version, then the candidate, then the published version after restoring the backup. This checks profile preservation and the absence of usage records. Live credentials and active accounts need separate tests.
+
+## Historical development launches
+
 The local arm64 executable with SHA-256 prefix 4919ad53 was launched directly from the verified development bundle. Before each scenario a separate process checked that the application’s default profile store, usage store and home all resolved within the disposable workspace. No launch service installation was requested.
 
 Three [paused launches](../verdict/launch.log) using a synthetic account reached the operating system’s finished-launching state after 225.0, 50.0 and 47.6 ms. A fourth [empty launch](../verdict/first-use.log) began without an application support directory and reached that state in 49.2 ms. Each ran for two more seconds, accepted graceful termination, exited with status 0, left the account list unchanged and produced no snapshot or history file. This did not instrument network traffic.
@@ -20,6 +32,6 @@ Run `python3 -B Shadowfetch-Review/Evidence/Launch/check_endurance.py "$LOG"` on
 
 ## Conflicting local sources and interrupted endurance
 
-For conflicts.py use a fresh direct child of workspace scratch with Preflight and the extracted build 6 app as above. No disk image is required. Run from the project root with the scratch child as the only argument. The harness starts two copies in a shared disposable home. It stops the newer copy before the first copy polls again. A changed quota at exactly the committed capture time must leave the first account intact while a later reading advances the second account. The same result must survive two reopens before a newer export replaces it.
+For conflicts.py use a fresh direct child of workspace scratch with Preflight and the extracted candidate app as above. No disk image is required. Run from the project root with the scratch child as the only argument. The harness starts two copies in a shared disposable home. It stops the newer copy before the first copy polls again. A changed quota at exactly the committed capture time must leave the first account intact while a later reading advances the second account. The same result must survive two reopens before a newer export replaces it.
 
 For an endurance run place the compiled Endurance executable in a new, empty working folder. Launch supervise.py there in a separate session with standard input closed and output redirected. The wrapper exclusively creates observations.log and errors.log, records the child PID and writes exit only after the child stops. An absent exit record by itself does not prove a running process. Check the process, log freshness, completion marker and elapsed-time gaps. A host shutdown can interrupt both processes. Preserve each run separately.

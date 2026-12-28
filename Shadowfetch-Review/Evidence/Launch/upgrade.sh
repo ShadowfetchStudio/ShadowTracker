@@ -6,10 +6,10 @@ new="${2:?absolute path to 1.4.0 app}"
 for app in "$old" "$new"; do
     [[ "$app" == /* ]]
     codesign --verify --strict "$app"
-    test "$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")" = com.shadowfetch.shadowtracker
 done
-test "$(plutil -extract CFBundleVersion raw "$old/Contents/Info.plist")" = 4
-test "$(plutil -extract CFBundleVersion raw "$new/Contents/Info.plist")" = 6
+check=Shadowfetch-Review/Evidence/Launch/verify_bundle.py
+python3 -B "$check" --previous "$old"
+python3 -B "$check" "$new"
 work=$(mktemp -d "$PWD/../../scratch/shadowtracker-upgrade.XXXXXXXX")
 mkdir "$work/home" "$work/tmp"
 for name in Preflight Smoke; do
@@ -28,4 +28,4 @@ ditto backup "$store"
 diff -qr backup "$store"
 ./Smoke "$PWD" "$old" --upgrade
 cmp backup/accounts.json "$store/accounts.json"
-echo "PASS paused profile 4 → 6 → restored 4"
+echo "PASS paused profile 4 → ${SHADOWTRACKER_EXPECTED_BUILD-7} → restored 4"

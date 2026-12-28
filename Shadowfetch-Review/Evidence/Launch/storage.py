@@ -11,6 +11,8 @@ import tempfile
 import time
 import uuid
 
+from verify_bundle import verify_bundle
+
 if not __debug__:
     raise SystemExit("Assertions required")
 root = Path(sys.argv[1]).resolve()
@@ -21,7 +23,7 @@ assert info['MountPoint'] == str(volume) and info['VolumeName'] == 'STFixture'
 assert info['BusProtocol'] == 'Disk Image' and 0 < info['TotalSize'] <= 33554432 and volume.is_mount()
 app = root / 'ShadowTracker.app/Contents'
 subprocess.run(['codesign','--verify','--strict',app.parent],check=True)
-assert plistlib.loads((app/'Info.plist').read_bytes())['CFBundleVersion'] == '6'
+verify_bundle(app.parent)
 home = Path(tempfile.mkdtemp(dir=volume))
 tmp = Path(tempfile.mkdtemp(dir=root))
 env = dict(HOME=str(home),CFFIXED_USER_HOME=str(home),TMPDIR=str(tmp),PATH='/usr/bin:/bin')
