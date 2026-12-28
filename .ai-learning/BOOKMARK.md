@@ -8,6 +8,7 @@ Read the rules and unresolved issues before each production run. Only verified c
 | --- | --- | --- | ---: | ---: | --- | --- | --- |
 | 1 | 2026-12-27 | 3dea6f5 | pending | pending | legacy-peak ×1, stale-assertions ×1, receipt-revision ×1, distribution-ticket ×1, sampling-boundary ×1 | None verified | Restart during the outage before restoring history. Recheck both conflicting and identical exports and verify the distribution ticket before any tag. <!-- measured --> |
 | 2 | 2026-12-27 | 846fc64 | pending | pending | notary-profile ×1, privacy-action ×1, live-qualification ×1 | None verified | Check the endurance log for gaps, then require live account, VoiceOver, Keychain and fresh board evidence before publishing the draft. <!-- measured --> |
+| 3 | 2026-12-27 | cedd8ec | 76.72 | pending | legacy-attach ×1 | legacy-attach | Check disk-image protocol, mount identity, byte limit and separate device before creating any filler. Use diskutil image attach. <!-- measured --> |
 
 ## Bookmark evidence
 
@@ -147,6 +148,57 @@ Read the rules and unresolved issues before each production run. Only verified c
   "date": "2026-12-27",
   "version": "846fc64",
   "build_test_seconds": null,
+  "crucible": null
+}
+~~~
+
+</details>
+
+<details><summary>Run 3 · local-recovery · passed · timing pending</summary>
+
+~~~json
+{
+  "job": "local-recovery",
+  "profile": "arm64-build6-synthetic",
+  "unit": "run",
+  "units": 1,
+  "seconds": null,
+  "outcome": "passed",
+  "evidence": "Shadowfetch-Review/BUILD6.md, Evidence/Build6/storage.log. Local signed-app storage workload only.",
+  "issues": {
+    "legacy-attach": {
+      "kind": "rework",
+      "count": 1,
+      "seconds": null,
+      "cause": "Deprecated hdiutil attach returned permission denied",
+      "change": "Use diskutil image attach with explicit scratch mount and ownership."
+    }
+  },
+  "verified": {
+    "legacy-attach": "Verified STFixture size and disk image transport, real ENOSPC and successful eject."
+  },
+  "metrics": {
+    "blocked_restarts": 2,
+    "permission_recovery_seconds": 62.2,
+    "synthetic_profiles": 2
+  },
+  "quality": {
+    "Workflow efficiency": "pending",
+    "Usability": "pending",
+    "Reliability": "pass | Two full-disk restarts preserved data and automatic recovery passed",
+    "Performance": "partial | One unattended recovery observed in 62.2 seconds",
+    "Visual craftsmanship": "pending",
+    "Distinctive value": "pending",
+    "Accessibility": "pending",
+    "Testing": "pass | Signed executable and bundled helper exercised under isolated storage faults",
+    "Security and data integrity": "pass | EACCES withheld affected reading and preserved sibling progress",
+    "Distribution readiness": "partial | Stapled ZIP passed local Gatekeeper, separate host pending"
+  },
+  "next": "Check disk-image protocol, mount identity, byte limit and separate device before creating any filler. Use diskutil image attach.",
+  "run": 3,
+  "date": "2026-12-27",
+  "version": "cedd8ec",
+  "build_test_seconds": 76.72,
   "crucible": null
 }
 ~~~

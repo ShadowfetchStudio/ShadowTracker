@@ -1,0 +1,18 @@
+Both default stores and home resolve to the disposable root
+Verified absent app support folder
+5h 16% used
+5h 74% used
+PASS two packaged helper exports and isolated readings
+5h 29% used
+5h 81% used
+PASS ENOSPC restart 1 preserved both files byte for byte
+PASS ENOSPC restart 2 preserved both files byte for byte
+PASS recovery and two simultaneous processes with identical inputs
+PASS restart after forced termination
+5h 35% used
+5h 88% used
+PASS denied source hides balance, preserves trend and lets sibling advance
+PASS unattended refresh recovered both profiles after permission restoration 62.2 seconds
+real 76.72
+user 0.57
+sys 0.25

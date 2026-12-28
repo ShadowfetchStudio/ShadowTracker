@@ -21,3 +21,11 @@ Keep publication blocked pending the remaining [live gates](19-REMAINING-IMPROVE
 ### GitHub draft verification
 
 The private draft attached the notarized ZIP to the reviewed source at e31f366. GitHub reported the expected SHA-256. A fresh authenticated download matched the staged ZIP byte for byte. The extracted app passed strict signature validation, ticket validation and Gatekeeper again. An isolated empty start reached launch notification in 225.7 ms, terminated gracefully and created no usage files. This was a same-host check. The public latest release is still 1.3.0. Keep the draft unpublished until the outstanding board requirements pass.
+
+### Signed-app disk exhaustion and source permissions · December 27
+
+The notarized arm64 executable matched the earlier launch digest and the packaged helper matched its source. Gatekeeper and stapling passed again. The [storage run](Evidence/Build6/storage.log) took 76.72 seconds. Two synthetic profiles used the bundled Python helper. The app ran with a preflighted disposable home on a 32 MiB HFS+ image. With zero blocks available, two launches followed by forced termination preserved the exact cache and history bytes. Restoring free space recovered the newer readings. Two simultaneous instances with identical inputs and a further restart preserved both accounts. This covers termination after startup, not a precisely timed interruption inside an atomic write.
+
+One source then returned EACCES. The blocked account retained its prior trend of 29% used and exposed no current window. Its sibling advanced to 88% used. After permission restoration, both readings reached the expected 35% and 88% without a restart or manual refresh in 62.2 seconds. The image was detached and removed. [Reproduction guidance](Evidence/Launch/README.md) accompanies the harness.
+
+These results narrow the remaining reliability work to conflicting simultaneous inputs, sleep and logout, real provider and credential recovery, and fresh-machine qualification. The live endurance check had 57 sequential observations at 2,376 seconds with no completion marker. The board hold remains in force.
