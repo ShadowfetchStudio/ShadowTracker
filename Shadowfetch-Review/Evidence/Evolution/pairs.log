@@ -1,0 +1,33 @@
+3d8753d 24 15504918354427fedf086b3a1713c75f93c58a05fa46066575ecf00ea87e5ac5 873712fc821027fd53ad7b18e515002609b478e1647367594b980f1e13cbd1c0
+69b0386 24 268cef5e9ebec22d8353a46d7022e858ce95e16fe3c9780589d499d7fe086779 429ea8d25e2922f77f4b040fac464ab95f3d90e4928cffb21e0998631448c63a
+3d8753d 144 15504918354427fedf086b3a1713c75f93c58a05fa46066575ecf00ea87e5ac5 8c0a4b204ab3599d78907cea5e5a6f9497005d4a089c89376b05e4bad4c5a243
+69b0386 144 268cef5e9ebec22d8353a46d7022e858ce95e16fe3c9780589d499d7fe086779 2509b7515b07c1271a634f89d94271548823937728cf6046cbd119e2877519da
+Waiting for next 20-minute sample boundary 67
+144 2026-12-28T00:20:01Z started
+baseline 3d8753d 8c0a4b204ab3599d78907cea5e5a6f9497005d4a089c89376b05e4bad4c5a243
+candidate 69b0386 2509b7515b07c1271a634f89d94271548823937728cf6046cbd119e2877519da
+12 accounts, cutoff margin seconds after process 1165
+48 accounts, cutoff margin seconds after process 1161
+2026-12-28T00:20:08Z timed run complete
+Validated 288 stores with 6912 accounts, initial depth 144
+Validated matching inputs, identities, quota, tags and retained timestamps in 288 stores
+
+| 12 | baseline | 96 | 4.419 | 3.432 | 3.795 | 1.33 | 1.05 | 11.14 |
+| 12 | candidate | 96 | 4.434 | 3.637 | 3.908 | 1.31 | 1.07 | 11.31 |
+| 48 | baseline | 48 | 16.677 | 11.763 | 15.207 | 2.18 | 2.01 | 18.73 |
+| 48 | candidate | 48 | 16.086 | 11.750 | 14.709 | 2.13 | 1.99 | 18.88 |
+Verified 288 post-refresh identities
+24 2026-12-28T00:20:10Z started
+baseline 3d8753d 873712fc821027fd53ad7b18e515002609b478e1647367594b980f1e13cbd1c0
+candidate 69b0386 429ea8d25e2922f77f4b040fac464ab95f3d90e4928cffb21e0998631448c63a
+12 accounts, cutoff margin seconds after process 145158
+48 accounts, cutoff margin seconds after process 145157
+2026-12-28T00:20:12Z timed run complete
+Validated 288 stores with 6912 accounts, initial depth 24
+Validated matching inputs, identities, quota, tags and retained timestamps in 288 stores
+
+| 12 | baseline | 96 | 1.650 | 1.500 | 1.203 | 0.59 | 0.36 | 9.12 |
+| 12 | candidate | 96 | 1.647 | 1.570 | 1.213 | 0.55 | 0.36 | 9.23 |
+| 48 | baseline | 48 | 4.572 | 3.887 | 3.925 | 0.64 | 0.58 | 11.40 |
+| 48 | candidate | 48 | 4.546 | 3.855 | 3.847 | 0.62 | 0.58 | 11.46 |
+Verified 288 post-refresh identities

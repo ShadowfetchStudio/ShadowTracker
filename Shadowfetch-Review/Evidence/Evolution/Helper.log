@@ -1,0 +1,33 @@
+221d74c9815c854b9ed76657a5cf283f6f47996d8779d1596e3b64193023ba29 ProviderTheme.swift
+54f24b20443ddb6b8671abae581a02c0bf20776427b81fe6ab886f1751c66781 AddEditAccountSheet.swift
+ce133f67a27605f457c4acb1185a54da8774f8a55f1210b34c45165a6d4668ec Inspect.swift
+5a34c1d77b173415fb40da17fec36be558b208ae66361e722dfdad4b97b94d32 run.py
+268cef5e9ebec22d8353a46d7022e858ce95e16fe3c9780589d499d7fe086779 libShadowTrackerCore.a
+<project>/Shadowfetch-Review/Evidence/Helper/Inspect.swift:16:15: warning: 'accessibilitySetValue(_:forAttribute:)' was deprecated in macOS 10.10: Use the NSAccessibility protocol methods instead (see NSAccessibilityProtocols.h) [#DeprecatedDeclaration]
+14 |         _ = NSApplication.shared
+15 |         NSApp.setActivationPolicy(.prohibited)
+16 |         NSApp.accessibilitySetValue(true, forAttribute: .init(rawValue: "AXEnhancedUserInterface"))
+   |               `- warning: 'accessibilitySetValue(_:forAttribute:)' was deprecated in macOS 10.10: Use the NSAccessibility protocol methods instead (see NSAccessibilityProtocols.h) [#DeprecatedDeclaration]
+17 |         let destination = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+18 |         precondition(destination.path.contains("/scratch/") && destination.lastPathComponent.hasPrefix("helper."))
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+Scratch scratch/shadowtracker-accessibility-1615/helper.test.2mm9zjul
+Default-light Account details | Give each account a name you’ll recognize in the menu bar. | Provider | Claude | Account name | Default | Usage folder | Default (~/.claude) | Open the bundled ShadowTracker app to use the Claude Code helper. | Already exporting usage from Claude Code? Choose the folder containing shadowtracker-usage.json. ShadowTracker reads only that file. | Track this account | Pin usage to the menu bar | Cancel | Save Changes
+PASS absent Default-light
+Default-dark Account details | Give each account a name you’ll recognize in the menu bar. | Provider | Claude | Account name | Default | Usage folder | Default (~/.claude) | Open the bundled ShadowTracker app to use the Claude Code helper. | Already exporting usage from Claude Code? Choose the folder containing shadowtracker-usage.json. ShadowTracker reads only that file. | Track this account | Pin usage to the menu bar | Cancel | Save Changes
+PASS absent Default-dark
+Custom-light Account details | Give each account a name you’ll recognize in the menu bar. | Provider | Claude | Account name | Custom | Usage folder | Custom folder | Profile folder | /fixture/team | Choose profile folder | Open the bundled ShadowTracker app to use the Claude Code helper. | Already exporting usage from Claude Code? Choose the folder containing shadowtracker-usage.json. ShadowTracker reads only that file. | Track this account | Pin usage to the menu bar | Cancel | Save Changes
+PASS absent Custom-light
+Custom-dark Account details | Give each account a name you’ll recognize in the menu bar. | Provider | Claude | Account name | Custom | Usage folder | Custom folder | Profile folder | /fixture/team | Choose profile folder | Open the bundled ShadowTracker app to use the Claude Code helper. | Already exporting usage from Claude Code? Choose the folder containing shadowtracker-usage.json. ShadowTracker reads only that file. | Track this account | Pin usage to the menu bar | Cancel | Save Changes
+PASS absent Custom-dark
+absent checks 4 failures 0
+Default-light Account details | Give each account a name you’ll recognize in the menu bar. | Provider | Claude | Account name | Default | Usage folder | Default (~/.claude) | Requires Python 3 | Reveal in Finder | Copy Command | Save your previous Claude Code status line. Set statusLine.type to command and paste the copied command into statusLine.command. A response with usage limits creates shadowtracker-usage.json in this folder. ShadowTracker reads only that file. | Track this account | Pin usage to the menu bar | Cancel | Save Changes
+FAIL present Default-light
+Default-dark Account details | Give each account a name you’ll recognize in the menu bar. | Provider | Claude | Account name | Default | Usage folder | Default (~/.claude) | Requires Python 3 | Reveal in Finder | Copy Command | Save your previous Claude Code status line. Set statusLine.type to command and paste the copied command into statusLine.command. A response with usage limits creates shadowtracker-usage.json in this folder. ShadowTracker reads only that file. | Track this account | Pin usage to the menu bar | Cancel | Save Changes
+FAIL present Default-dark
+Custom-light Account details | Give each account a name you’ll recognize in the menu bar. | Provider | Claude | Account name | Custom | Usage folder | Custom folder | Profile folder | /fixture/team | Choose profile folder | Requires Python 3 | Reveal in Finder | Copy Command | Save your previous Claude Code status line. Set statusLine.type to command and paste the copied command into statusLine.command. A response with usage limits creates shadowtracker-usage.json in this folder. ShadowTracker reads only that file. | Track this account | Pin usage to the menu bar | Cancel | Save Changes
+FAIL present Custom-light
+Custom-dark Account details | Give each account a name you’ll recognize in the menu bar. | Provider | Claude | Account name | Custom | Usage folder | Custom folder | Profile folder | /fixture/team | Choose profile folder | Requires Python 3 | Reveal in Finder | Copy Command | Save your previous Claude Code status line. Set statusLine.type to command and paste the copied command into statusLine.command. A response with usage limits creates shadowtracker-usage.json in this folder. ShadowTracker reads only that file. | Track this account | Pin usage to the menu bar | Cancel | Save Changes
+FAIL present Custom-dark
+present checks 4 failures 4

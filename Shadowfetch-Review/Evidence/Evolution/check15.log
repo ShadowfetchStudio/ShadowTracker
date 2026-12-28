@@ -1,0 +1,22 @@
+debug 230 matched to the test matrix
+release 230 matched to the test matrix
+thread 230 matched to the test matrix
+address 230 matched to the test matrix
+Hosted checks, package race outcomes, render count and lack of system assistive access confirmed
+Both launch logs match the ad hoc package receipt aae43bb23cadf8d28cca5669d93dc9047ba79ca93c6636aaef758f3c5d208b38
+close 17 benchmark files matched
+final 6 benchmark files matched
+finish 21 benchmark files matched
+r10 77 benchmark files matched
+r11 86 benchmark files matched
+r12 87 benchmark files matched
+r13 87 benchmark files matched
+r14 91 benchmark files matched
+r15 87 benchmark files matched
+r6 36 benchmark files matched
+r7 21 benchmark files matched
+r8 53 benchmark files matched
+r9 72 benchmark files matched
+41 source and harness hashes matched, all eight receipts used the same debug core
+V2 driver, debug archive, reset, replay, interrupted save and hosted results matched
+One failed shutdown assertion preserved and 20 isolated passes matched

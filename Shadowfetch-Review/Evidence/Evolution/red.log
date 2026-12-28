@@ -1,0 +1,23 @@
+Building for debugging...
+[1 / 2]
+[2 / 3] ShadowTrackerTests-product
+[4 / 5] ShadowTrackerTests-product
+[10 / 14] ShadowTrackerTests-product
+Build complete! (5.03 sec)
+Test Suite 'Selected tests' started at 2026-12-27 19:14:53.230.
+Test Suite 'ShadowTrackerTests.xctest' started at 2026-12-27 19:14:53.231.
+Test Suite 'SeriesRecoveryTests' started at 2026-12-27 19:14:53.231.
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testLegacyPeakSurvivesRestartBeforeHistoryRepair]' started.
+<project>/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:992: error: -[ShadowTrackerTests.SeriesRecoveryTests testLegacyPeakSurvivesRestartBeforeHistoryRepair] : XCTAssertEqual failed: ("nil") is not equal to ("Optional("76%")")
+<project>/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:994: error: -[ShadowTrackerTests.SeriesRecoveryTests testLegacyPeakSurvivesRestartBeforeHistoryRepair] : XCTAssertEqual failed: ("nil") is not equal to ("Optional("76%")")
+<project>/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:992: error: -[ShadowTrackerTests.SeriesRecoveryTests testLegacyPeakSurvivesRestartBeforeHistoryRepair] : XCTAssertEqual failed: ("nil") is not equal to ("Optional("76%")")
+<project>/Tests/ShadowTrackerTests/SeriesRecoveryTests.swift:994: error: -[ShadowTrackerTests.SeriesRecoveryTests testLegacyPeakSurvivesRestartBeforeHistoryRepair] : XCTAssertEqual failed: ("nil") is not equal to ("Optional("76%")")
+Test Case '-[ShadowTrackerTests.SeriesRecoveryTests testLegacyPeakSurvivesRestartBeforeHistoryRepair]' failed (2.659 seconds).
+Test Suite 'SeriesRecoveryTests' failed at 2026-12-27 19:14:55.890.
+	 Executed 1 test, with 4 failures (0 unexpected) in 2.659 (2.659) seconds
+Test Suite 'ShadowTrackerTests.xctest' failed at 2026-12-27 19:14:55.890.
+	 Executed 1 test, with 4 failures (0 unexpected) in 2.659 (2.659) seconds
+Test Suite 'Selected tests' failed at 2026-12-27 19:14:55.890.
+	 Executed 1 test, with 4 failures (0 unexpected) in 2.659 (2.660) seconds
+Note: Some test targets reported failures:
+  - ShadowTrackerTests (XCTest)
