@@ -23,3 +23,10 @@ Iteration 21. Legacy hdiutil attach returned permission denied. Check for a part
 diskutil mounted only the 32 MiB image. At zero free blocks, two restarts kept both caches byte-identical. Next verify actual EACCES on only one synthetic input, isolate sibling activity, then restore access during a running poll.
 
 The extended 76.72-second signed run passed zero-space restarts, two copies with equal inputs, forced termination, EACCES isolation and automatic recovery after 62.2 seconds. Preserve the separate source and support volumes. Added an explicit disk-image protocol guard after the run and confirmed it against the mounted fixture before ejecting. The endurance parser passed seven controls. A long wall-clock interval alone does not prove continued polling.
+
+## Iteration 22 · interrupted endurance
+
+Run one stopped without a completion line after 878 observations in 36,930 seconds. The host booted again later. Cause unknown. Do not join interrupted segments. Run the same release executable under a one-shot launchd job with separate stdout and stderr and check the recorded exit status.
+launchctl bootstrap returned I/O error 5, with no service registered. Use a detached user-level supervisor and explicit exit record in scratch instead.
+
+The detached wrapper produced sequential observations and a separate error stream. The signed stale-instance test passed all six comparisons in 37.94 seconds. Always advance a second profile as a positive control so a skipped poll cannot pass as conflict protection. Retain the interrupted run and audit the replacement independently.

@@ -9,6 +9,7 @@ Read the rules and unresolved issues before each production run. Only verified c
 | 1 | 2026-12-27 | 3dea6f5 | pending | pending | legacy-peak ×1, stale-assertions ×1, receipt-revision ×1, distribution-ticket ×1, sampling-boundary ×1 | None verified | Restart during the outage before restoring history. Recheck both conflicting and identical exports and verify the distribution ticket before any tag. <!-- measured --> |
 | 2 | 2026-12-27 | 846fc64 | pending | pending | notary-profile ×1, privacy-action ×1, live-qualification ×1 | None verified | Check the endurance log for gaps, then require live account, VoiceOver, Keychain and fresh board evidence before publishing the draft. <!-- measured --> |
 | 3 | 2026-12-27 | cedd8ec | 76.72 | pending | legacy-attach ×1 | legacy-attach | Check disk-image protocol, mount identity, byte limit and separate device before creating any filler. Use diskutil image attach. <!-- measured --> |
+| 4 | 2026-12-28 | 6234add | 37.94 | pending | endurance-interruption ×1, launch-registration ×1 | None verified | Verify exit, completion marker and elapsed gaps for each endurance process separately. Never join interrupted runs. <!-- measured --> |
 
 ## Bookmark evidence
 
@@ -199,6 +200,62 @@ Read the rules and unresolved issues before each production run. Only verified c
   "date": "2026-12-27",
   "version": "cedd8ec",
   "build_test_seconds": 76.72,
+  "crucible": null
+}
+~~~
+
+</details>
+
+<details><summary>Run 4 · local-recovery · partial · timing pending</summary>
+
+~~~json
+{
+  "job": "local-recovery",
+  "profile": "arm64-build6-conflicts",
+  "unit": "run",
+  "units": 1,
+  "seconds": null,
+  "outcome": "partial",
+  "evidence": "Shadowfetch-Review/BUILD6.md and Evidence/Build6/conflicts.log, endurance-interrupted.log. New run pending.",
+  "issues": {
+    "endurance-interruption": {
+      "kind": "rework",
+      "count": 1,
+      "seconds": null,
+      "cause": "First run ended without exit evidence before the next boot",
+      "change": "Record stderr, exit and PID through a separate wrapper."
+    },
+    "launch-registration": {
+      "kind": "mistake",
+      "count": 1,
+      "seconds": null,
+      "cause": "One-shot job registration returned I/O error 5",
+      "change": "Use a detached user supervisor in a new scratch folder."
+    }
+  },
+  "verified": {},
+  "metrics": {
+    "conflict_comparisons": 6,
+    "interrupted_observations": 878,
+    "interrupted_elapsed_s": 36930
+  },
+  "quality": {
+    "Workflow efficiency": "pending",
+    "Usability": "pending",
+    "Reliability": "partial | Conflict recovery passed, replacement endurance in progress",
+    "Performance": "pending",
+    "Visual craftsmanship": "pending",
+    "Distinctive value": "pending",
+    "Accessibility": "pending",
+    "Testing": "pass | Six signed binary comparisons and two reopens",
+    "Security and data integrity": "partial | Synthetic profiles unchanged, live account qualification pending",
+    "Distribution readiness": "pending"
+  },
+  "next": "Verify exit, completion marker and elapsed gaps for each endurance process separately. Never join interrupted runs.",
+  "run": 4,
+  "date": "2026-12-28",
+  "version": "6234add",
+  "build_test_seconds": 37.94,
   "crucible": null
 }
 ~~~

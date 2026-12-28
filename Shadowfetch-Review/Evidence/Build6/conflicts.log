@@ -1,0 +1,11 @@
+Both default stores and home resolve to the disposable root
+Verified absent app support folder
+PASS cached and historical percentages [14, 82]
+PASS cached and historical percentages [28, 82]
+PASS cached and historical percentages [28, 68]
+PASS cached and historical percentages [28, 68]
+PASS cached and historical percentages [28, 68]
+PASS cached and historical percentages [31, 68]
+real 37.94
+user 0.30
+sys 0.12

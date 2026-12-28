@@ -17,3 +17,9 @@ Run `python3 -Bu Shadowfetch-Review/Evidence/Launch/storage.py "$WORK"`. It veri
 ## Endurance receipt
 
 Run `python3 -B Shadowfetch-Review/Evidence/Launch/check_endurance.py "$LOG"` on Endurance.swift output. Exit 2 indicates an unfinished sequence. Malformed input and premature completion fail. Exit 0 means a completion marker followed at least 48 hours of elapsed time. Inspect the longest gap before accepting continuity, as a sleeping host can advance elapsed time without polling.
+
+## Conflicting local sources and interrupted endurance
+
+For conflicts.py use a fresh direct child of workspace scratch with Preflight and the extracted build 6 app as above. No disk image is required. Run from the project root with the scratch child as the only argument. The harness starts two copies in a shared disposable home. It stops the newer copy before the first copy polls again. A changed quota at exactly the committed capture time must leave the first account intact while a later reading advances the second account. The same result must survive two reopens before a newer export replaces it.
+
+For an endurance run place the compiled Endurance executable in a new, empty working folder. Launch supervise.py there in a separate session with standard input closed and output redirected. The wrapper exclusively creates observations.log and errors.log, records the child PID and writes exit only after the child stops. An absent exit record by itself does not prove a running process. Check the process, log freshness, completion marker and elapsed-time gaps. A host shutdown can interrupt both processes. Preserve each run separately.
